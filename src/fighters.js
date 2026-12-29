@@ -6,22 +6,23 @@ const KEY = 'shadowduel_fighter';
 export const FIGHTERS = {
   shadow: {
     name: 'NINJA',
-    about: 'Sword combos, parries, a thrown blade.',
-    keys: 'A PARRY · S SWORD · D THROW SWORD',
+    about: 'Sword combos, parries, a thrown blade and a rope: W.',
+    keys: 'A PARRY · S SWORD · D THROW SWORD · W ROPE',
     d: 'THROW',
     e: 'DUAL',
   },
   gunslinger: {
     name: 'COWBOY',
-    about: 'Six shots, aimed with the arrows. E reloads. D hits with the gun.',
-    keys: 'A PARRY · S SHOOT, HOLD TO FAN · ARROWS AIM · D HIT WITH THE GUN · E RELOAD',
+    about:
+      'Six shots, then E to reload. No wall jumps: he climbs, slowly. W throws his lasso, and he can shoot from it.',
+    keys: 'A PARRY · S SHOOT, HOLD TO FAN · ARROWS AIM · D HIT WITH THE GUN · E RELOAD · ↑ AGAINST A WALL CLIMBS · W LASSO',
     d: 'GUN BUTT',
     e: 'RELOAD',
   },
   sickle: {
     name: 'CHAIN SCYTHE',
-    about: 'Long whips that build up speed. The only one with a rope: W.',
-    keys: 'A PARRY · S WHIP · ↑ + S THROW · ↓ + S CIRCLE · HOLD S WIND UP · D DRAG THEM IN · W SWING',
+    about: 'Quick whips up close that build up speed. The chain is his rope too: W.',
+    keys: 'A PARRY · S WHIP · ↑ + S THROW · ↓ + S CIRCLE · HOLD S WIND UP · D DRAG THEM IN · W SWING FROM THE CHAIN',
     d: 'DRAG IN',
     e: 'DUAL',
   },
@@ -31,6 +32,13 @@ export const FIGHTERS = {
     keys: 'A PARRY · S BLADE · D THROW · E PUSH · ↓ + E PULL · HOLD E LIFT · DOUBLE TAP ANY ARROW TO BLINK',
     d: 'THROW',
     e: 'PUSH',
+  },
+  elf: {
+    name: 'ELF',
+    about: 'A quick bow, long leaps and a knife. Hold E on the ground and nobody can see you.',
+    keys: 'S BOW, HOLD TO DRAW · ARROWS AIM · D KNIFE · A PARRY · HOLD E SNEAK, UNTIL YOU JUMP OR SHOOT',
+    d: 'KNIFE',
+    e: 'SNEAK',
   },
   boxer: {
     name: 'BOXER',

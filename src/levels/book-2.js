@@ -290,7 +290,7 @@ export default [
   // 25. Great beams fallen across each other.
   {
     name: 'SPLINTERS',
-    who: 'sickle',
+    ropes: true,
     time: 260,
     mission: { kind: 'relic' },
     forms: [
@@ -384,7 +384,7 @@ export default [
   // 26. No way across without the hook.
   {
     name: 'THE FIRST RING',
-    who: 'sickle',
+    ropes: true,
     tip: '↑ and → with W hooks a gold ring. Swing, and jump off at the top.',
     time: 170,
     mission: { kind: 'escape' },
@@ -657,7 +657,7 @@ export default [
   // 30. No way across without the hook.
   {
     name: 'THE HANGING LINE',
-    who: 'sickle',
+    ropes: true,
     tip: 'Hang from a ring on a wire and it carries you.',
     time: 170,
     mission: { kind: 'escape' },
@@ -1321,7 +1321,7 @@ export default [
   // 39. No way across without the hook.
   {
     name: 'THREE HANDLES',
-    who: 'sickle',
+    ropes: true,
     tip: 'Hook a brass handle, then walk away from it. It opens a gate.',
     time: 230,
     mission: { kind: 'escape' },

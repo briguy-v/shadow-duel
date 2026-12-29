@@ -1,4 +1,4 @@
-// Campaign order. Rooms 1-20 have a file each; every later book is one file. Books 6 to 9
+// Campaign order. Rooms 1-20 have a file each; every later book is one file. Books 6 to 11
 // belong to one fighter each (run.js knows where they start).
 import book2 from './book-2.js';
 import book3 from './book-3.js';
@@ -8,6 +8,8 @@ import book6 from './book-6.js';
 import book7 from './book-7.js';
 import book8 from './book-8.js';
 import book9 from './book-9.js';
+import book10 from './book-10.js';
+import book11 from './book-11.js';
 import r01 from './01-moonlit-courtyard.js';
 import r02 from './02-signal-spires.js';
 import r03 from './03-aqueduct.js';
@@ -59,6 +61,8 @@ export const DOCUMENTS = [
   ...book7,
   ...book8,
   ...book9,
+  ...book10,
+  ...book11,
 ].map(readRoom);
 export const LAB = DOCUMENTS.length; // index of the training lab; the editor appends custom rooms after it
 

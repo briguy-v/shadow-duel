@@ -9,6 +9,28 @@ import { game, keys, p, unseen, world } from './state.js';
 
 export const ROPE_MAX_RANGE = 335;
 
+const CARRY = new Set(['shadow', 'sickle', 'gunslinger']); // rope, chain, lasso
+export const hasRope = () => CARRY.has(p.who) || !!world.ropes;
+// Ropes that hang in a room are for anyone: be in the air, and hold ↑.
+export function grabRope() {
+  if (p.rope) p.roped = game.sceneTime;
+  if (p.rope || p.onGround || !keys.has('ArrowUp') || p.heldDog || game.sceneTime - (p.roped ?? -9) < 0.35) return;
+  const q = world.hangers.find((h) => Math.abs(p.x - h.x) < 14 && p.y > h.y + 16 && p.y < h.y + h.hangs + 8);
+  if (!q) return;
+  game.jumpRequest = false;
+  p.jumpBufferT = 0;
+  p.sneaking = false;
+  p.rope = {
+    x: q.x,
+    y: q.y,
+    hook: q,
+    length: Math.max(24, distance(p, q)),
+    normal: { x: 0, y: -1 },
+    wallAnchor: false,
+    pivots: [],
+    cornerCD: 0,
+  };
+}
 export function ropeAim() {
   const h = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0);
   const up = keys.has('ArrowUp'),
@@ -72,11 +94,12 @@ export function defaultRopeAssist(sx, sy, aim) {
 }
 
 export function throwRope() {
-  if (p.dead || game.state !== 'playing' || p.dualEquipped || p.who !== 'sickle') return;
+  if (p.dead || game.state !== 'playing') return;
   if (p.rope) {
     p.rope = null;
     return;
   }
+  if (p.dualEquipped || !hasRope()) return;
   if (p.heldDog) return;
   const grounded = p.onGround;
   p.ropePending = 0;
@@ -251,9 +274,10 @@ export function updateRope(dt) {
   const used = ropeSpent(rope),
     point = ropeEndpoint(rope);
   const virtual = { x: point.x, y: point.y, length: Math.max(20, rope.length - used) };
-  const winchRate = 180 * (unseen() ? STEALTH_SPEED_SCALE : 1);
+  const winchRate = (p.who === 'gunslinger' ? 125 : 180) * (unseen() ? STEALTH_SPEED_SCALE : 1);
   if (keys.has('ArrowUp')) rope.length = Math.max(24, rope.length - winchRate * dt);
   if (keys.has('ArrowDown')) rope.length = Math.min(445, rope.length + winchRate * dt);
+  if (hook?.hangs) rope.length = Math.min(rope.length, hook.hangs);
   // Wall anchor at full reel becomes a controlled wall descent.
   if (rope.wallAnchor && rope.length <= 27) {
     p.rope = null;

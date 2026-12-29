@@ -23,7 +23,7 @@ import { updatePlayerArrows } from './ranged.js';
 import { eyeBeamEndpoint, playerAtUntouchedSpawn, pointToSegment, raiseAlert, sightClear } from './senses.js';
 import { die, markClear } from './session.js';
 import { shieldRadius } from './specials.js';
-import { barrierUp, game, p, unseen, world } from './state.js';
+import { barrierUp, game, hidden, p, world } from './state.js';
 import { deflectedHitsEnemy, parryProjectile, slashHits, slashObject } from './sword.js';
 import { updateThrownSword } from './thrown-sword.js';
 
@@ -69,19 +69,19 @@ export function updateObjects(dt, mine = dt) {
     let t = (1 - Math.cos(d.phase * Math.PI)) * 0.5;
     const bx = lerp(d.a.x, d.b.x, t),
       by = lerp(d.a.y, d.b.y, t);
-    const alerted = !p.dead && !unseen() && distance(d, p) < 205 && sightClear(d, p);
+    const alerted = !p.dead && !hidden() && distance(d, p) < 205 && sightClear(d, p);
     d.cool = (d.cool ?? 1.15) - dt;
     d.mode = d.mode || 'path';
     d.sees = alerted;
     if (alerted && d.alert > 0.13) raiseAlert('eye', p);
-    if (unseen()) d.alert = 0;
+    if (hidden()) d.alert = 0;
     d.alert = clamp((d.alert || 0) + (alerted ? dt * 0.95 : -dt * 0.72), 0, 1);
     // Sentry lasers have a long, visible acquisition cue. The eye follows
     // the player initially, then locks its target for the final 0.14 seconds
     // before firing a beam. Once locked, the player can dodge the fixed ray.
     if ((d.laserCharge || 0) > 0) {
       d.laserCharge = Math.max(0, d.laserCharge - dt);
-      if (d.laserCharge > 0.14 && !p.dead && !unseen()) {
+      if (d.laserCharge > 0.14 && !p.dead && !hidden()) {
         d.laserAim = { x: p.x + p.vx * 0.075, y: p.y + p.vy * 0.035 };
       }
       if (d.laserCharge === 0) {
@@ -174,8 +174,8 @@ export function updateObjects(dt, mine = dt) {
       continue;
     }
     t.cool -= dt;
-    const visible = !p.dead && !unseen() && !playerAtUntouchedSpawn() && distance(t, p) < 385 && sightClear(t, p);
-    if (unseen()) t.lock = 0;
+    const visible = !p.dead && !hidden() && !playerAtUntouchedSpawn() && distance(t, p) < 385 && sightClear(t, p);
+    if (hidden()) t.lock = 0;
     t.lock = clamp((t.lock || 0) + (visible ? dt : -dt * 0.9), 0, 0.65);
     // Turret locks are local: only eye drones can raise a group alert.
     if (t.cool <= 0 && visible && t.lock >= 0.55) {
@@ -197,7 +197,7 @@ export function updateObjects(dt, mine = dt) {
       continue;
     }
     k.cool -= dt;
-    if (k.cool <= 0 && !p.dead && !unseen() && distance(k, p) < 495 && sightClear(k, p)) {
+    if (k.cool <= 0 && !p.dead && !hidden() && distance(k, p) < 495 && sightClear(k, p)) {
       let a = Math.atan2(p.y + p.vy * 0.15 - k.y, p.x + p.vx * 0.15 - k.x);
       world.missiles.push({ x: k.x, y: k.y, vx: Math.cos(a) * 128, vy: Math.sin(a) * 128, life: 4.3, r: 6 });
       k.cool = 3.5;
@@ -248,7 +248,7 @@ export function updateObjects(dt, mine = dt) {
   world.bullets = world.bullets.filter((o) => o.life > 0);
   for (const r of world.missiles) {
     let target = { x: p.x + p.vx * 0.12, y: p.y + p.vy * 0.12 };
-    if (unseen()) {
+    if (hidden()) {
       r.x += r.vx * dt;
       r.y += r.vy * dt;
       r.life -= dt;

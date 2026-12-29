@@ -42,6 +42,10 @@ export function placeContraption(l, o, at, end) {
       l.movers.push(m);
       return true;
     }
+    case 'rope':
+      // Hangs from the first point down to the second. Hold ↑ in the air to take hold.
+      l.hangers.push({ x, y: y - 6, hangs: Math.max(60, end.y - y + 12) });
+      return true;
     case 'ring':
       l.rings.push({ x, y, r: 9 });
       return true;

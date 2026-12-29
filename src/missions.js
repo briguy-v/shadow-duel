@@ -8,7 +8,7 @@ import { collectBow, collectChain } from './ranged.js';
 import { playerAtUntouchedSpawn } from './senses.js';
 import { die } from './session.js';
 import { grantSpecial } from './specials.js';
-import { game, p, unseen, world } from './state.js';
+import { game, hidden, p, world } from './state.js';
 import { award } from './style.js';
 
 export function openKeyGates() {
@@ -75,7 +75,7 @@ export function updateDojos(dt) {
   for (const dojo of world.dojos) {
     dojo.cool = (dojo.cool || 0) - dt;
     if (dojo.cool > 0 || dojo.spawned >= dojo.maxSpawns) continue;
-    if (distance(dojo, p) > 620 || unseen() || playerAtUntouchedSpawn()) continue;
+    if (distance(dojo, p) > 620 || hidden() || playerAtUntouchedSpawn()) continue;
     const active = world.ninjas.filter((n) => n.alive && n.dojoId === dojo.serial).length;
     if (active >= dojo.cap) {
       dojo.cool = 0.4;

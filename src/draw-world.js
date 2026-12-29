@@ -1,20 +1,20 @@
 import { c } from './canvas.js';
 import { polygonInfo } from './collision.js';
 import { KATANA } from './config.js';
-import { drawRipples, drawSpinningBeam } from './draw-arms.js';
+import { drawKama, drawRipples, drawSpinningBeam } from './draw-arms.js';
 import { drawBoss, drawBossBar, drawGrit } from './draw-boss.js';
-import { drawHeldChain } from './draw-chain.js';
+import { drawCord, drawHeldChain } from './draw-chain.js';
 import { drawContraptions, drawForms, drawPointers } from './draw-contraptions.js';
 import { drawBat, drawCourier, drawDervish, drawDog } from './draw-creatures.js';
 import { ENEMY_INK, OUTLINE, drawFigure, drawNinja } from './draw-figure.js';
-import { drawRhythm } from './draw-rhythm.js';
+import { drawRhythm, drawStripBelow } from './draw-rhythm.js';
 import { boxShape, cameraGoal, drawStar, line, tracePoly, viewport } from './draw-shapes.js';
 import { drawStyle } from './draw-style.js';
 import { drawDark, drawNight } from './endless.js';
 import { TAU, clamp } from './math.js';
 import { GATE_INKS, drawPortals } from './portals.js';
 import { drawDeathRagdoll } from './ragdoll.js';
-import { ALT_WEAPONS, aimWeapon } from './ranged.js';
+import { aimWeapon, bowSpec } from './ranged.js';
 import { eyeBeamEndpoint } from './senses.js';
 import { shieldRadius } from './specials.js';
 import { SPEEDRUN } from './speedrun.js';
@@ -159,6 +159,7 @@ export function drawEscort() {
 }
 
 export function drawWorld() {
+  if (!view.phone) drawStripBelow();
   if (!p) return;
   const field = world.playfield,
     eye = cameraGoal();
@@ -846,7 +847,11 @@ export function drawWorld() {
   }
   if (p.rope) {
     const rope = p.rope;
-    drawHeldChain([rope, ...(rope.pivots || []), p]);
+    const points = [rope, ...(rope.pivots || []), p];
+    if (p.who === 'sickle' && !rope.hook?.hangs) {
+      drawHeldChain(points);
+      drawKama(rope.x, rope.y, Math.atan2(rope.y - points[1].y, rope.x - points[1].x), p.face);
+    } else drawCord(points, rope.hook?.hangs - rope.length);
     for (const pivot of rope.pivots || []) {
       c.fillStyle = '#6f6c77';
       c.beginPath();
@@ -939,7 +944,7 @@ export function drawWorld() {
   drawNight();
   if (world.endless?.light) drawPortals(); // gates burn through the dark
   drawSlowTime();
-  drawRhythm();
+  if (view.phone) drawRhythm();
   drawStyle();
   if (game.transition > 0) {
     c.fillStyle = 'rgba(228,228,234,.7)';
@@ -970,14 +975,14 @@ export function drawPlayerArrowProjectiles() {
 
 export function drawAlternativeWeapon() {
   const aim = aimWeapon();
-  if (p.rangedMode === 'bow') {
+  if (p.rangedMode === 'bow' && !(p.who === 'elf' && (p.move || p.guardT > 0))) {
     const angle = Math.atan2(aim.y, aim.x),
-      draw = clamp(p.bowCharge / ALT_WEAPONS.bow.drawTime, 0, 1);
+      draw = clamp(p.bowCharge / bowSpec().drawTime, 0, 1);
     c.save();
     c.translate(p.x + p.face * 6, p.y - 4);
     c.rotate(angle);
-    c.strokeStyle = '#18191d';
-    c.lineWidth = 2.3;
+    c.strokeStyle = p.who === 'elf' ? '#8a6236' : '#18191d';
+    c.lineWidth = p.who === 'elf' ? 2.8 : 2.3;
     c.beginPath();
     c.moveTo(3, -13);
     c.quadraticCurveTo(15, 0, 3, 13);

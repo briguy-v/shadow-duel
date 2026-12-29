@@ -2,12 +2,12 @@
 // best and with the world. Deaths and retries cost time; pausing does not.
 import { showOverlay } from './hud.js';
 import { LAB, ROOMS } from './levels/index.js';
-import { game, world } from './state.js';
+import { game, p, world } from './state.js';
 import { WORLD_RECORDS } from './world-record.js';
 
 export const RUN_LIMIT = 40 * 60; // for twenty rooms; shorter books get their share
 export const MAIN = 100; // the last room of the story
-// Where each book starts. Five of twenty rooms, then one for each fighter who needs his own.
+// Where each book starts. Five of twenty rooms for anyone, then a short one for each fighter.
 export const BOOKS = [
   { from: 0 },
   { from: 20 },
@@ -18,6 +18,8 @@ export const BOOKS = [
   { from: 112, who: 'gunslinger' },
   { from: 118, who: 'shadow' },
   { from: 124, who: 'psion' },
+  { from: 130, who: 'sickle' },
+  { from: 136, who: 'elf' },
 ];
 export const bookStart = (book) => BOOKS[book]?.from ?? LAB;
 export const bookSize = (book) => bookStart(book + 1) - bookStart(book);
@@ -45,7 +47,17 @@ const store = (key, value) => {
   }
 };
 // splits[i] is the run clock when the book's room i was cleared.
-const blank = (book = 0) => ({ book, room: bookStart(book), elapsed: 0, splits: [], style: 0, bonus: 0, over: false });
+const blank = (book = 0) => ({
+  book,
+  room: bookStart(book),
+  elapsed: 0,
+  splits: [],
+  style: 0,
+  bonus: 0,
+  over: false,
+  who: null,
+  mixed: false,
+});
 const valid = (r) =>
   Number.isFinite(r?.elapsed) && Array.isArray(r.splits) && r.splits.length === r.room - bookStart(r.book || 0);
 const saved = load(SAVE);
@@ -53,7 +65,14 @@ export const run = valid(saved) && !saved.over ? { ...blank(), ...saved } : blan
 // One best per book. The first version of the game had a single book and a single best.
 const kept = load(BEST),
   bests = Array.isArray(kept) ? kept : kept ? [kept] : [];
-export const bestOf = (book = run.book) => bests[book] || null;
+// The ninja's, and anyone's in his own book, are in that list. The others have one each for the main books.
+const theirs = {};
+const listOf = (book) => {
+  const { who } = game;
+  if (BOOKS[book]?.who || who === 'shadow') return bests;
+  return (theirs[who] ??= load(`${BEST}_${who}`) || []);
+};
+export const bestOf = (book = run.book) => listOf(book)[book] || null;
 let unsaved = 0;
 
 export const inRun = () =>
@@ -90,16 +109,22 @@ export function clearRoom(points) {
   if (!inRun()) return '';
   run.splits.push(run.elapsed);
   run.style += points;
+  // A run is one fighter's, or it is nobody's best.
+  run.who ??= p.who;
+  if (run.who !== p.who) run.mixed = true;
   run.room++;
   let news = '';
   if (run.splits.length >= bookSize(run.book)) {
     const before = bestOf();
     run.over = true;
     run.previous = before && { total: before.total, style: before.style };
-    const faster = !before || run.elapsed < before.total;
-    if (faster) bests[run.book] = { total: run.elapsed, splits: [...run.splits], style: run.style };
-    bests[run.book].style = Math.max(run.style, before?.style || 0);
-    store(BEST, bests);
+    const faster = !run.mixed && (!before || run.elapsed < before.total),
+      list = listOf(run.book);
+    if (faster) list[run.book] = { total: run.elapsed, splits: [...run.splits], style: run.style };
+    if (!run.mixed) {
+      list[run.book].style = Math.max(run.style, before?.style || 0);
+      store(list === bests ? BEST : `${BEST}_${game.who}`, list);
+    }
     news = `BOOK ${run.book + 1} IN ${clock(run.elapsed)}${faster ? ' · A NEW BEST' : ''}`;
   }
   store(SAVE, run);

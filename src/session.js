@@ -14,7 +14,7 @@ import { updateObjects } from './objects.js';
 import { updatePortals } from './portals.js';
 import { initDeathRagdoll } from './ragdoll.js';
 import { bowDrawDown, collectBow, renderWeaponButtons } from './ranged.js';
-import { beginRecording, endRecording, sampleShadow, stepReplay } from './replays.js';
+import { beginRecording, endRecording, sampleShadow, shelf, stepReplay } from './replays.js';
 import { updateRhythm } from './rhythm.js';
 import { seedDice } from './rng.js';
 import { MAIN, bookOf, bookStart, clearRoom, enterRoom, tickRun } from './run.js';
@@ -120,7 +120,8 @@ export function fresh(i, resetDeaths = false, seed = SPEEDRUN.seedFor(i) ?? Math
   }
   // Authored bow trials begin with the bow, rather than forcing a pointless
   // throw-then-pickup step. No free katana is granted if it is discarded.
-  if (world.startingWeapon === 'bow') {
+  if (p.who === 'elf') Object.assign(p, { rangedMode: 'bow', weaponMode: 'bow' });
+  else if (world.startingWeapon === 'bow' && p.who !== 'gunslinger') {
     p.swordsHeld = 0;
     p.swordLost = true;
     p.swordHeld = false;
@@ -196,6 +197,8 @@ export function markClear() {
   game.transition = 0.35; // straight on: the grade is shown over the start of the next room
   if (game.replaying) return;
   endRecording('clear', { grade: world.style.grade });
+  // For a while afterwards the room just finished can be watched.
+  game.offer = shelf[0]?.level === game.levelIndex ? { id: shelf[0].id, t: 10 } : null;
   const finished = clearRoom(points);
   game.banner = { grade: world.style.grade, points, note: finished, t: finished ? 4 : 2 };
   game.highs[game.levelIndex] = 1;
@@ -217,6 +220,7 @@ export function tick(dt) {
     game.tickNo++;
   }
   if (game.banner && (game.banner.t -= dt) <= 0) game.banner = null;
+  if (game.offer && game.state === 'playing' && !game.replaying && (game.offer.t -= dt) <= 0) game.offer = null;
   if (game.state === 'playing' && !game.lock) updateRhythm(dt);
   if (game.state === 'playing') tickRun(dt);
   if (game.hitStop > 0) {

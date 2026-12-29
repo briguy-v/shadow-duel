@@ -16,6 +16,7 @@ export const game = {
   pressLag: 0, // how long after that frame the press being handled came
   tickNo: 0, // ticks since this attempt began
   replaying: false, // watching a saved run: nothing it does may be remembered
+  offer: null, // the run that cleared it, while it can still be watched
   banner: null, // the grade for the room just left
   bank: 0,
   deaths: 0,
@@ -49,5 +50,7 @@ export const setPlayer = (next) => {
 
 export const jumpKeys = () => keys.has('Space') || (keys.has('ArrowUp') && !game.stickUp);
 export const unseen = () => !!(p?.specials?.stealth?.active > 0);
+// What others go by: the stealth box, or the elf sneaking, who can still shoot.
+export const hidden = () => unseen() || !!p?.sneaking;
 // approx. half the standard jump height
 export const barrierUp = () => !!(p?.specials?.barrier?.active > 0);

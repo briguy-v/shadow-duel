@@ -358,7 +358,7 @@ export default [
   // 66. No way across without the hook.
   {
     name: 'THE KEEL',
-    who: 'sickle',
+    ropes: true,
     tip: 'The low road goes under. The high road does not exist.',
     time: 210,
     mission: { kind: 'escape' },
@@ -645,7 +645,7 @@ export default [
   // 70. No way across without the hook.
   {
     name: 'WIRE AND WEIGHT',
-    who: 'sickle',
+    ropes: true,
     tip: 'The handle in the air opens the gate at the end of the second wire.',
     time: 220,
     mission: { kind: 'escape' },
@@ -1321,7 +1321,7 @@ export default [
   // 79. No way across without the hook.
   {
     name: 'FROM VAULT TO VAULT',
-    who: 'sickle',
+    ropes: true,
     tip: 'Long rope, long swing. Shorten it at the bottom and you go faster.',
     time: 190,
     mission: { kind: 'escape' },
@@ -1393,7 +1393,7 @@ export default [
   // 80. A boss.
   {
     name: 'THE SKY WELL',
-    who: 'sickle',
+    ropes: true,
     tip: 'W hooks its gold plates. Hang on, and cut them.',
     time: 360,
     mission: { kind: 'boss', boss: 'dragon' },

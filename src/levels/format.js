@@ -18,7 +18,7 @@
  * Pieces     g  ring for the hook   e  boulder   %  cracked wall that a boulder breaks
  *
  * Eyes, saws, blades and moving platforms need an end point, so they live in `tracks`,
- * and so do wheels, seesaws, trolleys and pulls (see pieces.js). Smooth ground is in
+ * and so do wheels, seesaws, trolleys, pulls and hanging ropes (see pieces.js). Smooth ground is in
  * `forms` (see forms.js).
  * The level editor stores the same rooms as {tiles, objects}; compile() reads that form. */
 import {
@@ -175,7 +175,7 @@ export function parseTiles(doc) {
   return tiles;
 }
 // Turn an authored room into the {tiles, objects} document the compiler and editor share.
-export function readRoom({ name, map, tracks = [], forms, time, mission, weapon, tip, who }) {
+export function readRoom({ name, map, tracks = [], forms, time, mission, weapon, tip, who, ropes }) {
   const rows = map.trim().split('\n'),
     objects = [];
   if (rows.length < ROWS || rows[0].length < COLS || rows.some((r) => r.length !== rows[0].length))
@@ -203,6 +203,7 @@ export function readRoom({ name, map, tracks = [], forms, time, mission, weapon,
     tip,
     forms,
     who,
+    ropes,
   };
 }
 
@@ -406,6 +407,7 @@ export function compile(doc) {
     mission,
     sandbox: !!doc.sandbox,
     who: doc.who || null, // the one fighter it is made for, if there is one
+    ropes: !!doc.ropes, // cannot be crossed without one, so everybody is given one
     tip: doc.tip || '',
     initialTime: doc.initialTime || 150,
     startingWeapon: doc.startingWeapon || (mission.kind === 'bowTargets' ? 'bow' : 'katana'),
@@ -443,6 +445,7 @@ export function compile(doc) {
     thwumps: [],
     wheels: [],
     rings: [],
+    hangers: [],
     boulders: [],
     looks: [],
   };
@@ -484,7 +487,7 @@ export function validate(doc) {
   if (doc.mission?.kind === 'batHunt' && !objs.some((o) => o.kind === 'bat')) errors.push('Bat swarm room needs bats');
   if (
     doc.mission?.kind === 'bowTargets' &&
-    (!(doc.startingWeapon === 'bow' || get('bow') || doc.who === 'gunslinger') || !get('bowTarget'))
+    (!(doc.startingWeapon === 'bow' || get('bow') || ['gunslinger', 'elf'].includes(doc.who)) || !get('bowTarget'))
   )
     errors.push('Bow challenge requires a starting bow or pickup and at least one arrow-only target');
   const escort = ['escort', 'protect'].includes(doc.mission?.kind);

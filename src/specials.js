@@ -199,6 +199,7 @@ export function specialUse(id) {
   // Consumable powers are only activated through the Q queue.
   if (unseen()) return;
   if (id === 'star') {
+    if (p.who === 'elf' && !p.swordLost) return kitKey('D');
     if (p.rangedMode === 'bow') {
       discardBow();
       return;

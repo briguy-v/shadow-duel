@@ -10,7 +10,7 @@ import { isSliding } from './movement.js';
 import { hasAlert, sightClear } from './senses.js';
 import { die } from './session.js';
 import { absorbShieldHit } from './specials.js';
-import { game, p, unseen, world } from './state.js';
+import { game, hidden, p, world } from './state.js';
 import { award } from './style.js';
 import { slashHits, slashObject } from './sword.js';
 
@@ -20,7 +20,7 @@ export function updateDemons(dt) {
     d.cool = Math.max(0, d.cool - dt);
     d.stun = Math.max(0, (d.stun || 0) - dt);
     const range = distance(p, d);
-    const visible = !p.dead && !unseen() && range < 184 && sightClear({ x: d.x, y: d.y - 22 }, p);
+    const visible = !p.dead && !hidden() && range < 184 && sightClear({ x: d.x, y: d.y - 22 }, p);
     if (visible && d.cool <= 0 && d.mode === 'patrol') {
       d.mode = 'windup';
       d.windup = 0.36;
@@ -86,7 +86,7 @@ export function updateDemons(dt) {
       burst(d.x, d.y - 18, '#aa3544', 13, 100);
       continue;
     }
-    if (!p.dead && !unseen() && Math.abs(p.y - d.y) < 33) {
+    if (!p.dead && !hidden() && Math.abs(p.y - d.y) < 33) {
       const horizontalGap = Math.abs(p.x - d.x);
       if (isSliding()) {
         // Low slide passes under the demon's elevated swords and body.
@@ -139,9 +139,9 @@ export function updateBats(dt) {
     }
     b.phase += dt * 6;
     const range = distance(p, b),
-      active = !p.dead && !unseen() && range < 300;
+      active = !p.dead && !hidden() && range < 300;
     const canSee = active && sightClear(b, p);
-    b.aggression = unseen() ? 0 : clamp((b.aggression || 0) + (canSee ? dt * 1.5 : -dt * 0.7), 0, 1);
+    b.aggression = hidden() ? 0 : clamp((b.aggression || 0) + (canSee ? dt * 1.5 : -dt * 0.7), 0, 1);
     b.swoopCD = (b.swoopCD || 0) - dt;
     b.grabCooldown = Math.max(0, (b.grabCooldown || 0) - dt);
     let tx = b.base.x + Math.cos(b.phase * 0.48) * 48,
@@ -303,7 +303,7 @@ export function updateDogs(dt) {
     }
     if (handHits(dog)) shoveBeast(dog);
     dog.dazed = Math.max(0, (dog.dazed || 0) - dt);
-    const aware = !p.dead && !unseen() && dog.dazed <= 0 && (distance(dog, p) < 320 || hasAlert());
+    const aware = !p.dead && !hidden() && dog.dazed <= 0 && (distance(dog, p) < 320 || hasAlert());
     dog.cool = Math.max(0, (dog.cool || 0) - dt);
     if (dog.latched) {
       if (p.heldDog === dog && !p.dead) {

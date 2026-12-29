@@ -1,4 +1,5 @@
 import { c } from './canvas.js';
+import { drawCord } from './draw-chain.js';
 import { line, tracePoly, viewport } from './draw-shapes.js';
 import { TAU } from './math.js';
 import { game, p, world } from './state.js';
@@ -119,6 +120,13 @@ export function drawContraptions() {
       line((minX + maxX) / 2, y + 11, (minX + maxX) / 2 - 4, y + 22, 1.6, '#4f4c57');
     }
     c.restore();
+  }
+  for (const q of world.hangers) {
+    line(q.x - 7, q.y - 6, q.x + 7, q.y - 6, 4, METAL);
+    if (p.rope?.hook === q) continue;
+    const sway = Math.sin(game.worldTime * 1.1 + q.x) * 4;
+    drawCord([{ x: q.x, y: q.y - 4 }, { x: q.x + sway * 0.4, y: q.y + q.hangs * 0.5 }, { x: q.x + sway, y: q.y + q.hangs }]); // prettier-ignore
+    line(q.x + sway, q.y + q.hangs - 4, q.x + sway, q.y + q.hangs + 3, 5, '#5f4a35');
   }
   for (const ring of world.rings) {
     if (ring.to) line(ring.from.x, ring.from.y - 9, ring.to.x, ring.to.y - 9, 1.6, '#8b8995');

@@ -9,13 +9,13 @@ import { game } from './state.js';
 // The fight decides where the blade is while it is cutting; between cuts it is only a
 // weight on a chain, and swings, drags and wraps up on its own. This is all for show, so it
 // keeps its own state and clock and nothing in the game reads it.
-const LINKS = 15,
+const LINKS = 11,
   GRAVITY = 1500,
   STEP = 1 / 120;
 const chains = new WeakMap();
 const make = (hand) => ({
   links: Array.from({ length: LINKS }, () => ({ x: hand.x, y: hand.y, px: hand.x, py: hand.y })),
-  long: 46,
+  long: 24,
   spin: 0,
   trail: [],
 });
@@ -25,7 +25,7 @@ function settle(q, hand, tip, wound, face) {
     head = links[LINKS - 1];
   for (let i = 1; i < LINKS; i++) {
     const v = links[i],
-      drag = i === LINKS - 1 ? 0.996 : 0.985, // the blade keeps what it has
+      drag = i === LINKS - 1 ? 0.988 : 0.965, // the blade keeps what it has
       dx = (v.x - v.px) * drag,
       dy = (v.y - v.py) * drag;
     v.px = v.x;
@@ -92,15 +92,14 @@ export function drawLiveChain(a, hand, stroke = null, wound = 0) {
     from = cutting ? stroke.hand : hand,
     tip = cutting ? stroke.tip : null,
     head = q.links[LINKS - 1],
-    was = { ...head },
     // Paid out at once, hauled back in slowly.
-    want = tip ? Math.hypot(tip.x - from.x, tip.y - from.y) * 1.04 : wound > 0 ? 24 + 30 * wound : 44,
+    want = tip ? Math.hypot(tip.x - from.x, tip.y - from.y) * 1.04 : wound > 0 ? 20 + 22 * wound : 24,
     ticks = game.state === 'playing' || game.replaying ? clamp(Math.round(game.visualDelta / STEP), 1, 5) : 0,
     old = { ...q.links[0] },
     start = { x: head.x, y: head.y };
   for (let i = 1; i <= ticks; i++) {
     const k = i / ticks;
-    q.long = want > q.long ? want : q.long + (want - q.long) * 0.045;
+    q.long = want > q.long ? want : q.long + (want - q.long) * 0.09;
     settle(
       q,
       { x: lerp(old.x, from.x, k), y: lerp(old.y, from.y, k) },
@@ -111,7 +110,7 @@ export function drawLiveChain(a, hand, stroke = null, wound = 0) {
   }
   q.trail.unshift({ x: head.x, y: head.y });
   q.trail.length = Math.min(q.trail.length, 9);
-  if (cutting || wound > 0.3 || Math.hypot(head.x - was.x, head.y - was.y) > 7) {
+  if (cutting) {
     c.save();
     for (let i = 1; i < q.trail.length; i++) {
       c.globalAlpha = 0.55 * (1 - i / 9);
@@ -120,8 +119,8 @@ export function drawLiveChain(a, hand, stroke = null, wound = 0) {
     c.restore();
   }
   c.save();
-  c.lineWidth = 1.5;
-  c.strokeStyle = '#6d6975';
+  c.lineWidth = 1.7;
+  c.strokeStyle = '#4b4753';
   for (let i = 1; i < LINKS; i++) links(q.links[i - 1], q.links[i], i);
   c.restore();
   const before = q.links[LINKS - 3];
@@ -137,6 +136,16 @@ function links(a, b, i) {
     c.ellipse(lerp(a.x, b.x, t), lerp(a.y, b.y, t), 3, (i + k) % 2 ? 1.9 : 0.9, lean, 0, TAU);
     c.stroke();
   }
+}
+// Plain rope: the ninja's, the lasso, and the ones that hang in a room. `spare` is the length
+// still dangling below whoever is on it.
+export function drawCord(points, spare = 0) {
+  for (let i = 1; i < points.length; i++) {
+    line(points[i - 1].x, points[i - 1].y, points[i].x, points[i].y, 3, '#5f4a35');
+    line(points[i - 1].x, points[i - 1].y, points[i].x, points[i].y, 1.4, '#a5845c');
+  }
+  const end = points.at(-1);
+  if (spare > 4) drawCord([end, { x: end.x + Math.sin(game.worldTime * 5) * 3, y: end.y + spare }]);
 }
 // The same chain, taut, when he hangs from it.
 export function drawHeldChain(points) {

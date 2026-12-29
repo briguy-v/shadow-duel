@@ -500,7 +500,7 @@ const arcOver = (from, to, high) => (k) => ({
 });
 const HOLDS = {
   throw: { call: ['SHOULDER THROW', 80] },
-  stomach: { call: ['STOMACH THROW', 100], over: true, at: arcOver(20, 34, 38), away: 210 },
+  stomach: { call: ['STOMACH THROW', 100], over: true, at: arcOver(20, 34, 38), away: 430 },
   backthrow: { call: ['BACK THROW', 100], over: true, at: arcOver(16, 27, 33) },
   reap: {
     call: ['OUTER REAP', 80],
@@ -649,8 +649,9 @@ function carry(h, m) {
   n.held = false;
   // Lying the way they landed: head away from him, or towards him.
   n.face = Math.cos(n.tumble * h.side - BACK) > 0 ? -h.side : h.side;
-  n.vx = h.dir * (hold.away ?? 130);
-  drop(n, 0);
+  // Thrown well clear; a trip only puts them on the floor.
+  n.vx = h.dir * (hold.away ?? (hold.trip ? 170 : 350));
+  drop(n, hold.trip || hold.away === 0 ? 0 : 170);
   if (!n.alive) return;
   if (hold.sleep && n.downT > 0 && n !== world.abbot) {
     n.downT *= hold.sleep;
@@ -686,6 +687,21 @@ export function handHits(o) {
   h.hit.push(o);
   return true;
 }
+// How well a kick lands, 0 to 1: with the foot at full stretch and not the knee, with him
+// moving into it, late in a string, and best of all while they are swinging themselves.
+const KICKS = new Set(['kick', 'teep', 'backkick', 'headkick', 'flyround', 'flyknee']);
+export function kickLands(o, swinging) {
+  const { move, path } = p.hand;
+  if (!KICKS.has(move.name)) return null;
+  // In the middle of a combo it keeps him where the rest of it can reach.
+  if (path?.length > 1 && (STRINGS[path + 'S'] || STRINGS[path + 'D'])) return null;
+  const gap = Math.abs(o.x - p.x),
+    side = Math.sign(o.x - p.x) || p.face,
+    sweet = clamp(1.15 - Math.abs(gap - move.reach) / (move.reach * 0.6), 0, 1),
+    into = clamp((p.vx * side) / 220, 0, 1),
+    clean = sweet * 0.45 + into * 0.3 + (swinging ? 0.35 : 0) + Math.min(0.25, ((path?.length || 1) - 1) * 0.08);
+  return clean >= 0.72 ? 'down' : clean >= 0.42 ? 'back' : 'soft';
+}
 export function landHand(n) {
   const m = p.hand.move,
     away = Math.sign(n.x - p.x) || p.face,
@@ -706,10 +722,18 @@ export function landHand(n) {
     p.vx = -away * 50;
     return;
   }
+  const kick = kickLands(n, !!n.move),
+    push = { down: m.push + 210, back: m.push + 130, soft: m.push * 0.6 }[kick] ?? m.push;
   knockKeyLoose(n, away);
   calm(n);
-  n.vx = away * m.push * (n.invulnerable ? 0.6 : 1);
-  if (m.drop) drop(n, m.lift * (m.name === 'bigupper' ? 0.55 + 0.45 * power : 1));
+  n.vx = away * push * (n.invulnerable ? 0.6 : 1);
+  if (kick === 'down') {
+    award('CLEAN KICK', 60);
+    shake(5);
+  }
+  if (kick === 'down' && !m.drop) drop(n, 130);
+  else if (kick && kick !== 'down') n.stun = Math.max(n.stun, m.stun, kick === 'back' ? 0.7 : 0.35);
+  else if (m.drop) drop(n, m.lift * (m.name === 'bigupper' ? 0.55 + 0.45 * power : 1));
   else n.stun = Math.max(n.stun, m.stun);
   if (!n.alive) return;
   if (m.pop) n.vy = -m.lift; // up on his toes, still standing

@@ -42,7 +42,9 @@ const CHARGE_AFTER = 0.26,
 
 const DRAWN_ANGLE = -2.16; // where a held blade waits, as drawn in draw-figure.js
 export const armed = () =>
-  p && !p.dead && game.state === 'playing' && !unseen() && p.weaponMode === 'katana' && !p.swordLost && !game.lock;
+  p && !p.dead && game.state === 'playing' && !unseen() && bladed() && !p.swordLost && !game.lock;
+// The elf keeps a knife by the bow.
+export const bladed = () => p.weaponMode === 'katana' || p.who === 'elf';
 export const moveTime = (a = p) => (a.move ? (1 - a.slash / Math.max(0.001, a.slashDuration)) * total(a.move) : 0);
 
 // ---------------------------------------------------------------- choosing a move
@@ -101,6 +103,10 @@ export function startSwordStrike(name, { onBeat = false, perfect = false, drawn 
   let wanted = name || chooseMove();
   if (p.who === 'psion') wanted = mindStep(wanted, onBeat);
   const move = PLAYER_MOVES[wanted];
+  if (p.sneaking) {
+    p.sneaking = false; // seen, but too late for somebody
+    p.ambush = p.slashSerial + 1;
+  }
   if (move.links) aimChain();
   // Carry the blade on from its last position if it is still in motion.
   p.entry = p.move
@@ -218,7 +224,7 @@ export function answerBlow(from, move) {
     return 'busy';
   }
   if (p.swordLost) return answerBare(from, move);
-  if (unseen() || p.weaponMode !== 'katana') return null;
+  if (unseen() || !bladed()) return null;
   if (p.guardT > 0 && faces(from, move.overhead ? 46 : 6)) {
     if (p.guardAge <= PERFECT_PARRY) return 'perfect';
     return move.heavy ? null : 'block';
@@ -458,10 +464,10 @@ function bladeHits(o, extra, through = false) {
   return false;
 }
 // Arrows, chains, thrown swords and deflections all wound fighters through here.
-export function damageArmoredEnemy(n, amount = 1, tag = null, from = p) {
+export function damageArmoredEnemy(n, amount = 1, tag = null, from = p, pierce = false) {
   if (!n?.alive || (tag !== null && n.lastWoundTag === tag)) return false;
   n.lastWoundTag = tag;
-  if (strikeFighter(n, { from, posture: 35, damage: amount, knock: 60, lift: 0 }) !== 'killed') return false;
+  if (strikeFighter(n, { from, posture: 35, damage: amount, knock: 60, lift: 0, pierce }) !== 'killed') return false;
   awardKill(n, String(tag).startsWith('deflect') ? ['RETURN TO SENDER', 150] : ['FROM AFAR', 60]);
   return true;
 }
@@ -494,13 +500,7 @@ export function slashObject(o) {
 
 // ---------------------------------------------------------------- projectiles
 export const playerParryActive = (from = null) =>
-  !!p &&
-  !unseen() &&
-  !p.swordLost &&
-  p.weaponMode === 'katana' &&
-  (!from || faces(from)) &&
-  p.guardT > 0 &&
-  p.guardAge <= PERFECT_PARRY;
+  !!p && !unseen() && !p.swordLost && bladed() && (!from || faces(from)) && p.guardT > 0 && p.guardAge <= PERFECT_PARRY;
 export const registerSideParry = (from) => rewardParry(from);
 
 export function parryProjectile(shot) {

@@ -9,7 +9,7 @@ import { Momentum } from './momentum.js';
 import { FLIP_TIME, getPose, isSliding } from './movement.js';
 import { REACH, offStroke, strokeAt } from './moves.js';
 import { MINDS } from './profiles.js';
-import { game, p, unseen } from './state.js';
+import { game, hidden, p, unseen } from './state.js';
 import { PERFECT_PARRY, moveTime } from './sword.js';
 
 // Everyone is one flat silhouette. Headgear and build say who you are facing.
@@ -1013,7 +1013,7 @@ export function drawFigure(a, enemy = false) {
     c.scale(bodyTurn(handSpin(a.hand)), 1);
   }
   c.scale(face * size, size);
-  if (!enemy && unseen()) c.globalAlpha = 0.33;
+  if (!enemy && !a.ghost && hidden()) c.globalAlpha = 0.33;
   if (!enemy && a.inv > 0 && Math.floor(game.sceneTime * 18) % 2 === 0) {
     c.restore();
     return;
@@ -1085,7 +1085,8 @@ export function drawFigure(a, enemy = false) {
   if (kind === 'thrower' && a.arrowCD < 0.5 && !reeling && !broken && !a.held && !(a.downT > 0))
     drawStar(hand.x, hand.y, 4.6, time * 6, '#111117');
   if (enemy && (empty || a.unarmed || a.swordLost || a.held)) return; // Empty hand until the thrown sword is retrieved.
-  if (!enemy && (a.swordLost || a.weaponMode !== 'katana')) return; // No weapon drawn once BOTH swords have been thrown.
+  if (!enemy && kind === 'elf' && (!stroke || a.swordLost)) return; // the knife is out only while it cuts
+  if (!enemy && kind !== 'elf' && (a.swordLost || a.weaponMode !== 'katana')) return; // No weapon drawn once BOTH swords have been thrown.
   if (a.psi?.saber) return; // on its way back to him
   if (!enemy && kind === 'gunslinger' && pose !== 'stealth') return;
 
@@ -1094,6 +1095,7 @@ export function drawFigure(a, enemy = false) {
     line(a.x - 8 * face, a.y + 7, a.x + 4 * face, a.y + 1, 2.6, '#000000');
     return;
   }
+  if (kind === 'sickle' && a.rope) return; // he is hanging from it
   if (kind === 'sickle')
     return drawLiveChain(a, hand, stroke, enemy ? 0 : Math.max(a.charge || 0, a.swordHeld ? 0.15 : 0));
   if (stroke) {
@@ -1245,6 +1247,23 @@ function headgear(a, enemy, [x, y], speed, stride, time, grow = 0) {
     c.moveTo(x - 5.5, y);
     c.quadraticCurveTo(x, y + 9, x + 5.5, y);
     c.stroke();
+    return;
+  }
+  if (look === 'elf') {
+    // Long ears, a green cap with the point blown back, and a quiver.
+    const blow = clamp((a.vx || 0) * (a.face || 1) * 0.012, -2, 4) + Math.sin(game.worldTime * 5) * 0.7;
+    shape([-1, -1], [-11, -5.5], [-4, 2.6]);
+    if (grow) return;
+    c.fillStyle = '#3f8a57';
+    c.beginPath();
+    c.moveTo(x + 6.4, y - 2.6);
+    c.quadraticCurveTo(x + 4, y - 9, x - 2, y - 8.4);
+    c.quadraticCurveTo(x - 8, y - 9, x - 15, y - 4 - blow);
+    c.quadraticCurveTo(x - 9, y - 4, x - 5.6, y - 2.2);
+    c.fill();
+    line(x + 1, y - 7, x - 5, y - 14 - blow * 0.5, 1.5, '#e9e2c8');
+    line(x - 9, y + 6, x - 4, y + 17, 4.2, '#6b4d31');
+    for (const q of [-1.6, 0.6, 2.8]) line(x - 9 + q, y + 6, x - 11 + q * 1.3, y + 1, 1.2, '#e9e2c8');
     return;
   }
   if (look === 'gunslinger') {

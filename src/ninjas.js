@@ -18,7 +18,7 @@ import { lineOpenForRope } from './rope.js';
 import { pointToSegment, sightClear } from './senses.js';
 import { die } from './session.js';
 import { takeEnemyKatana } from './specials.js';
-import { game, p, unseen, world } from './state.js';
+import { game, hidden, p, world } from './state.js';
 import { award, awardKill } from './style.js';
 import {
   answerBlow,
@@ -244,7 +244,7 @@ function fight(n, s, dt) {
 }
 function landBlow(n, move, s) {
   const victim = s.escortTarget && distance(n, s.escortTarget) < distance(n, p) ? s.escortTarget : p;
-  if (victim === p && (p.dead || unseen())) return;
+  if (victim === p && (p.dead || hidden())) return;
   const blade = strokeAt(n, move, n.moveT),
     reach = victim.r + (move.name === 'dive' ? 12 : 9),
     ahead = (victim.x - n.x) * n.face > -6 || move.name === 'dive' || move.around;
@@ -338,13 +338,14 @@ function takeHits(n) {
   if (p.move.hook) return snag(n);
   if (bladesCross(n)) return clash(n);
   const m = p.move,
+    ambush = p.ambush === p.slashSerial,
     result = strikeFighter(n, {
       from: p,
       posture: m.posture * p.beatForce,
-      damage: m.damage,
+      damage: m.damage + (ambush ? 2 : 0),
       knock: m.knock,
       lift: m.lift,
-      pierce: m.pierce,
+      pierce: m.pierce || ambush,
     });
   if (result === 'blocked') {
     // Steel on a raised guard jars the arm, unless the cut was on the beat
@@ -357,7 +358,7 @@ function takeHits(n) {
     }
     game.hitStop = Math.max(game.hitStop, 0.03);
   } else game.hitStop = Math.max(game.hitStop, m.damage > 1 ? 0.075 : 0.045);
-  if (result === 'killed') awardKill(n, p.reached ? ['THROUGH THE GATE', 150] : m);
+  if (result === 'killed') awardKill(n, p.reached ? ['THROUGH THE GATE', 150] : ambush ? ['NEVER SAW HIM', 140] : m);
   if (result === 'wounded' || result === 'killed') {
     const cutAngle = strokeAt(p, m, moveTime()).angle + Math.PI / 2;
     slashMark(

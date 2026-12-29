@@ -8,7 +8,7 @@ import { rand } from './rng.js';
 import { lineOpenForRope } from './rope.js';
 import { sightClear } from './senses.js';
 import { die } from './session.js';
-import { p, unseen, world } from './state.js';
+import { hidden, p, world } from './state.js';
 import { answerBlow, meetBlades, rewardParry, spendGuard } from './sword.js';
 
 // The star psychic as an enemy: a master of the sword who also pushes, pulls, throws a
@@ -69,7 +69,7 @@ export function updatePsion(n, s, dt) {
       return vanish(n, k);
     }
   }
-  if (n.move || !s.sees || unseen()) return;
+  if (n.move || !s.sees || hidden()) return;
   const level = Math.abs(s.dy) < 60,
     others = world.ninjas.some((o) => o !== n && o.alive && (o.token || o.move));
   if (k.rest <= 0 && level && n.onGround && rand() < dt * 4) {
@@ -93,7 +93,7 @@ function raise(n, k, mode, windup) {
 function release(n, k, s) {
   const { mode } = k,
     side = Math.sign(p.x - n.x) || n.face,
-    sees = Math.abs(p.y - n.y) < 78 && sightClear(n, p) && !unseen();
+    sees = Math.abs(p.y - n.y) < 78 && sightClear(n, p) && !hidden();
   k.mode = null;
   k.rest = 2 + rand() * 1.4;
   if (mode === 'throw') {

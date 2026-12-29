@@ -12,7 +12,7 @@ import { ENEMY_MOVES, phaseOf } from './moves.js';
 import { MINDS } from './profiles.js';
 import { rand } from './rng.js';
 import { hasAlert, hasVisual, playerAtUntouchedSpawn, sightClear } from './senses.js';
-import { game, p, unseen, world } from './state.js';
+import { game, hidden, p, world } from './state.js';
 import { moveTime } from './sword.js';
 
 export function say(n, text, time = 0.8, color = '#3a3642') {
@@ -43,7 +43,7 @@ export function updateSquad(dt) {
       n.token = false;
     if (n.token) held++;
   }
-  if (held >= limit || p.dead || unseen()) return;
+  if (held >= limit || p.dead || hidden()) return;
   const ready = world.ninjas
     .filter(
       (n) =>
@@ -82,7 +82,7 @@ export function perceive(n, dt) {
   const settling = playerAtUntouchedSpawn() && game.sceneTime < (archer ? 0.9 : 0.6);
   const quiet = p.crouching || p.guardT > 0;
   const looking = archer ? range < (quiet ? 300 : 620) && sightClear(n, p) : hasVisual(n, p, quiet ? 170 : 355);
-  const raw = !settling && !p.dead && !unseen() && looking;
+  const raw = !settling && !p.dead && !hidden() && looking;
   const before = n.alertT > 0;
   n.suspicion = clamp(n.suspicion + (raw ? dt * 2.05 : -dt * 0.95), 0, 1);
   n.sees = raw && n.suspicion >= m.notice;
@@ -102,7 +102,7 @@ export function perceive(n, dt) {
     }
   } else n.alertT = Math.max(0, n.alertT - dt);
   // Once it has seen you it always knows the way, unless you vanish.
-  if (n.undying && n.alertT > 0 && !unseen()) {
+  if (n.undying && n.alertT > 0 && !hidden()) {
     n.alertT = 2.6;
     n.lastSeen = { x: p.x, y: p.y };
   }

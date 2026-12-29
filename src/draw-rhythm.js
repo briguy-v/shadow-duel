@@ -6,6 +6,7 @@ import { KITS, kitPath } from './kits.js';
 import { TAU, clamp } from './math.js';
 import { COMBOS, beatWindow, nextBeats } from './rhythm.js';
 import { game, p, world } from './state.js';
+import { bladed } from './sword.js';
 import { view } from './view.js';
 
 // The combo timeline, set into the floor stone along the bottom of every room.
@@ -30,9 +31,26 @@ export function drawRhythm() {
   drawStrip();
   c.restore();
 }
+// On a full page it has a place of its own, under the board, where it covers nothing. It is
+// drawn on the board first, before the room goes over it, and copied out.
+const shelf = document.getElementById('strip'),
+  shelfInk = shelf.getContext('2d'),
+  SHELF = { w: WIDTH + 20, h: 60 };
+export function drawStripBelow() {
+  const field = viewport(),
+    k = shelf.width / SHELF.w;
+  c.save();
+  c.setTransform(k, 0, 0, k, 0, 0);
+  c.fillStyle = '#e6e4e9';
+  c.fillRect(0, 0, SHELF.w, SHELF.h);
+  c.translate(-(field.x + field.width / 2 - SHELF.w / 2), -(field.y + field.height - SHELF.h - 8));
+  drawStrip();
+  c.restore();
+  shelfInk.drawImage(c.canvas, 0, 0, shelf.width, shelf.height, 0, 0, shelf.width, shelf.height);
+}
 function drawStrip() {
   const beat = p.beat;
-  if (p.weaponMode !== 'katana' || world.sandbox === undefined) return;
+  if (!bladed() || world.sandbox === undefined) return;
   if (p.swordLost) return drawStrings();
   if (keepsWeapon()) return drawKit();
   if (p.who === 'psion') drawMind();
@@ -114,12 +132,18 @@ const HINTS = {
   gunslinger: [
     ['HOLD S', 'FAN THE HAMMER'],
     ['ARROWS + S', 'AIM'],
+    ['→ ↑ AT A WALL', 'CLIMB'],
+    ['W', 'LASSO'],
+  ],
+  elf: [
+    ['HOLD S', 'LONG SHOT'],
+    ['HOLD E', 'SNEAK'],
   ],
   sickle: [
     ['↑ S', 'THROW'],
     ['↓ S', 'CIRCLE'],
-    ['HOLD S', 'FAR THROW'],
-    ['W', 'SWING ON A RING'],
+    ['HOLD S', 'HEAVY THROW'],
+    ['W', 'SWING FROM THE CHAIN'],
   ],
   psion: [['HOLD E', 'LIFT SOMEONE']],
 };

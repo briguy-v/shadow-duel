@@ -32,7 +32,7 @@ p {
   margin: 0;
 }
 .shell {
-  --board: min(800px, 100vw - 24px, (100svh - 226px) * 800/1067);
+  --board: min(800px, 100vw - 24px, (100svh - 292px) * 800/1067);
   width: max(var(--board), min(560px, 100%));
   margin: auto;
   display: flex;
@@ -797,28 +797,63 @@ details[open] summary {
   font-size: 20px;
 }
 
-.cast {
-  margin-left: 3px;
-  color: var(--accent);
-  font-style: normal;
-  font-size: 10px;
-}
-.selected .cast,
-.selected .nemesis {
-  color: #fff;
-}
 .fighter {
   display: grid;
-  grid-template-rows: 1fr auto;
+  grid-template-rows: 1fr auto auto;
+  border: 1px solid var(--line, #c9c5d1);
+  border-radius: 4px;
+  text-align: left;
 }
-.fighter button:first-child {
-  border-radius: 4px 4px 0 0;
+.fighter.selected {
+  outline: 3px solid #6fc3c4;
 }
-.fighter .own {
-  display: block;
-  min-height: 34px;
+.fighter > div {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 10px 12px;
+}
+.fighter small {
+  font-weight: 400;
+  line-height: 1.35;
+}
+.fighter button {
+  min-height: 36px;
   padding: 4px 12px;
-  border-top: 0;
-  border-radius: 0 0 4px 4px;
+  border-width: 1px 0 0;
+  border-radius: 0;
   font-size: 11px;
+  text-align: center;
+}
+#replayOffer {
+  position: absolute;
+  z-index: 3;
+  top: 33%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.phone #replayOffer {
+  top: 30%;
+  min-height: 44px;
+}
+.wide #replayOffer {
+  top: 52%;
+}
+.phone #replayOffer kbd {
+  display: none;
+}
+
+#strip {
+  align-self: center;
+  justify-self: center;
+  width: min(100%, 520px);
+  aspect-ratio: 780/86;
+}
+.phone #strip {
+  display: none;
+}
+/* The bow's meter pushes everything down a line. */
+.phone .shell:has(.bowCharge:not([hidden])) .tip {
+  margin-top: 30px;
 }

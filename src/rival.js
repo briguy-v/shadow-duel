@@ -4,7 +4,7 @@ import { burst, shake } from './effects.js';
 import { distance } from './math.js';
 import { say } from './minds.js';
 import { addTime } from './run.js';
-import { game, p, unseen, world } from './state.js';
+import { game, hidden, p, world } from './state.js';
 import { award } from './style.js';
 
 // The rival: one masked swordsman who keeps turning up. He is never needed to
@@ -96,7 +96,7 @@ export function prepareRival(n, round = meeting()) {
 export function updateRival(dt) {
   if (!meeting() || world.sandbox || world.rivalMet || p.dead || game.transition > 0) return;
   world.rivalWait = (world.rivalWait ?? 6) - dt;
-  if (world.rivalWait > 0 || !p.onGround || unseen()) return;
+  if (world.rivalWait > 0 || !p.onGround || hidden()) return;
   // Not on top of a brawl, unless he has waited long enough.
   const busy = world.ninjas.filter((n) => n.alive && n.alertT > 0 && distance(n, p) < 260).length;
   if (busy > 1 && game.sceneTime < 14) return;

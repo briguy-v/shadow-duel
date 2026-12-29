@@ -6,18 +6,18 @@ import { blink, mindDown, mindUp, tapUpright } from './heroes.js';
 import { closeOverlay, overlay, showOverlay } from './hud.js';
 import { aimUp } from './karate.js';
 import { spawnLab } from './lab.js';
-import { LAB, ROOMS } from './levels/index.js';
+import { LAB } from './levels/index.js';
 import { beginSlide, dropThroughPlatform, registerDashTap } from './movement.js';
 import { altWeaponDown, altWeaponUp, bowDrawDown, bowDrawUp, cancelAltWeapon } from './ranged.js';
 import { forget, noteInput, replay, shelf, stopWatching, toggleKeep, watchRun } from './replays.js';
 import { throwRope } from './rope.js';
-import { bookOf, bookStart, newRun, run } from './run.js';
+import { BOOKS, MAIN, bookOf, bookStart, newRun, run } from './run.js';
 import { fillScreen } from './screen.js';
 import { fresh } from './session.js';
 import { toggleStickJump } from './settings.js';
 import { specialUse } from './specials.js';
 import { SPEEDRUN } from './speedrun.js';
-import { game, jumpKeys, keys, p, world } from './state.js';
+import { game, jumpKeys, keys, p } from './state.js';
 import { askGuard, askPlunge, feint, startGuard, swordButtonDown, swordButtonUp, tapDirection } from './sword.js';
 import { turnPage } from './touch.js';
 
@@ -176,9 +176,10 @@ export function handleKeyDown(e) {
     e.preventDefault();
     return;
   }
-  if (key === 'KeyR' && !e.repeat && (p.dead ? p.deadT <= 0.4 : game.state === 'paused')) {
+  if (key === 'KeyR' && !e.repeat && (p.dead ? p.deadT <= 0.4 : game.offer || game.state !== 'playing')) {
     e.preventDefault();
-    watchLast();
+    if (game.offer && !p.dead) watchRun(game.offer.id);
+    else watchLast();
     return;
   }
   const pauses = key === 'Escape' || key === 'KeyP';
@@ -297,19 +298,14 @@ overlay.addEventListener('click', (e) => {
     closeOverlay();
     return;
   }
-  const { go, run: id, does, fighter } = target.dataset;
+  const { go, run: id, does, fighter, book } = target.dataset;
   if (fighter) {
     chooseFighter(fighter);
-    // Out of a room that was made for somebody else, and into one made for him.
-    const { who } = world;
-    fresh(
-      who && who !== fighter
-        ? Math.max(
-            0,
-            ROOMS.findIndex((room) => room.who === fighter),
-          )
-        : game.levelIndex,
-    );
+    if (book) startBook(+book);
+    // The main campaign goes on from this room, or from wherever the last run of it got to.
+    else if (game.levelIndex < MAIN && game.levelIndex !== NIGHT && game.levelIndex !== ENDLESS) fresh(game.levelIndex);
+    else if (run.room < MAIN && !run.over) fresh(run.room);
+    else startBook(0);
     return;
   }
   if (go === 'fill') {
@@ -348,10 +344,10 @@ overlay.addEventListener('click', (e) => {
   } else if (go === 'new-run') {
     newRun(game.levelIndex >= 0 && game.levelIndex < LAB ? bookOf(game.levelIndex) : 0);
     fresh(run.room, true);
-  } else if (go === 'next-book') {
-    const book = bookOf(game.levelIndex) + 1;
-    newRun(book);
-    fresh(bookStart(book), true);
+  } else if (go === 'own') {
+    startBook(BOOKS.findIndex(({ who }) => who === p.who));
+  } else if (go === 'main') {
+    startBook(0);
   } else if (go === 'lab') {
     fresh(LAB);
   } else if (go === 'runs' || go === 'fighters' || go === 'help') {
@@ -369,6 +365,12 @@ overlay.addEventListener('click', (e) => {
     ShadowEditor.open();
   }
 });
+
+function startBook(book) {
+  newRun(book);
+  fresh(bookStart(book), true);
+}
+document.getElementById('replayOffer').addEventListener('click', () => game.offer && watchRun(game.offer.id));
 
 // Watching a run: the bar above the board.
 function raceWatched() {

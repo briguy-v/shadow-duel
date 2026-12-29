@@ -1,6 +1,6 @@
 # Shadow / Duel
 
-Shadow / 20 rebuilt around its swordplay: 130 rooms and five fighters, with enemies who guard, feint, flank, panic and learn. Plain HTML, CSS and JavaScript modules; no dependencies, no build step.
+Shadow / 20 rebuilt around its swordplay: 142 rooms and six fighters, with enemies who guard, feint, flank, panic and learn. Plain HTML, CSS and JavaScript modules; no dependencies, no build step.
 
 **Play:** https://briguy-v.github.io/shadow-duel/
 
@@ -38,16 +38,17 @@ That only works while nothing outside `COMMANDS` in `src/input.js` changes a fig
 
 ### Rooms
 
-Rooms 1-20 have a file each. The rest are in `src/levels/book-2.js` to `book-9.js`, in the same text format. A room with a `who` is always played as that fighter; `BOOKS` in `src/run.js` says where each book starts.
+Rooms 1-20 have a file each. The rest are in `src/levels/book-2.js` to `book-11.js`, in the same text format. A room with a `who` is always played as that fighter; `BOOKS` in `src/run.js` says where each book starts.
 
 | Rooms | Whose |
 | --- | --- |
-| 1 to 100 | Anyone's, except the ones below |
-| 5, 25, 26, 30, 39, 46, 47, 50, 59, 66, 70, 79, 80, 86, 90, 93, 99 | Chain scythe: they need the rope |
-| 60 (the Abbot), 101 to 112 | Boxer |
+| 1 to 100 | The main campaign: anyone's. Rooms with `ropes: true` cannot be crossed without a rope, so there everyone carries one |
+| 101 to 112 | Boxer |
 | 113 to 118 | Cowboy |
 | 119 to 124 | Ninja |
 | 125 to 130 | Star psychic |
+| 131 to 136 | Chain scythe |
+| 137 to 142 | Elf |
 
 ### Endless
 
@@ -73,20 +74,21 @@ is for larger screens only.
 
 ### Playing as someone else
 
-The button with your fighter's name (or the pause menu) offers five, each with a way straight to his own rooms. The
+The button with your fighter's name (or the pause menu) offers six, each with the main campaign or a short one of his own. The
 list is `src/fighters.js`; what each does with the keys is `src/heroes.js`. A gunshot and a chain are entries in
 `src/moves.js` like any cut, so they work on every enemy, crate, button and boss. Saved runs remember who was playing.
-Best times are shared between them.
+Each has his own best times.
 
 | | S | D | Also |
 | --- | --- | --- | --- |
-| Ninja | The rhythm combos | Throw the sword | |
-| Cowboy | Shoot where the arrows point; hold to fan | Hit with the gun | Six rounds, then **E** to reload |
-| Chain scythe | Whip, up, circle; **↑** throw; **↓** circle; hold to wind up and throw far | Drag them in | **W** throws the rope. Strikes that follow on gather speed and reach |
+| Ninja | The rhythm combos | Throw the sword | **W** rope |
+| Cowboy | Shoot where the arrows point; hold to fan | Hit with the gun | Six rounds, then **E** to reload. No wall jumps: towards a wall and **↑** climbs it. **W** lasso, and he can shoot from any rope |
+| Chain scythe | Whip, up, circle; **↑** throw; **↓** circle; hold to wind up and throw far | Drag them in | **W** swings from the same chain. Strikes that follow on gather speed |
+| Elf | Shoot where the arrows point; hold for a harder shot | Knife | Longest leaps. Hold **E** on the ground and nobody sees him until he jumps, shoots or strikes |
 | Star psychic | Spinning cuts | Throw; it returns | **E** push, **↓ + E** pull, hold **E** to lift someone and hide behind them, **E** again to hurl them. Double tap any arrow to blink |
 | Boxer | Hands | Feet | Three hits, and he knocks people out |
 
-The strings that mix **S**, **D** and **E** for the cowboy, the chain and the psychic are one table, `src/kits.js`. The
+The strings that mix **S**, **D** and **E** for the cowboy, the chain, the elf and the psychic are one table, `src/kits.js`. The
 strip at the bottom of the screen shows what each key would do next.
 
 ### Bare hands
@@ -171,19 +173,21 @@ Every book of twenty ends in a boss. You can take three hits in those rooms, fiv
 | 20 | The Cyclops | Strike while he recovers. Below half health his fists send waves along the floor: jump them |
 | 40 | The Twins | Beat one and he kneels. Beat the other within twelve seconds or his brother is back |
 | 60 | The Abbot | Bare hands only. Catch a blow on **A**, or hit him while the gold ring shows he is out of breath |
-| 80 | The Paper Dragon | Chain scythe only. Hook a gold plate with **W**, climb the rope, cut the plate. With all of them gone it falls: go for the head |
+| 80 | The Paper Dragon | Hook a gold plate with **W**, climb the rope, cut the plate. With all of them gone it falls: go for the head |
 | 100 | Your nemesis | One sword, then two, then three of him. Only one is real |
 
 Rooms 21 to 99 mix one-screen rooms with larger ones that scroll. Arrows at the edge of the screen point to
 what you still need. Things to use there:
 
 - **Slopes and bowls**: slide down (**↓** while running) to gather speed; jumping off a rising slope goes higher.
-- **Gold rings**: the chain scythe's **W** hooks them. A ring on a wire carries you along it.
-- **Brass handles**: he can hook one and lean away to open a gate.
+- **Gold rings**: **W** hooks them. A ring on a wire carries you along it.
+- **Brass handles**: hook one and lean away to open a gate.
 - **Boulders**: push, hit or haul them. They flatten enemies and break cracked walls.
 - **Seesaws, wheels and turning stones**: land hard on one end of a seesaw to throw whoever is on the other.
 
-Rooms that cannot be crossed without the hook are the chain scythe's. Ice refuses it.
+- **Hanging ropes**: anyone. Jump at one and hold **↑**. (`tracks: [['rope', c, r, c, r2]]`.)
+
+Ice refuses the hook.
 
 From room 24 on, some guards are specialists:
 

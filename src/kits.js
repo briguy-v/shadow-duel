@@ -43,6 +43,20 @@ export const KITS = {
     DDS: step('millstone', 'MILLSTONE', ['ROUND UP', 150]),
     DDD: step('meteor', 'METEOR', ['LONG WAY DOWN', 120]),
   },
+  elf: {
+    S: step('arrow', 'ARROW'),
+    SS: step('arrow', 'ARROW'),
+    SSS: step('volley', 'THREE AT ONCE', ['THREE AT ONCE', 110]),
+    SSD: step('leafspin', 'LEAF SPIN', ['LEAF ON THE WIND', 120]),
+    SD: step('knifelunge', 'LUNGE'),
+    SDS: step('backshot', 'LEAP AND SHOOT', ['NOTHING PERSONAL', 140]),
+    SDD: step('leafspin', 'LEAF SPIN', ['CLOSE WORK', 110]),
+    D: step('slice', 'KNIFE'),
+    DD: step('backslice', 'BACK CUT'),
+    DDD: step('leafspin', 'LEAF SPIN', ['FALLING LEAVES', 100]),
+    DDS: step('volley', 'THREE AT ONCE', ['ONE EACH', 150]),
+    DS: step('backshot', 'LEAP AND SHOOT', ['PARTING SHOT', 110]),
+  },
   // The blade keeps its own rhythm; these are what his mind adds to it.
   psion: {
     S: step('blade', 'BLADE'),

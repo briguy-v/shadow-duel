@@ -3,6 +3,7 @@
 // game itself running again, so enemies, arrows and all come out exactly the same.
 // A light trace of where he was goes with it, for racing his shadow.
 import { TUNING } from './config.js';
+import { showOverlay } from './hud.js';
 import { HAND_MOVES } from './karate.js';
 import { LAB } from './levels/index.js';
 import { lerp } from './math.js';
@@ -147,6 +148,7 @@ export const replay = {
   paused: false,
   drifted: false,
   back: 0,
+  after: false,
   mine: null,
 };
 export function watchRun(id) {
@@ -155,6 +157,8 @@ export function watchRun(id) {
   if (!replay.run) {
     endRecording('restart');
     replay.back = game.levelIndex;
+    replay.after = game.state === 'victory';
+    game.offer = null;
     replay.mine = { tuning: { ...TUNING }, habits: habits(), who: game.who };
   }
   Object.assign(replay, { run, next: 0, paused: false, drifted: false });
@@ -175,7 +179,13 @@ export function stopWatching(goTo = replay.back) {
   Object.assign(replay, { run: null, mine: null, speed: 1, paused: false });
   game.replaying = false;
   keys.clear();
+  const { after } = replay;
+  replay.after = false;
   fresh(goTo);
+  if (!after || goTo !== replay.back) return;
+  // It was watched from the end of a campaign: back to that screen.
+  game.state = 'victory';
+  showOverlay('victory');
 }
 // Before each tick of a replay: press what was pressed. Returns true once it is over.
 export function stepReplay() {

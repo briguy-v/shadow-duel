@@ -13,7 +13,7 @@ import { Momentum } from './momentum.js';
 import { passPlayer } from './portals.js';
 import { updateDeathRagdoll } from './ragdoll.js';
 import { updateAltWeapons } from './ranged.js';
-import { ropeEndpoint, ropeSpent, throwRope, updateRope } from './rope.js';
+import { grabRope, ropeEndpoint, ropeSpent, throwRope, updateRope } from './rope.js';
 import { die } from './session.js';
 import { updateSpecials } from './specials.js';
 import { game, keys, p, unseen, world } from './state.js';
@@ -105,7 +105,7 @@ export function lethalLanding(preImpactVelocity, surfaceNormal, previouslyGround
   const bracing = keys.has('ArrowDown') && !p.onGround;
   // A tucked landing increases tolerance modestly. Extreme falls still kill.
   const speedLimit = PHYS.lethalSpeed * (bracing ? 1.12 : 1);
-  const dropLimit = PHYS.lethalDrop * (bracing ? 1.12 : 1) * (p.who === 'psion' ? 1.5 : 1);
+  const dropLimit = PHYS.lethalDrop * (bracing ? 1.12 : 1) * (HOPS[p.who]?.drop || 1);
   return (
     !world.dragon && // that fight is all falling
     !previouslyGrounded &&
@@ -297,7 +297,31 @@ export function updateMovers(dt) {
   }
 }
 
+// No wall jumps for the cowboy: he holds towards the wall and ↑, and goes up it hand over hand.
+const CLIMB = 82;
+function climbWall(input) {
+  const holding = input && keys.has('ArrowUp') && !p.onGround && !p.rope && !unseen() && p.staggerT <= 0;
+  if (holding && p.wall === input && p.wallMaterial !== 'slick' && p.wallNormal && p.vy > -CLIMB - 40) {
+    let up = { x: p.wallNormal.y, y: -p.wallNormal.x };
+    if (up.y > 0) up = { x: -up.x, y: -up.y };
+    p.vx = up.x * CLIMB + input * 6;
+    p.vy = up.y * CLIMB;
+    p.wallGrip = true;
+    p.climbing = 0.1;
+    p.jumpActive = false;
+    p.fallApexY = p.y;
+    return true;
+  }
+  if (p.climbing > 0 && holding && !p.wall) {
+    // Over the top.
+    p.climbing = 0;
+    p.vy = -205;
+    p.vx = input * 80;
+  }
+  return false;
+}
 export function applyKatanaGrip(input) {
+  if (p.who === 'gunslinger' && climbWall(input)) return;
   p.wallGrip = !!(
     !unseen() &&
     p.wall &&
@@ -356,6 +380,7 @@ export function registerDashTap(dir) {
   if (p.who === 'psion' && blink(dir, 0)) return true;
   // Every independent double tap triggers: no hidden cooldown or cooldown gate.
   p.dashStartup = DASH.startup;
+  p.sneaking = false;
   p.dashDir = dir;
   p.dashCooldown = 0;
   p.dashActive = 0;
@@ -391,7 +416,7 @@ export function getPose() {
   if (p.batCarrier) return 'bat-grab';
   if (unseen()) return 'stealth';
   if (p.guardT > 0) return 'guard';
-  if (p.crouching) return 'crouch';
+  if (p.crouching || (p.sneaking && p.onGround)) return 'crouch';
   if (p.dashStartup > 0) return 'dash-start';
   if (p.dashActive > 0) return 'dash';
   if (isSliding()) return 'slide';
@@ -424,7 +449,7 @@ export function updateAnimation(dt) {
   } else p.anim.t += dt;
   p.anim.blend = clamp((p.anim.blend || 0) + dt * 7.7, 0, 1);
   p.pose = next;
-  p.footT += Math.abs(p.vx) * dt * 0.055;
+  p.footT += (p.climbing > 0 ? 95 : Math.abs(p.vx)) * dt * 0.055;
 }
 
 export function updatePlayer(dt) {
@@ -452,6 +477,7 @@ export function updatePlayer(dt) {
   p.jumpLock = Math.max(0, p.jumpLock - dt);
   p.coyote = Math.max(0, p.coyote - dt);
   p.wallCoyote = Math.max(0, p.wallCoyote - dt);
+  p.climbing = Math.max(0, (p.climbing || 0) - dt);
   p.rollT = Math.max(0, p.rollT - dt);
   const wasSliding = p.slideT > 0;
   // A slide lasts as long as the ground keeps falling away, and then runs out as usual.
@@ -525,19 +551,26 @@ export function updatePlayer(dt) {
         ? 0.2
         : p.guardT > 0
           ? 0.35
-          : p.crouching
-            ? 0.46
-            : p.charge > 0 || p.handCharge > 0
-              ? 0.6
-              : 1;
+          : p.sneaking
+            ? 0.62
+            : p.crouching
+              ? 0.46
+              : p.charge > 0 || p.handCharge > 0
+                ? 0.6
+                : 1;
     const dogControl = holdingDog ? 0.5 : 1;
     const accel =
-      (p.onGround ? PHYS.groundAccel * (0.58 + 0.42 * Momentum.smooth(p.runCharge)) * traction : PHYS.airAccel) *
+      (p.onGround
+        ? PHYS.groundAccel * (0.58 + 0.42 * Momentum.smooth(p.runCharge)) * traction
+        : PHYS.airAccel * (HOPS[p.who]?.reach || 1)) *
       stealthScale *
       dogControl *
       (TUNING.horizontalControl / 100);
     const normalMax =
-      (p.onGround ? PHYS.groundMax : PHYS.airMax) * stealthScale * (p.birdSlow > 0 ? 0.62 : 1) * dogControl;
+      (p.onGround ? PHYS.groundMax : PHYS.airMax * (HOPS[p.who]?.reach || 1)) *
+      stealthScale *
+      (p.birdSlow > 0 ? 0.62 : 1) *
+      dogControl;
     const maxSpeed =
       normalMax + (p.dashActive > 0 || p.dashStartup > 0 ? PHYS.groundMax * (DASH.maxSpeedMultiplier - 1) : 0);
     if (p.onGround && !p.rope && p.groundNormal.y < -0.4) {
@@ -616,6 +649,7 @@ export function updatePlayer(dt) {
       } else p.vx = clamp(p.vx, -maxSpeed, maxSpeed);
     }
   }
+  grabRope();
   if (game.jumpRequest) {
     p.jumpBufferT = 0.13;
     game.jumpRequest = false;
@@ -639,7 +673,7 @@ export function updatePlayer(dt) {
       p.vy =
         climb -
         PHYS.jumpSpeed *
-          (p.who === 'psion' ? HOPS.jump : 1) *
+          (HOPS[p.who]?.jump || 1) *
           (unseen() ? STEALTH_JUMP_SCALE : 1) *
           (holdingDog ? Math.SQRT1_2 : 1);
       p.jumpAge = 0;
@@ -648,7 +682,7 @@ export function updatePlayer(dt) {
       p.coyote = 0;
       p.fallApexY = Math.min(p.fallApexY, p.y);
       jumped = true;
-    } else if (!unseen() && (p.wall || p.wallCoyote > 0) && p.wallMaterial !== 'slick') {
+    } else if (p.who !== 'gunslinger' && !unseen() && (p.wall || p.wallCoyote > 0) && p.wallMaterial !== 'slick') {
       const side = p.wall || p.lastWall;
       // Preserve the component already moving away from this wall, then add
       // the next jump impulse. Quick chains retain speed, up to a generous cap.
@@ -681,8 +715,14 @@ export function updatePlayer(dt) {
       p.doubleJumpFlash = 0.25;
       burst(p.x, p.y + 8, '#d7d2f5', 10, 75);
       jumped = true;
+    } else if (p.wall && !keys.has('ArrowUp')) {
+      // The cowboy can only push off and drop.
+      p.vx = -p.wall * 150;
+      p.jumpLock = 0.08;
+      p.jumpBufferT = 0;
     }
     if (jumped) {
+      p.sneaking = false;
       p.jumpBufferT = 0;
       // Now and then, for no reason but style. Chosen by the clock, so replays choose the same.
       const chance = (Math.imul(game.tickNo + 1, 2654435761) >>> 24) / 256;
@@ -700,7 +740,7 @@ export function updatePlayer(dt) {
   const edgeEase = p.edgeDepartureT > 0 && !p.rope && p.vy >= 0 ? 1 - 0.48 * (p.edgeDepartureT / 0.12) : 1;
   const gravity =
     PHYS.gravityCoefficient *
-    (p.who === 'psion' && !p.rope && !(p.plungeUntil > game.sceneTime) ? HOPS.float : 1) *
+    (!p.rope && !(p.plungeUntil > game.sceneTime) ? HOPS[p.who]?.float || 1 : 1) *
     edgeEase *
     (game.jumpHeld && p.jumpActive && p.vy < 0 && p.jumpAge < 0.24 ? PHYS.gravityHold : PHYS.gravityRelease);
   const wasOnGround = p.onGround;

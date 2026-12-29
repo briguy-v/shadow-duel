@@ -2,13 +2,14 @@ import { circlePoly, nearby, pointInSolid } from './collision.js';
 import { DT } from './config.js';
 import { burst } from './effects.js';
 import { FIGHTERS } from './fighters.js';
-import { keepsWeapon } from './heroes.js';
+import { elfShot, keepsWeapon } from './heroes.js';
 import { renderHUD } from './hud.js';
 import { clamp, distance, lerp } from './math.js';
 import { claimChainPayload, claimNinjaKeyDrop, openCrate } from './missions.js';
 import { isSliding } from './movement.js';
 import { fireGate } from './portals.js';
 import { game, keys, p, unseen, world } from './state.js';
+import { award } from './style.js';
 import { damageArmoredEnemy, segmentDistance, slashObject } from './sword.js';
 import { hitCourier } from './thrown-sword.js';
 
@@ -28,6 +29,20 @@ export const ALT_WEAPONS = {
   },
   chain: { links: 11, segmentLength: 18, maxWindup: 1.2, throwSpeed: 740, retractRate: 165 },
 };
+
+// The elf's own: twice as quick to draw, and it shoots flatter and further.
+const ELF_BOW = {
+  ...ALT_WEAPONS.bow,
+  minSpeed: 560,
+  maxSpeed: 880,
+  gravity: 215,
+  drawTime: 0.72,
+  cooldown: 0.14,
+  perfectStart: 0.86,
+};
+export const bowSpec = () => (p?.who === 'elf' ? ELF_BOW : ALT_WEAPONS.bow);
+// F opens gates for the elf as well, though the bow never leaves his hand.
+export const gating = () => p.rangedMode === 'gates' || (p.who === 'elf' && p.gatesOwned);
 
 export function aimWeapon() {
   const h = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0);
@@ -63,7 +78,7 @@ export function collectBow() {
 // Discard the bow on D. It remains physically collectible; D can throw the
 // player's katana on a later press after the bow has left their hands.
 export function discardBow() {
-  if (!p || p.rangedMode !== 'bow' || p.dead) return false;
+  if (!p || p.rangedMode !== 'bow' || p.dead || p.who === 'elf') return false;
   const dir = aimWeapon();
   p.rangedMode = p.gatesOwned ? 'gates' : p.chainOwned ? 'chain' : 'none';
   p.weaponMode = 'katana';
@@ -105,15 +120,15 @@ export function renderWeaponButtons() {
   const label = document.getElementById('weaponModeLabel');
   if (label)
     label.textContent =
-      p.rangedMode === 'bow'
-        ? `D DROP BOW · HOLD S TO CHARGE, RELEASE TO FIRE · W NINJA HOOK · F ${p.chainOwned ? 'CHAIN' : '—'}`
-        : `${p.swordLost ? 'A BLOCK · S HANDS · D FEET · A+S THROW · A+D SWEEP' : FIGHTERS[p.who].keys} · W NINJA HOOK · F ${p.rangedMode === 'gates' ? 'GATES (AIM WITH ARROWS)' : p.rangedMode === 'chain' ? 'CHAIN' : 'EMPTY'} · THROW SWORD BEFORE TAKING BOW`;
+      p.rangedMode === 'bow' && p.who !== 'elf'
+        ? `D DROP BOW · HOLD S TO CHARGE, RELEASE TO FIRE · F ${p.chainOwned ? 'CHAIN' : '—'}`
+        : `${p.swordLost ? 'A BLOCK · S HANDS · D FEET · A+S THROW · A+D SWEEP' : FIGHTERS[p.who].keys} · F ${gating() ? 'GATES (AIM WITH ARROWS)' : p.rangedMode === 'chain' ? 'CHAIN' : 'EMPTY'}`;
   const meter = document.getElementById('bowChargeWrap'),
     fill = document.getElementById('bowChargeFill'),
     value = document.getElementById('bowChargeValue');
   if (meter) {
     meter.hidden = p.rangedMode !== 'bow';
-    if (fill) fill.style.width = (100 * clamp(p.bowCharge / ALT_WEAPONS.bow.drawTime, 0, 1)).toFixed(1) + '%';
+    if (fill) fill.style.width = (100 * clamp(p.bowCharge / bowSpec().drawTime, 0, 1)).toFixed(1) + '%';
     const perfect = bowPerfectPower();
     meter.classList.toggle('perfect', perfect);
     if (value)
@@ -122,7 +137,7 @@ export function renderWeaponButtons() {
           ? 'RESET'
           : perfect
             ? 'PIERCE!'
-            : Math.round((100 * p.bowCharge) / ALT_WEAPONS.bow.drawTime) + '%'
+            : Math.round((100 * p.bowCharge) / bowSpec().drawTime) + '%'
         : 'HOLD S';
   }
   const swordButton = document.querySelector('[data-action="a"]');
@@ -134,26 +149,24 @@ export function renderWeaponButtons() {
         : 'S sword, or Muay Thai when unarmed';
   }
   for (const b of document.querySelectorAll('[data-action="ranged"]')) {
-    b.innerHTML =
-      p.rangedMode === 'gates'
-        ? '◎ <kbd>F</kbd> GATE'
-        : p.rangedMode === 'chain'
-          ? '◉ <kbd>F</kbd> CHAIN'
-          : '◌ <kbd>F</kbd>';
-    b.title =
-      p.rangedMode === 'gates'
-        ? 'F opens a gate where you aim'
-        : p.rangedMode === 'chain'
-          ? 'F casts or retrieves the chain'
-          : 'F: collected chain';
+    b.innerHTML = gating()
+      ? '◎ <kbd>F</kbd> GATE'
+      : p.rangedMode === 'chain'
+        ? '◉ <kbd>F</kbd> CHAIN'
+        : '◌ <kbd>F</kbd>';
+    b.title = gating()
+      ? 'F opens a gate where you aim'
+      : p.rangedMode === 'chain'
+        ? 'F casts or retrieves the chain'
+        : 'F: collected chain';
     b.setAttribute('aria-label', b.title);
   }
 }
 
 export function bowPerfectPower() {
   if (!p || p.bowResetT > 0) return false;
-  const fraction = (p.bowCharge || 0) / ALT_WEAPONS.bow.drawTime;
-  return fraction >= ALT_WEAPONS.bow.perfectStart && fraction <= ALT_WEAPONS.bow.perfectEnd;
+  const fraction = (p.bowCharge || 0) / bowSpec().drawTime;
+  return fraction >= bowSpec().perfectStart && fraction <= bowSpec().perfectEnd;
 }
 
 export function bowDrawDown() {
@@ -164,7 +177,7 @@ export function bowDrawDown() {
     unseen() ||
     p.rangedMode !== 'bow' ||
     p.weaponHold ||
-    p.bowCooldown > 0
+    (p.bowCooldown > 0 && p.who !== 'elf')
   )
     return false;
   p.weaponHold = true;
@@ -195,7 +208,7 @@ export function altWeaponDown() {
     recallBladeChain();
     return;
   }
-  if (p.rangedMode === 'gates') {
+  if (gating()) {
     fireGate();
     return;
   }
@@ -244,14 +257,14 @@ export function cancelAltWeapon() {
 
 export function firePlayerBow() {
   if (!p || p.rangedMode !== 'bow') return false;
-  const charge = clamp((p.bowCharge || 0.02) / ALT_WEAPONS.bow.drawTime, 0, 1);
+  const charge = clamp((p.bowCharge || 0.02) / bowSpec().drawTime, 0, 1);
   const pierce = bowPerfectPower(),
     aim = aimWeapon();
   if (aim.x !== 0) p.face = Math.sign(aim.x);
   // Perfect-release arrow is a straight horizontal shot through enemies ahead,
   // rather than another ballistic arrow. Terrain still blocks it.
   const dir = pierce ? { x: p.face || 1, y: 0 } : aim;
-  const speed = pierce ? 1250 : lerp(ALT_WEAPONS.bow.minSpeed, ALT_WEAPONS.bow.maxSpeed, Math.sqrt(charge));
+  const speed = pierce ? 1250 : lerp(bowSpec().minSpeed, bowSpec().maxSpeed, Math.sqrt(charge));
   const x = p.x + dir.x * 18,
     y = p.y - 5 + dir.y * 12;
   if (pointInSolid(x, y, 2)) {
@@ -259,24 +272,33 @@ export function firePlayerBow() {
     p.bowCharge = 0;
     return false;
   }
-  world.playerArrows.push({
-    x,
-    y,
-    lastX: x,
-    lastY: y,
-    vx: dir.x * speed + (pierce ? 0 : p.vx * 0.18),
-    vy: pierce ? 0 : dir.y * speed + p.vy * 0.1 - 34,
-    life: pierce ? 1.3 : 3.6,
-    r: 4,
-    angle: Math.atan2(dir.y, dir.x),
-    damage: 1,
-    pierce,
-    hitTargets: new Set(),
-  });
+  const ambush = p.sneaking;
+  p.sneaking = false;
+  const loose = (turn) => {
+    const way = pierce ? dir : { x: dir.x * Math.cos(turn) - dir.y * Math.sin(turn), y: dir.x * Math.sin(turn) + dir.y * Math.cos(turn) }; // prettier-ignore
+    world.playerArrows.push({
+      x,
+      y,
+      lastX: x,
+      lastY: y,
+      vx: way.x * speed + (pierce ? 0 : p.vx * 0.18),
+      vy: pierce ? 0 : way.y * speed + p.vy * 0.1 - (p.who === 'elf' ? 20 : 34),
+      life: pierce ? 1.3 : 3.6,
+      r: 4,
+      gravity: bowSpec().gravity,
+      angle: Math.atan2(way.y, way.x),
+      damage: ambush ? 3 : p.who === 'elf' && charge > 0.8 ? 2 : 1,
+      ambush,
+      pierce,
+      hitTargets: new Set(),
+    });
+  };
+  if (p.who === 'elf') elfShot(loose, dir, charge);
+  else loose(0);
   if (pierce) {
     burst(p.x, p.y - 5, '#45a9a5', 14, 85);
   }
-  p.bowCooldown = ALT_WEAPONS.bow.cooldown;
+  p.bowCooldown = bowSpec().cooldown;
   p.bowCharge = 0;
   p.bowResetT = 0;
   return true;
@@ -441,11 +463,14 @@ export function updateAltWeapons(dt) {
   if (p.rangedMode === 'bow' && p.weaponHold) {
     if (p.bowResetT > 0) {
       p.bowResetT = Math.max(0, p.bowResetT - dt);
-      p.bowCharge = ALT_WEAPONS.bow.drawTime * (p.bowResetT / ALT_WEAPONS.bow.resetTime);
+      p.bowCharge = bowSpec().drawTime * (p.bowResetT / bowSpec().resetTime);
       if (p.bowResetT === 0) p.bowCharge = 0;
     } else {
-      p.bowCharge = Math.min(ALT_WEAPONS.bow.drawTime, p.bowCharge + dt);
-      if (p.bowCharge >= ALT_WEAPONS.bow.drawTime) p.bowResetT = ALT_WEAPONS.bow.resetTime;
+      p.bowCharge = Math.min(
+        bowSpec().drawTime,
+        p.bowCharge + dt * (p.who === 'elf' && p.specials.dual.active > 0 ? 1.8 : 1),
+      );
+      if (p.bowCharge >= bowSpec().drawTime) p.bowResetT = bowSpec().resetTime;
     }
   }
   const ch = p.chain;
@@ -565,7 +590,8 @@ export function updateAltWeapons(dt) {
 
 export function rangedHit(target, projectile) {
   if (world.ninjas.includes(target)) {
-    damageArmoredEnemy(target, 1, `arrow-${projectile.life.toFixed(4)}`);
+    damageArmoredEnemy(target, projectile.damage || 1, `arrow-${projectile.life.toFixed(4)}`, p, projectile.ambush);
+    if (projectile.ambush && !target.alive) award('NEVER SAW HIM', 80);
     return true;
   }
   if (world.king === target) {
@@ -588,7 +614,7 @@ export function updatePlayerArrows(dt) {
     arrow.lastX = arrow.x;
     arrow.lastY = arrow.y;
     arrow.life -= dt;
-    if (!arrow.pierce) arrow.vy += ALT_WEAPONS.bow.gravity * dt;
+    if (!arrow.pierce) arrow.vy += arrow.gravity * dt;
     const x = arrow.x + arrow.vx * dt,
       y = arrow.y + arrow.vy * dt;
     const length = Math.hypot(x - arrow.x, y - arrow.y),
@@ -606,6 +632,12 @@ export function updatePlayerArrows(dt) {
         burst(bowSwitch.x, bowSwitch.y, '#55b7ab', 16, 70);
         arrow.life = 0;
         renderHUD();
+        break;
+      }
+      const button = p.who === 'elf' && world.pressurePuzzle?.button;
+      if (button && Math.hypot(ax - button.x, ay - button.y) < 16) {
+        world.pressurePuzzle.forced = true;
+        arrow.life = 0;
         break;
       }
       const crate = world.crates.find((box) => box.alive && Math.hypot(ax - box.x, ay - box.y) < 15);

@@ -3,6 +3,8 @@ import { cameraGoal } from './draw-shapes.js';
 import { FIGHTERS } from './fighters.js';
 import { send } from './input.js';
 import { clamp } from './math.js';
+import { gating } from './ranged.js';
+import { hasRope } from './rope.js';
 import { fresh } from './session.js';
 import { settings } from './settings.js';
 import { barrierUp, game, keys, p, unseen } from './state.js';
@@ -222,7 +224,7 @@ for (const kind of ['touchstart', 'touchmove'])
 layer.addEventListener('contextmenu', (e) => e.preventDefault());
 
 // ---------------------------------------------------------------- each frame
-const STRIKE = { shadow: 'SLASH', gunslinger: 'SHOOT', sickle: 'WHIP', psion: 'SLASH', boxer: 'PUNCH' };
+const STRIKE = { shadow: 'SLASH', gunslinger: 'SHOOT', sickle: 'WHIP', psion: 'SLASH', elf: 'SHOOT', boxer: 'PUNCH' };
 export function updateTouch() {
   if (!view.phone || !p) return;
   // A restart lets go of everything; a thumb still on the stick takes hold again.
@@ -232,20 +234,20 @@ export function updateTouch() {
     bare = p.swordLost && !bow,
     { queue, dual } = p.specials;
   const words = {
-    KeyS: bow ? 'DRAW' : bare ? 'PUNCH' : STRIKE[p.who],
-    KeyD: bow ? 'DROP' : bare ? 'KICK' : FIGHTERS[p.who].d,
+    KeyS: bow ? (p.who === 'elf' ? 'SHOOT' : 'DRAW') : bare ? 'PUNCH' : STRIKE[p.who],
+    KeyD: bow && p.who !== 'elf' ? 'DROP' : bare ? 'KICK' : FIGHTERS[p.who].d,
     KeyA: bare ? 'BLOCK' : 'GUARD',
-    KeyW: p.rope ? 'LET GO' : 'HOOK',
+    KeyW: p.rope ? 'LET GO' : p.who === 'gunslinger' ? 'LASSO' : 'HOOK',
     KeyE: p.grasp ? 'HURL' : p.forceAt >= 0 ? 'LIFT' : FIGHTERS[p.who].e,
-    KeyF: p.rangedMode === 'gates' ? 'GATE' : 'CHAIN',
+    KeyF: gating() ? 'GATE' : 'CHAIN',
     KeyQ: (unseen() || barrierUp() ? 'END' : queue.pending[0] || 'POWER').toUpperCase().slice(0, 8),
     Dash: p.who === 'psion' ? 'BLINK' : 'DASH',
   };
   const shown = {
     KeyQ: queue.pending.length > 0 || unseen() || barrierUp(),
-    KeyE: p.who === 'psion' || p.who === 'gunslinger' || dual.active > 0,
-    KeyW: p.who === 'sickle',
-    KeyF: p.rangedMode === 'gates' || p.rangedMode === 'chain',
+    KeyE: ['psion', 'gunslinger', 'elf'].includes(p.who) || dual.active > 0,
+    KeyW: hasRope() || !!p.rope,
+    KeyF: gating() || p.rangedMode === 'chain',
   };
   for (const b of buttons) {
     const code = b.dataset.key,

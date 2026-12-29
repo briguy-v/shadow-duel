@@ -372,7 +372,7 @@ export default [
   // 46. No way across without the hook.
   {
     name: 'THE ICE CHIMNEY',
-    who: 'sickle',
+    ropes: true,
     tip: 'Ice gives no grip, to feet or hook. Go up by the rings: hold ↑ to climb the rope.',
     time: 200,
     mission: { kind: 'escape' },
@@ -468,7 +468,7 @@ export default [
   // 47. Curled walls and a tower between them.
   {
     name: 'CURLED CANYON',
-    who: 'sickle',
+    ropes: true,
     tip: 'W throws the hook. Swing, let go at the top, and you keep the speed.',
     time: 265,
     mission: { kind: 'relic' },
@@ -682,7 +682,7 @@ export default [
   // 50. No way across without the hook.
   {
     name: 'ON A LEASH',
-    who: 'sickle',
+    ropes: true,
     tip: 'Give the boulder a push. That wall has seen better days.',
     time: 240,
     mission: { kind: 'escape' },
@@ -1342,7 +1342,7 @@ export default [
   // 59. No way across without the hook.
   {
     name: 'THREE STONES TURNING',
-    who: 'sickle',
+    ropes: true,
     tip: 'Stand still on a turning stone and it will choose for you.',
     time: 190,
     mission: { kind: 'escape' },
@@ -1415,7 +1415,6 @@ export default [
   // 60. A boss.
   {
     name: 'THE OPEN HAND',
-    who: 'boxer',
     tip: 'No swords here. Catch his blows on A, or strike while he is out of breath.',
     time: 300,
     mission: { kind: 'boss', boss: 'abbot' },

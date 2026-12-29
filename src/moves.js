@@ -48,16 +48,21 @@ export const PLAYER_MOVES = table([
   ['spinwhip', { family: 'butt', butt: true, windup: 0.06, active: 0.17, recover: 0.2, from: -3.6, to: 2, thrust: 8, step: 160, posture: 55, damage: 2, knock: 220, flat: true, around: true, spin: 1, finish: true }], // prettier-ignore
   ['buttlunge', { family: 'butt', butt: true, windup: 0.05, active: 0.13, recover: 0.16, from: -0.3, to: 0.1, thrust: 12, step: 290, posture: 45, knock: 190, lean: 0.4 }], // prettier-ignore
   // The scythe on its chain, in his own hands: see chainAt().
-  ['whip', { family: 'chain', shape: 'lash', links: 98, windup: 0.13, active: 0.15, recover: 0.17, posture: 20, knock: 50, step: 30, lean: 0.3, next: 'upwhip' }], // prettier-ignore
-  ['upwhip', { family: 'chain', shape: 'rise', links: 98, windup: 0.09, active: 0.15, recover: 0.17, posture: 22, knock: 50, lift: 130, step: 30, lean: 0.2, next: 'circle' }], // prettier-ignore
-  ['circle', { family: 'chain', shape: 'whirl', links: 88, around: true, windup: 0.13, active: 0.46, recover: 0.2, posture: 34, knock: 150, lean: 0.1 }], // prettier-ignore
-  ['fling', { family: 'cast', shape: 'cast', links: 165, windup: 0.12, active: 0.28, recover: 0.16, posture: 26, knock: 70, lean: 0.35 }], // prettier-ignore
-  ['farfling', { family: 'cast', shape: 'cast', links: 250, windup: 0.07, active: 0.36, recover: 0.24, posture: 60, damage: 2, knock: 130, lean: 0.45 }], // prettier-ignore
-  ['drag', { family: 'cast', shape: 'cast', links: 190, hook: true, windup: 0.12, active: 0.32, recover: 0.18, lean: 0.3 }], // prettier-ignore
-  ['tail', { family: 'chain', shape: 'rise', links: 112, windup: 0.08, active: 0.16, recover: 0.18, posture: 30, knock: 40, lift: 300, step: 40, lean: 0.25 }], // prettier-ignore
-  ['meteor', { family: 'chain', shape: 'lash', links: 124, windup: 0.17, active: 0.15, recover: 0.26, posture: 80, damage: 2, knock: 120, step: 60, lean: 0.5, finish: true }], // prettier-ignore
-  ['gather', { family: 'cast', shape: 'whirl', links: 118, around: true, hook: true, windup: 0.12, active: 0.42, recover: 0.18, lean: 0.1 }], // prettier-ignore
-  ['millstone', { family: 'chain', shape: 'whirl', links: 116, around: true, windup: 0.13, active: 0.62, recover: 0.26, posture: 70, damage: 2, knock: 230, lean: 0.1, finish: true }], // prettier-ignore
+  ['whip', { family: 'chain', shape: 'lash', links: 70, windup: 0.13, active: 0.15, recover: 0.17, posture: 20, knock: 50, step: 30, lean: 0.3, next: 'upwhip' }], // prettier-ignore
+  ['upwhip', { family: 'chain', shape: 'rise', links: 70, windup: 0.09, active: 0.15, recover: 0.17, posture: 22, knock: 50, lift: 130, step: 30, lean: 0.2, next: 'circle' }], // prettier-ignore
+  ['circle', { family: 'chain', shape: 'whirl', links: 58, around: true, windup: 0.13, active: 0.46, recover: 0.2, posture: 34, knock: 150, lean: 0.1 }], // prettier-ignore
+  ['fling', { family: 'cast', shape: 'cast', links: 98, windup: 0.12, active: 0.28, recover: 0.16, posture: 26, knock: 70, lean: 0.35 }], // prettier-ignore
+  ['farfling', { family: 'cast', shape: 'cast', links: 122, windup: 0.07, active: 0.36, recover: 0.24, posture: 60, damage: 2, knock: 130, lean: 0.45 }], // prettier-ignore
+  ['drag', { family: 'cast', shape: 'cast', links: 120, hook: true, windup: 0.12, active: 0.32, recover: 0.18, lean: 0.3 }], // prettier-ignore
+  ['tail', { family: 'chain', shape: 'rise', links: 76, windup: 0.08, active: 0.16, recover: 0.18, posture: 30, knock: 40, lift: 300, step: 40, lean: 0.25 }], // prettier-ignore
+  ['meteor', { family: 'chain', shape: 'lash', links: 84, windup: 0.17, active: 0.15, recover: 0.26, posture: 80, damage: 2, knock: 120, step: 60, lean: 0.5, finish: true }], // prettier-ignore
+  ['gather', { family: 'cast', shape: 'whirl', links: 82, around: true, hook: true, windup: 0.12, active: 0.42, recover: 0.18, lean: 0.1 }], // prettier-ignore
+  ['millstone', { family: 'chain', shape: 'whirl', links: 72, around: true, windup: 0.13, active: 0.62, recover: 0.26, posture: 70, damage: 2, knock: 230, lean: 0.1, finish: true }], // prettier-ignore
+  // The elf's knife, for when they get past the arrows.
+  ['slice', { windup: 0.035, active: 0.08, recover: 0.1, from: -1.9, to: 1.2, thrust: 5, step: 90, posture: 18, knock: 40, lean: 0.2 }], // prettier-ignore
+  ['backslice', { windup: 0.035, active: 0.08, recover: 0.11, from: 1.5, to: -1.6, thrust: 5, step: 90, posture: 20, knock: 50 }], // prettier-ignore
+  ['knifelunge', { windup: 0.045, active: 0.12, recover: 0.14, from: -0.2, to: 0.1, thrust: 13, step: 300, posture: 36, knock: 90, lean: 0.4 }], // prettier-ignore
+  ['leafspin', { family: 'turn', windup: 0.05, active: 0.24, recover: 0.17, from: -0.6, to: 12.2, thrust: 8, step: 150, posture: 44, damage: 2, knock: 140, flat: true, around: true, spin: 2, finish: true }], // prettier-ignore
   // The star psychic's: where the ninja cuts, he spins.
   ['comet', { family: 'heavy', windup: 0.06, active: 0.3, recover: 0.22, from: -0.6, to: 12.4, thrust: 12, step: 360, posture: 60, damage: 2, knock: 160, flat: true, around: true, spin: 2, finish: true }], // prettier-ignore
   ['whorl', { windup: 0.05, active: 0.15, recover: 0.14, from: -3.5, to: 1.6, thrust: 6, step: 70, posture: 16, knock: 50, flat: true, around: true, spin: 1, next: 'backspin' }], // prettier-ignore
@@ -671,7 +676,8 @@ export const REACH = { spearman: 1.85, unbroken: 1.4, berserker: 0.85, bulwark: 
 const reachOf = (a) =>
   (a.type
     ? KATANA.length * (REACH[a.type] || 1)
-    : KATANA.playerLength * (a.who === 'psion' ? 1.4 : a.who === 'gunslinger' ? 0.75 : 1)) * KATANA.attackMultiplier;
+    : KATANA.playerLength * (a.who === 'psion' ? 1.4 : a.who === 'gunslinger' ? 0.75 : a.who === 'elf' ? 0.8 : 1)) *
+  KATANA.attackMultiplier;
 const outCubic = (k) => 1 - (1 - k) ** 3;
 // Draws back a touch past the mark, like a real wind-up.
 const outBack = (k) => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2;
@@ -709,7 +715,7 @@ export function offStroke(a, m, t) {
 // and down in front. Whirl: twice round him at the knee.
 function chainAt(a, m, t) {
   const shape = m.shape || m.name,
-    links = m.links * (1 + 0.3 * (a.whirl || 0)); // the faster it goes, the more he lets out
+    links = m.links * (1 + 0.14 * (a.whirl || 0)); // the faster it goes, the more he lets out
   const { name, k } = phaseOf(m, t),
     face = a.face || 1,
     turning = t * 21,

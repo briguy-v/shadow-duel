@@ -1,6 +1,6 @@
 // A stepped pyramid with a guarded vault in its base. Take the blades, then the summit.
 export default {
-  who: 'sickle', // he is the only one with a rope
+  ropes: true, // there is no crossing it without one
   name: 'IVY CITADEL',
   tip: 'Take it slowly: only one of them will attack at a time.',
   time: 175,

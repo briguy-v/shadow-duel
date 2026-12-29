@@ -5,7 +5,7 @@ import { renderHUD } from './hud.js';
 import { dropString, peekKit, takeStep } from './kits.js';
 import { isSliding } from './movement.js';
 import { PLAYER_MOVES, phaseOf } from './moves.js';
-import { aimWeapon } from './ranged.js';
+import { aimWeapon, cancelAltWeapon } from './ranged.js';
 import { rand } from './rng.js';
 import { lineOpenForRope } from './rope.js';
 import { specialUse } from './specials.js';
@@ -20,8 +20,8 @@ const ROUNDS = 6,
   RELOAD = 1.05,
   RANGE = 330,
   FAN_AFTER = 0.3;
-// The cowboy and the scythe never let go of what they carry.
-export const keepsWeapon = (who = p.who) => who === 'gunslinger' || who === 'sickle';
+// The cowboy, the scythe and the elf never let go of what they carry.
+export const keepsWeapon = (who = p.who) => who === 'gunslinger' || who === 'sickle' || who === 'elf';
 const frenzy = () => p.specials.dual.active > 0; // what a pair of swords is worth to them
 
 // ---------------------------------------------------------------- cowboy
@@ -116,6 +116,7 @@ export function kitKey(token) {
 function playKit(token) {
   const next = peekKit(token);
   if (!next) return false;
+  if (p.weaponHold) cancelAltWeapon();
   const { does } = next,
     shots = PLAYER_MOVES[does]?.shot || does === 'fanfire';
   // Whatever is under way has clearly followed through, so the next may begin.
@@ -132,6 +133,35 @@ function updateKit() {
   if (!q || busy()) return;
   p.kitQueue = null;
   if (game.sceneTime - q.at <= EARLY + 0.2) playKit(q.token);
+}
+
+// ---------------------------------------------------------------- elf
+// Out of sight for as long as E is held, until he jumps, shoots or strikes.
+function sneak() {
+  if (p.dead || !p.onGround || p.rope || p.staggerT > 0 || p.move) return;
+  p.sneaking = true;
+  p.dashActive = p.dashStartup = 0;
+  for (const n of world.ninjas) n.alertT = 0;
+  burst(p.x, p.y + 6, '#5f8f62', 9, 60);
+}
+// An arrow let go. Quick ones are steps of a string; a long draw is only ever itself.
+export function elfShot(loose, dir, charge) {
+  const next = charge > 0.6 ? null : peekKit('S');
+  if (!next) dropString();
+  else takeStep(next, 0.28);
+  loose(0);
+  if (next?.does === 'volley') {
+    loose(-0.13);
+    loose(0.13);
+  } else if (next?.does === 'backshot') {
+    // Away from them and up, still shooting.
+    p.vx = -(Math.sign(dir.x) || p.face) * 250;
+    p.vy = Math.min(p.vy, -235);
+    p.onGround = false;
+    p.coyote = 0;
+    p.transformGrace = Math.max(p.transformGrace, 0.12);
+    loose(0.1);
+  }
 }
 
 // ---------------------------------------------------------------- chain and scythe
@@ -211,7 +241,11 @@ const SPINS = {
   heavy: 'maelstrom',
   dash: 'tempest',
 };
-export const HOPS = { jump: 1.17, float: 0.8 };
+// Who jumps higher, hangs longer, goes further through the air, and lands from higher up.
+export const HOPS = {
+  psion: { jump: 1.17, float: 0.8, drop: 1.5 },
+  elf: { jump: 1.16, float: 0.86, reach: 1.45, drop: 1.4 },
+};
 export const ripple = (x, y, face, pull, color = '#ff5a68') =>
   (world.ripples ??= []).push({ x, y, face, pull, color, t: 0 });
 // The blade's plain cuts, spun, and what follows a push or a pull. Keeps the string going.
@@ -225,12 +259,14 @@ const LIFT_AFTER = 0.22;
 // E: reload, change stance, or the psychic's mind. A tap pushes; held, it takes hold of someone.
 export function mindDown() {
   if (p.who === 'gunslinger') return reload();
+  if (p.who === 'elf') return sneak();
   if (p.who !== 'psion') return specialUse('dual');
   if (p.grasp) return hurl(keys.has('ArrowDown'));
   if (keys.has('ArrowDown')) return think('P');
   p.forceAt = game.sceneTime;
 }
 export function mindUp() {
+  if (p.who === 'elf') p.sneaking = false;
   if (!(p.forceAt >= 0)) return;
   p.forceAt = -1;
   think('E');
@@ -506,6 +542,7 @@ export function updateHero(dt) {
   p.blinkCD = Math.max(0, p.blinkCD - dt);
   if (p.who === 'gunslinger') updateGun(dt);
   if (p.who === 'sickle') updateChain(dt);
+  if (p.who === 'elf' && (p.rope || p.staggerT > 0 || p.batCarrier)) p.sneaking = false;
   if (p.who === 'psion') {
     updateMind(dt);
     updateFlung(dt);

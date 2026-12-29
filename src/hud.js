@@ -6,20 +6,8 @@ import { LAB, ROOMS } from './levels/index.js';
 import { exitObjectiveStatus } from './missions.js';
 import { replay, shelf } from './replays.js';
 import { RIVAL_ROOMS } from './rival.js';
-import {
-  BOOKS,
-  MAIN,
-  bestOf,
-  bookOf,
-  bookSize,
-  bookStart,
-  clock,
-  inRun,
-  pace,
-  run,
-  timeLeft,
-  worldPace,
-} from './run.js';
+import { hasRope } from './rope.js';
+import { BOOKS, MAIN, bestOf, bookSize, bookStart, clock, inRun, pace, run, timeLeft, worldPace } from './run.js';
 import { screenOffer } from './screen.js';
 import { settings } from './settings.js';
 import { SPEEDRUN } from './speedrun.js';
@@ -94,6 +82,8 @@ function specialState(id) {
 }
 
 export function renderHUD() {
+  const offered = !!game.offer && !game.replaying && game.state === 'playing' && game.offer.t < 9.5;
+  if (el('replayOffer').hidden === offered) el('replayOffer').hidden = !offered;
   write(levelInfo, roomLabel() + ' ▾');
   write(
     el('speedrunInfo'),
@@ -104,7 +94,7 @@ export function renderHUD() {
   renderReplay();
   write(el('goldInfo'), '◆ ' + game.bank);
   write(el('deathInfo'), '× ' + game.deaths);
-  write(el('tip'), world.sandbox ? '' : world.tip);
+  write(el('tip'), world.sandbox || (game.replaying && view.phone) ? '' : world.tip);
   if (view.phone) el('tip').classList.toggle('stale', game.sceneTime > 7);
   write(el('inventory'), world.sandbox ? 'SPAWN ANYTHING FROM THE PANEL BELOW' : objectiveText());
   el('trainingPanel').hidden = !world.sandbox;
@@ -119,7 +109,7 @@ export function renderHUD() {
   }
   write(el('starLabel'), p.swordLost && p.rangedMode !== 'bow' ? 'KICK' : FIGHTERS[p.who].d);
   write(el('dualLabel'), FIGHTERS[p.who].e);
-  document.querySelector('[data-action="rope"]').hidden = p.who !== 'sickle';
+  document.querySelector('[data-action="rope"]').hidden = !hasRope();
   write(el('fighterButton'), FIGHTERS[p.who].name + ' ▾');
 }
 
@@ -204,7 +194,7 @@ function levelGrid() {
   const cell = (i, label, title) =>
     `<button data-level="${i}" title="${escapeHTML(title)}" class="${i === game.levelIndex ? 'selected' : ''}">` +
     `${escapeHTML(label)}${RIVAL_ROOMS.includes(i) ? '<i class="nemesis">★</i>' : ''}` +
-    `${i < MAIN && ROOMS[i].who ? `<i class="cast">${ROOMS[i].who === 'sickle' ? 'C' : 'B'}</i>` : ''}</button>`;
+    `</button>`;
   const grid = (cells) => `<div class="level-grid">${cells.join('')}</div>`;
   const custom = ROOMS.slice(LAB + 1).filter((room) => room.saved);
   let books = '';
@@ -218,15 +208,13 @@ function levelGrid() {
           cell(
             from + i,
             number(from + i) + (game.highs[from + i] ? ` ${game.grades[from + i] || '✓'}` : ''),
-            room.name +
-              (RIVAL_ROOMS.includes(from + i) ? ' · your nemesis is here' : '') +
-              (room.who ? ` · for the ${FIGHTERS[room.who].name.toLowerCase()}` : ''),
+            room.name + (RIVAL_ROOMS.includes(from + i) ? ' · your nemesis is here' : ''),
           ),
         ),
       );
   }
   return (
-    '<div class="overlay-title">LEVELS</div><div class="overlay-note"><i class="nemesis">★</i> your nemesis is waiting · <i class="cast">C</i> rope rooms, for the chain scythe · <i class="cast">B</i> for the boxer</div>' +
+    '<div class="overlay-title">LEVELS</div><div class="overlay-note"><i class="nemesis">★</i> your nemesis is waiting</div>' +
     `<div class="scroller">${books}` +
     (custom.length
       ? '<div class="overlay-note">MY LEVELS</div>' +
@@ -312,7 +300,7 @@ const OVERLAYS = {
     ({ fill: button('fill', 'FULL SCREEN'), leave: button('fill', 'LEAVE FULL SCREEN') }[screenOffer()] || '') +
     button('restart', 'RESTART ROOM') +
     button('new-run', 'NEW RUN') +
-    button('last-run', 'WATCH LAST RUN') +
+    button('last-run', '▶ WATCH LAST RUN') +
     button('runs', 'SAVED RUNS') +
     button('endless', 'ENDLESS') +
     button('night', 'DARK MODE') +
@@ -326,12 +314,14 @@ const OVERLAYS = {
     button('new-run', 'NEW RUN') +
     button('levels', 'PRACTISE A ROOM'),
   victory: () =>
-    `<div class="overlay-title">${game.levelIndex < MAIN ? '100 / 100' : `THE ${FIGHTERS[p.who].name}'S BOOK, DONE`}</div>` +
+    `<div class="overlay-title">${game.levelIndex < MAIN ? `ROOM ${game.levelIndex + 1} · THE END` : `THE ${FIGHTERS[p.who].name}'S CAMPAIGN, DONE`}</div>` +
     (run.over && run.splits.length === bookSize(run.book) ? `<div class="overlay-note">${runResult()}</div>` : '') +
-    (BOOKS[bookOf(game.levelIndex) + 1]
-      ? button('next-book', `NEXT: THE ${FIGHTERS[BOOKS[bookOf(game.levelIndex) + 1].who].name}'S BOOK`)
-      : '') +
-    button('new-run', 'NEW RUN') +
+    (shelf[0]?.level === game.levelIndex ? button('last-run', '▶ WATCH THAT ROOM') : '') +
+    (game.levelIndex < MAIN
+      ? button('own', `THE ${FIGHTERS[p.who].name}'S OWN CAMPAIGN`)
+      : button('main', 'THE MAIN CAMPAIGN')) +
+    button('fighters', 'PLAY AS SOMEONE ELSE') +
+    button('new-run', 'AGAIN') +
     button('levels', 'LEVELS'),
   customVictory: () =>
     '<div class="overlay-title">COMPLETE</div>' + button('editor', 'EDIT') + button('levels', 'LEVELS'),
@@ -345,17 +335,16 @@ const OVERLAYS = {
     button('resume', 'BACK'),
   fighters() {
     const card = ([id, f]) => {
-      const own = ROOMS.slice(0, LAB).filter((room) => room.who === id).length,
-        first = ROOMS.findIndex((room) => room.who === id);
+      const book = BOOKS.findIndex((b) => b.who === id);
       return (
-        `<div class="fighter${id === p.who ? ' selected' : ''}">` +
-        `<button data-fighter="${id}"><b>${f.name}</b><small>${f.about}</small></button>` +
-        `<button data-level="${first}" class="own">HIS ${own} ROOMS</button></div>`
+        `<div class="fighter${id === p.who ? ' selected' : ''}"><div><b>${f.name}</b><small>${f.about}</small></div>` +
+        `<button data-fighter="${id}">MAIN CAMPAIGN</button>` +
+        `<button data-fighter="${id}" data-book="${book}">HIS OWN · ${bookSize(book)} ROOMS</button></div>`
       );
     };
     return (
       '<div class="overlay-title">PLAY AS</div>' +
-      `<div class="overlay-note">${world.who ? `This room is only for the ${FIGHTERS[world.who].name.toLowerCase()}` : 'Restarts this room'}</div>` +
+      '<div class="overlay-note">Everyone can play the hundred rooms, and has a short campaign made for him.</div>' +
       `<div class="scroller"><div class="fighters">${Object.entries(FIGHTERS).map(card).join('')}</div></div>` +
       button('resume', 'BACK')
     );
@@ -365,7 +354,7 @@ const OVERLAYS = {
     button('replay-again', 'WATCH AGAIN') +
     button('replay-race', 'RACE THIS SHADOW') +
     button('runs', 'SAVED RUNS') +
-    button('replay-close', 'BACK TO THE GAME'),
+    button('replay-close', 'CARRY ON'),
 };
 export function showOverlay(type) {
   el('overlayContent').innerHTML = OVERLAYS[type]();

@@ -6,7 +6,7 @@ import { handHits } from './karate.js';
 import { clamp } from './math.js';
 import { playerAtUntouchedSpawn, sightClear } from './senses.js';
 import { die } from './session.js';
-import { p, unseen, world } from './state.js';
+import { hidden, p, world } from './state.js';
 import { playerParryActive, registerSideParry, slashHits } from './sword.js';
 
 export function updateKing(dt) {
@@ -28,7 +28,7 @@ export function updateKing(dt) {
   const dx = p.x - k.x,
     dy = p.y - k.y,
     dist = Math.hypot(dx, dy);
-  if (!k.engaged && !p.dead && !unseen() && !playerAtUntouchedSpawn() && (dist < 340 || p.slash > 0)) {
+  if (!k.engaged && !p.dead && !hidden() && !playerAtUntouchedSpawn() && (dist < 340 || p.slash > 0)) {
     k.engaged = true;
     burst(k.x, k.y - 23, '#756f7b', 9, 70);
   }
@@ -54,7 +54,7 @@ export function updateKing(dt) {
   if (
     k.engaged &&
     !p.dead &&
-    !unseen() &&
+    !hidden() &&
     k.state === 'hunt' &&
     k.cool <= 0 &&
     Math.abs(dx) < 115 &&
@@ -103,7 +103,7 @@ export function updateKing(dt) {
   } else if (k.state === 'recover' && k.stateT <= 0) {
     k.state = 'hunt';
   }
-  if (k.state === 'hunt' && k.engaged && !p.dead && !unseen() && k.stagger <= 0) {
+  if (k.state === 'hunt' && k.engaged && !p.dead && !hidden() && k.stagger <= 0) {
     const dir = Math.abs(dx) > 42 ? Math.sign(dx) : 0;
     if (dir) {
       k.face = dir;

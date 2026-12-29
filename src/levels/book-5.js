@@ -372,7 +372,7 @@ export default [
   // 86. No way across without the hook.
   {
     name: 'INSIDE THE CLOCK',
-    who: 'sickle',
+    ropes: true,
     tip: 'Wait for the wheel. It is never early.',
     time: 230,
     mission: { kind: 'escape' },
@@ -673,7 +673,7 @@ export default [
   // 90. No way across without the hook.
   {
     name: 'THE LAST HAUL',
-    who: 'sickle',
+    ropes: true,
     tip: 'Open the gate, drop in behind the stone, and send it down.',
     time: 280,
     mission: { kind: 'escape' },
@@ -901,7 +901,7 @@ export default [
   // 93. The bones of something very long.
   {
     name: 'THREE RIBS',
-    who: 'sickle',
+    ropes: true,
     time: 275,
     mission: { kind: 'relic' },
     forms: [
@@ -1364,7 +1364,7 @@ export default [
   // 99. No way across without the hook.
   {
     name: 'EVERY KNOT YOU KNOW',
-    who: 'sickle',
+    ropes: true,
     tip: 'He has been waiting for this one.',
     time: 260,
     mission: { kind: 'escape' },

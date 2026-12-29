@@ -5,7 +5,7 @@ import { CRIMSON, bossBlow, defeatBoss, makeWave } from './boss.js';
 import { circlePoly, nearby, pointInSolid } from './collision.js';
 import { PHYS } from './config.js';
 import { burst, shake } from './effects.js';
-import { handHits, throwFoe } from './karate.js';
+import { handHits, kickLands, throwFoe } from './karate.js';
 import { clamp, distance } from './math.js';
 import { say } from './minds.js';
 import { phaseOf, total } from './moves.js';
@@ -76,6 +76,7 @@ export function prepareAbbot(b, at) {
   say(world.abbot, 'LEAVE THE SWORD OUTSIDE', 2.6, CRIMSON);
   // And he has.
   Object.assign(p, { swordsHeld: 0, swordLost: true, swordHeld: false, dualEquipped: false });
+  if (p.who === 'elf') Object.assign(p, { rangedMode: 'none', weaponMode: 'katana', weaponHold: false });
 }
 
 function hurt(a, amount) {
@@ -90,6 +91,7 @@ function hurt(a, amount) {
     say(a, 'GOOD. PICK UP YOUR SWORD.', 6, CRIMSON);
     defeatBoss('THE LESSON IS OVER');
     Object.assign(p, { swordsHeld: 1, swordLost: false, hand: null });
+    if (p.who === 'elf') Object.assign(p, { rangedMode: 'bow', weaponMode: 'bow' });
     return;
   }
   const floor = b.notches.find((n) => before > n && b.hp <= n);
@@ -111,9 +113,37 @@ function takeHands(a) {
   if (a.held || a.shout > 0 || !handHits(a)) return;
   const m = p.hand.move,
     away = Math.sign(a.x - p.x) || p.face,
-    striking = a.hand && phaseOf(a.hand.move, a.hand.t).name !== 'windup';
+    striking = !!a.hand;
   burst(a.x - away * 8, a.y - 7, '#f4f2f6', m.light ? 5 : 9, m.light ? 60 : 110);
   game.hitStop = Math.max(game.hitStop, m.light ? 0.035 : 0.06);
+  const kick = kickLands(a, !!a.hand),
+    knockDown = () => {
+      a.hand = null;
+      a.open = a.stun = 0;
+      a.downT = 0.75;
+      a.vx = away * 380;
+      a.vy = -150;
+      a.onGround = false;
+      award('CLEAN KICK', 60);
+      shake(6);
+    };
+  if (a.hand && !a.hand.done && m.name !== 'grab') {
+    // Whoever lands first: his own blow never gets there.
+    a.hand = null;
+    a.landed = false;
+    a.turned = 0;
+    a.stun = Math.max(a.stun, m.light ? 0.04 : 0.14); // stopped, not opened up: he has his hands back at once
+    a.open = 0;
+    a.cool = m.light ? 0.12 : 0.25;
+    a.vx = away * Math.min(170, m.push + 50);
+    if (a.vy < 0) a.vy = 0;
+    if (kick === 'down') hurt(a, 2);
+    award('BEAT HIM TO IT', 50);
+    shake(3);
+    if (kick === 'back') a.vx = away * 290;
+    if (kick === 'down' && a.alive !== false && !a.shout) knockDown();
+    return;
+  }
   if (a.open > 0 || a.stun > 0) {
     if (m.name === 'grab') {
       a.open = 0;
@@ -124,7 +154,8 @@ function takeHands(a) {
     a.stun = Math.max(a.stun, 0.22);
     a.open = Math.max(a.open, 0.3);
     hurt(a, m.damage);
-    if (m.drop || m.push > 200) {
+    if (kick === 'down' && !a.shout) return knockDown();
+    if (m.drop || m.push > 200 || kick === 'back') {
       shake(4);
       a.open = 0; // and that sends him out of reach
       a.vx = away * 280;

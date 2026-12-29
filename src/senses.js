@@ -2,12 +2,12 @@
 import { pointInSolid } from './collision.js';
 import { COMBAT } from './config.js';
 import { clamp } from './math.js';
-import { p, unseen, world } from './state.js';
+import { hidden, p, world } from './state.js';
 
 export function raiseAlert(source, target = p) {
   // Only eye drones network a sighting to everyone. Ordinary ninjas, archers,
   // and turrets keep local awareness and cannot broadcast player positions.
-  if (source !== 'eye' || unseen() || p.dead || !world || !world.alert) return;
+  if (source !== 'eye' || hidden() || p.dead || !world || !world.alert) return;
   const a = world.alert;
   a.x = target.x;
   a.y = target.y;
