@@ -1,0 +1,824 @@
+:root {
+  color-scheme: light;
+  --paper: #e6e4e9;
+  --panel: #dcd9e2;
+  --button: #eeecf1;
+  --line: #b6b1bf;
+  --ink: #36333d;
+  --soft: #6c6776;
+  --accent: #3f7a80;
+  --accent-soft: #c6dcdc;
+  font:
+    12px/1.5 ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    'Liberation Mono',
+    monospace;
+  color: var(--ink);
+  background: var(--paper);
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  padding: 12px;
+  min-height: 100svh;
+}
+p {
+  margin: 0;
+}
+.shell {
+  --board: min(800px, 100vw - 24px, (100svh - 226px) * 800/1067);
+  width: max(var(--board), min(560px, 100%));
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.shell > * {
+  width: 100%;
+}
+
+button,
+select,
+input,
+.file {
+  font: inherit;
+  color: inherit;
+}
+button,
+.file {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--button);
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  white-space: nowrap;
+}
+button:hover,
+.file:hover {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button[aria-pressed='true'],
+button.selected,
+.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+kbd {
+  font: inherit;
+  font-size: 10px;
+  color: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 0 3px;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.brand {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: -1px;
+}
+.brand span {
+  font-weight: 500;
+  color: var(--soft);
+}
+.hud {
+  display: flex;
+  gap: 12px;
+  margin-left: auto;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.headerButtons {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.run {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.run[hidden] {
+  display: none;
+}
+.run > div {
+  display: grid;
+  padding: 3px 8px 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
+  line-height: 1.3;
+}
+.run span,
+.run small {
+  overflow: hidden;
+  font-size: 10px;
+  color: var(--soft);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.run b {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.run [data-mood='good'] :is(b, small) {
+  color: #1f6f5c;
+}
+.run [data-mood='bad'] :is(b, small) {
+  color: #a32a38;
+}
+@media (max-width: 520px) {
+  .run {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.objective {
+  text-align: center;
+  font-weight: 700;
+  color: var(--soft);
+  min-height: 18px;
+}
+
+.tip {
+  text-align: center;
+  min-height: 18px;
+}
+
+.board {
+  position: relative;
+  align-self: center;
+  width: var(--board) !important;
+  aspect-ratio: 800/1067;
+  overflow: hidden;
+  border: 4px solid #777580;
+  border-radius: 4px;
+  background: #cfced6;
+}
+.board canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+#editorCanvas {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+}
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(216 215 223/0.9);
+  container-type: size;
+}
+.overlay.hidden {
+  display: none;
+}
+.dialog {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  width: min(440px, 92%);
+}
+.overlay-title {
+  flex: 0 0 100%;
+  text-align: center;
+  font-size: 34px;
+  font-weight: 900;
+}
+.overlay-note {
+  flex: 0 0 100%;
+  text-align: center;
+}
+.nemesis {
+  color: #b07d10;
+  font-style: normal;
+}
+.scroller {
+  width: 100%;
+  max-height: 66cqh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.scroller .overlay-note {
+  margin: 8px 0 4px;
+  font-size: 12px;
+  color: var(--soft);
+}
+.run-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(4, auto);
+  gap: 4px;
+  align-items: center;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.run-row b,
+.run-row small {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.run-row small {
+  color: var(--soft);
+}
+.run-row button {
+  min-width: 36px;
+  min-height: 34px;
+  padding: 2px 8px;
+}
+#replayBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+#replayBar[hidden] {
+  display: none;
+}
+#replayBar span {
+  flex: 1;
+  min-width: 180px;
+  font-size: 12px;
+  font-weight: 700;
+}
+#replayBar progress {
+  flex: 0 0 100%;
+  height: 6px;
+  accent-color: var(--accent);
+}
+.level-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.level-grid button {
+  min-height: 42px;
+  padding: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.controls,
+.techniques,
+.buttons,
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+}
+.techniques {
+  flex-basis: 100%;
+}
+.specialSlot {
+  display: flex;
+  gap: 7px;
+  opacity: 0.55;
+  background: linear-gradient(to right, var(--accent) var(--fill, 0%), transparent 0) bottom/100% 3px no-repeat
+    var(--button);
+}
+.specialSlot.owned {
+  opacity: 1;
+}
+.specialSlot.active {
+  background-color: var(--accent-soft);
+}
+.specialSlot.locked {
+  opacity: 0.35;
+}
+.specialValue {
+  color: var(--soft);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.bowCharge {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 700;
+}
+.bowTrack {
+  position: relative;
+  flex: 1;
+  height: 12px;
+  border-radius: 3px;
+  background: #c0bac6;
+  overflow: hidden;
+}
+.bowFill {
+  height: 100%;
+  width: 0;
+  background: #6b6f95;
+}
+.bowPerfect {
+  position: absolute;
+  inset: 0 3% 0 91%;
+  background: rgb(42 207 153/0.45);
+}
+.bowCharge.perfect {
+  color: #00775e;
+}
+#bowChargeValue {
+  min-width: 70px;
+  text-align: right;
+}
+
+.panel {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
+}
+.drawers {
+  display: grid;
+  gap: 6px;
+}
+summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+details[open] summary {
+  margin-bottom: 8px;
+}
+.keys {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 0 0 6px;
+}
+.keys dt {
+  font-weight: 700;
+}
+.keys dd {
+  margin: 0;
+}
+.tuning {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px 16px;
+  align-items: end;
+}
+.tuning label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+}
+.tuning input {
+  grid-column: 1/-1;
+  width: 100%;
+  accent-color: var(--accent);
+}
+#editorPanel {
+  display: grid;
+  gap: 7px;
+}
+#editorPanel .row {
+  justify-content: flex-start;
+}
+#editorPanel :is(input, select) {
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #f6f5f8;
+  min-width: 0;
+}
+#editorName {
+  flex: 1;
+}
+#editorSaved {
+  max-width: 180px;
+}
+#editorDojoRate {
+  width: 58px;
+}
+.file input {
+  display: none;
+}
+.editing :is(.controls, .drawers, .objective, .tip, .bowCharge) {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  body {
+    padding: 6px;
+  }
+  .shell {
+    width: 100%;
+    gap: 6px;
+  }
+  .controls button {
+    padding: 3px 7px;
+    font-size: 11px;
+  }
+  .controls kbd {
+    display: none;
+  }
+  .headerButtons button {
+    padding: 3px 7px;
+  }
+}
+.specialSlot b {
+  font-weight: inherit;
+}
+
+.fighters {
+  display: grid;
+  width: min(520px, 100%);
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px;
+}
+.fighters button {
+  display: grid;
+  min-width: 0;
+  white-space: normal;
+  gap: 4px;
+  padding: 12px;
+  text-align: left;
+  align-content: start;
+}
+.fighters small {
+  font-weight: 400;
+  line-height: 1.35;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.fighters .selected {
+  outline: 3px solid #6fc3c4;
+}
+
+/* Phones and tablets: the board is the page, with the controls laid over its foot. */
+.phone body {
+  position: fixed;
+  inset: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.phone .shell {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  gap: 4px;
+  padding: calc(var(--t) + 4px) var(--r) 0 var(--l);
+}
+.phone :is(.brand, .controls, .drawers, #editorPanel, #goldInfo, #speedrunInfo),
+.phone .headerButtons > :not(#fighterButton, #turnButton, [data-action='pause'], [data-action='restart']) {
+  display: none;
+}
+.phone .header {
+  flex-wrap: nowrap;
+  gap: 6px;
+  padding: 0 6px;
+}
+.phone .header button {
+  min-height: 36px;
+  padding: 4px 9px;
+  font-size: 11px;
+}
+.phone #levelInfo {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+}
+.phone .hud {
+  gap: 8px;
+  margin: 0;
+  font-size: 11px;
+}
+.phone .headerButtons {
+  flex-wrap: nowrap;
+}
+.phone .run {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  padding: 0 6px;
+}
+.phone .run > div {
+  padding: 1px 5px 2px;
+}
+.phone .run span {
+  font-size: 7.5px;
+}
+.phone .run b {
+  overflow: hidden;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.phone .run small {
+  display: none;
+}
+.phone .objective {
+  min-height: 0;
+  padding: 0 8px;
+  font-size: 10px;
+}
+.phone .tip {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--t) + 112px);
+  left: 12px;
+  width: auto;
+  right: 12px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgb(230 228 233/0.88);
+  font-size: 11.5px;
+  pointer-events: none;
+  transition: opacity 0.6s;
+}
+.phone .tip:is(.stale, :empty) {
+  opacity: 0;
+}
+.phone .board {
+  flex: 1 1 0;
+  width: 100% !important;
+  min-height: 0;
+  aspect-ratio: auto;
+  border: 0;
+  border-top: 2px solid #777580;
+  border-radius: 0;
+}
+.phone #trainingPanel {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  order: -1;
+  overflow-x: auto;
+  touch-action: pan-x;
+}
+.phone #trainingPanel button {
+  flex: none;
+}
+.phone .bowCharge {
+  order: -1;
+  padding: 0 8px;
+}
+.phone .overlay {
+  z-index: 3;
+  touch-action: pan-x pan-y;
+}
+.phone .dialog button {
+  min-height: 44px;
+}
+.phone .overlay-title {
+  font-size: 26px;
+}
+.phone #replayBar {
+  padding: 0 6px;
+}
+.phone #replayBar button {
+  min-height: 38px;
+}
+.help {
+  text-align: left;
+}
+
+#touch {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  padding-bottom: var(--b); /* read by touch.js */
+  touch-action: none;
+}
+#touch.off :is(#stick, #pad) {
+  visibility: hidden;
+}
+#stick {
+  position: absolute;
+  left: 74px;
+  top: calc(100% - var(--b) - 146px);
+  width: 108px;
+  height: 108px;
+  margin: -54px 0 0 -54px;
+  border: 2px solid rgb(238 236 241/0.55);
+  border-radius: 50%;
+  background: rgb(28 25 34/0.3);
+  pointer-events: none;
+}
+#knob {
+  position: absolute;
+  inset: 28px;
+  border: 2px solid rgb(28 25 34/0.4);
+  border-radius: 50%;
+  background: rgb(238 236 241/0.85);
+}
+#stick.held {
+  background: rgb(28 25 34/0.42);
+}
+#pad {
+  position: absolute;
+  right: 8px;
+  bottom: calc(var(--b) + 74px);
+  width: 212px;
+  height: 200px;
+  pointer-events: none;
+}
+#pad button {
+  --size: 54px;
+  position: absolute;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: var(--size);
+  height: var(--size);
+  min-height: 0;
+  padding: 0;
+  border: 2px solid rgb(238 236 241/0.6);
+  border-radius: 50%;
+  background: rgb(28 25 34/0.55);
+  color: #f3f1f6;
+  line-height: 1.05;
+}
+#pad button.held {
+  background: var(--accent);
+  border-color: #fff;
+}
+#pad i {
+  font-size: 15px;
+  font-style: normal;
+  font-weight: 900;
+}
+#pad i:empty {
+  display: none;
+}
+#pad span {
+  font-size: 8.5px;
+  font-weight: 800;
+}
+#pad .b-jump {
+  --size: 70px;
+  right: 0;
+  bottom: 0;
+  background: rgb(63 122 128/0.75);
+}
+#pad .b-jump span {
+  font-size: 12px;
+}
+#pad .b-s {
+  --size: 68px;
+  right: 76px;
+  bottom: 6px;
+  background: rgb(160 44 58/0.75);
+}
+#pad .b-a {
+  --size: 58px;
+  right: 147px;
+  bottom: 0;
+}
+#pad .b-dash {
+  right: 2px;
+  bottom: 78px;
+}
+#pad .b-w {
+  right: 60px;
+  bottom: 86px;
+}
+#pad .b-d {
+  --size: 58px;
+  right: 120px;
+  bottom: 72px;
+}
+#pad :is(.b-q, .b-e, .b-f) {
+  --size: 46px;
+  bottom: 146px;
+}
+#pad .b-q {
+  right: 4px;
+}
+#pad .b-e {
+  right: 56px;
+}
+#pad .b-f {
+  right: 108px;
+}
+#pad :is(.b-q, .b-e, .b-f) span {
+  font-size: 7px;
+}
+/* The edges a phone keeps for itself, named for the page and not for the phone. */
+.phone {
+  --t: env(safe-area-inset-top);
+  --r: env(safe-area-inset-right);
+  --b: env(safe-area-inset-bottom);
+  --l: env(safe-area-inset-left);
+}
+:root:not(.phone) #turnButton,
+.sideways #turnButton {
+  display: none;
+}
+.wide .run {
+  display: none;
+}
+.wide .tip {
+  top: calc(var(--t) + 68px);
+  left: min(240px, 28%);
+  right: min(240px, 28%);
+}
+.wide #stick {
+  top: 78px;
+}
+.wide #pad {
+  top: 8px;
+  bottom: auto;
+}
+/* On its side in an upright window: hold the phone with its top to the left. */
+.turned {
+  --t: env(safe-area-inset-right);
+  --r: env(safe-area-inset-bottom);
+  --b: env(safe-area-inset-left);
+  --l: env(safe-area-inset-top);
+}
+.turned body {
+  inset: auto;
+  top: 0;
+  left: 100%;
+  width: 100vh;
+  width: 100dvh;
+  height: 100vw;
+  transform: rotate(90deg);
+  transform-origin: 0 0;
+}
+
+.phone .help .keys {
+  grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
+  gap: 6px 10px;
+}
+/* Wide: the occasional buttons hang below the others, so those can sit in the corner. */
+.wide #pad {
+  height: 146px;
+}
+.wide #pad :is(.b-q, .b-e, .b-f) {
+  bottom: -54px;
+}
+.wide .scroller {
+  max-height: 48cqh;
+}
+.wide .overlay-title {
+  font-size: 20px;
+}
+
+.cast {
+  margin-left: 3px;
+  color: var(--accent);
+  font-style: normal;
+  font-size: 10px;
+}
+.selected .cast,
+.selected .nemesis {
+  color: #fff;
+}
+.fighter {
+  display: grid;
+  grid-template-rows: 1fr auto;
+}
+.fighter button:first-child {
+  border-radius: 4px 4px 0 0;
+}
+.fighter .own {
+  display: block;
+  min-height: 34px;
+  padding: 4px 12px;
+  border-top: 0;
+  border-radius: 0 0 4px 4px;
+  font-size: 11px;
+}

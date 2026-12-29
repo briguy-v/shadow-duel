@@ -1,0 +1,567 @@
+// The player's sword: choosing a move, guarding, and resolving what a blade touches.
+// Enemy decisions live in minds.js; posture and wounds for both sides live in duel.js.
+import { explodeBird } from './beasts.js';
+import { COMBAT, PHYS, TUNING } from './config.js';
+import { fallenBody, makeNoise, openToFeint, strikeFighter } from './duel.js';
+import { burst, shake, slowMotion, sparks } from './effects.js';
+import {
+  aimChain,
+  chainUp,
+  gatherSpeed,
+  keepsWeapon,
+  mindStep,
+  shieldTakes,
+  triggerDown,
+  triggerUp,
+} from './heroes.js';
+import { answerBare, askBlock, releaseHand, startBlock, startHand } from './karate.js';
+import { clamp, distance } from './math.js';
+import { dropBowPickup, releaseNinjaKey } from './missions.js';
+import { isSliding } from './movement.js';
+import { PLAYER_MOVES, offMode, offStroke, phaseOf, strokeAt, total } from './moves.js';
+import { gateViews } from './portals.js';
+import { endBeat, startBeat, tapBeat } from './rhythm.js';
+import { studyStrike } from './rival.js';
+import { lineOpenForRope } from './rope.js';
+import { pointToSegment } from './senses.js';
+import { dualReady } from './specials.js';
+import { game, keys, p, unseen, world } from './state.js';
+import { award, awardKill } from './style.js';
+
+export const PERFECT_PARRY = 0.15;
+const CHARGE_AFTER = 0.26,
+  CHARGE_TIME = 0.34,
+  MIN_GUARD = 0.2,
+  PRESS_BUFFER = 0.1,
+  TOGETHER = 0.07, // a direction and S this close count as pressed together
+  AIR_PUSH = 38, // speed a swing adds to a jump
+  AIR_PUSH_CAP = 300,
+  FLOURISH = 0.55,
+  OFF_BEAT = 0.2, // extra cooldown for a swing that missed the rhythm
+  GUARD_REGEN = 34;
+
+const DRAWN_ANGLE = -2.16; // where a held blade waits, as drawn in draw-figure.js
+export const armed = () =>
+  p && !p.dead && game.state === 'playing' && !unseen() && p.weaponMode === 'katana' && !p.swordLost && !game.lock;
+export const moveTime = (a = p) => (a.move ? (1 - a.slash / Math.max(0.001, a.slashDuration)) * total(a.move) : 0);
+
+// ---------------------------------------------------------------- choosing a move
+const brokenFoe = () =>
+  world.ninjas.find(
+    (n) => n.alive && n.brokenT > 0 && distance(n, p) < 74 && Math.abs(n.y - p.y) < 34 && lineOpenForRope(p, n),
+  );
+
+// The move follows from what the ninja is doing; nothing is random.
+function chooseMove() {
+  // Arrows let go together with S still count: use what was held when it went down.
+  const fresh = game.sceneTime - p.swordHoldAt < 0.15 ? p.swordAim : null,
+    up = keys.has('ArrowUp') || fresh?.up,
+    side = keys.has('ArrowRight') !== keys.has('ArrowLeft') || fresh?.side,
+    down = keys.has('ArrowDown'),
+    target = p.onGround && brokenFoe();
+  if (target) {
+    p.face = Math.sign(target.x - p.x) || p.face;
+    return 'execute';
+  }
+  if (game.sceneTime < p.riposteUntil) return 'riposte';
+  if (isSliding()) return 'sweep';
+  if (!p.onGround && down) return 'plunge';
+  if (up) return side ? 'skylance' : 'upthrust';
+  if (p.onGround && (p.dashActive > 0 || p.dashStartup > 0 || Math.abs(p.vx) > PHYS.groundMax * 1.05)) return 'dash';
+  if (p.dirTapAt >= 0 && Math.abs(p.swordHoldAt - p.dirTapAt) <= TOGETHER) return 'thrust';
+  if (!p.onGround) return 'crescent';
+  const held = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0);
+  if (held && p.vx * held < -45) return 'pirouette';
+  if (game.sceneTime < p.comboUntil && p.comboNext) return p.comboNext;
+  return 'cut';
+}
+
+// Two swords and a forward run: swipes come twice as fast, and holding S keeps them coming.
+const rushing = () =>
+  dualReady() && p.onGround && !isSliding() && p.vx * p.face > 60 && keys.has(p.face > 0 ? 'ArrowRight' : 'ArrowLeft');
+const OPENERS = new Set([
+  'cut',
+  'backhand',
+  'crescent',
+  'dash',
+  'sweep',
+  'rise',
+  'thrust',
+  'upthrust',
+  'skylance',
+  'pirouette',
+  'whorl',
+  'backspin',
+  'helix',
+]);
+export function startSwordStrike(name, { onBeat = false, perfect = false, drawn = false } = {}) {
+  if (!armed() || p.staggerT > 0 || p.guardT > 0) return false;
+  const horizontal = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0);
+  if (horizontal && !p.move) p.face = horizontal;
+  let wanted = name || chooseMove();
+  if (p.who === 'psion') wanted = mindStep(wanted, onBeat);
+  const move = PLAYER_MOVES[wanted];
+  if (move.links) aimChain();
+  // Carry the blade on from its last position if it is still in motion.
+  p.entry = p.move
+    ? strokeAt(p, p.move, moveTime()).rel
+    : p.swordHoldAt < game.sceneTime && drawn
+      ? DRAWN_ANGLE
+      : undefined;
+  p.rollT = 0;
+  p.move = move;
+  p.onBeat = onBeat;
+  p.beatForce = onBeat ? (perfect ? 2 : 1.5) : 1;
+  p.strikeStyle = move.name === 'dash' || move.straight || move.name === 'heron' ? 'lunge' : 'normal';
+  p.slashSerial = (p.slashSerial || 0) + 1;
+  p.cutAt = game.sceneTime;
+  const pace = rushing()
+    ? 2
+    : (keepsWeapon() && p.specials.dual.active > 0 ? 1.6 : 1) * (move.links ? 1 + 0.4 * p.whirl : 1);
+  if (move.links) gatherSpeed(move);
+  p.slashDuration = total(move) / (TUNING.swingSpeed / 100) / pace;
+  // A blade already drawn back by the press has most of its wind-up behind it.
+  const ready = drawn ? Math.min((game.sceneTime - p.swordHoldAt) / total(move), (0.6 * move.windup) / total(move)) : 0;
+  p.slash = p.slashDuration * (1 - ready);
+  p.slashCD = p.slashDuration + COMBAT.singleRecovery / pace;
+  p.dualSweep = dualReady();
+  p.offBack =
+    p.dualSweep &&
+    [...world.ninjas, ...world.dogs].some(
+      (o) => o.alive && (o.x - p.x) * p.face < -4 && distance(o, p) < 66 && Math.abs(o.y - p.y) < 34,
+    );
+  p.strikeLanded = false;
+  p.queued = false;
+  p.dirTapAt = -1;
+  p.missed = false;
+  p.finisher = move.damage > 1;
+  p.comboNext = move.next || null;
+  p.comboUntil = game.sceneTime + p.slashDuration + COMBAT.singleRecovery + OFF_BEAT + 0.25;
+  if (move.name === 'riposte') p.riposteUntil = -1;
+  if (move.name === 'plunge') p.vy = Math.max(p.vy, 260);
+  if (move.name === 'rise' && p.onGround) p.vx *= 0.6;
+  if (move.finish) shake(3);
+  if (onBeat && p.onGround) burst(p.x - p.face * 9, p.y + 10, '#b9b5c2', move.finish ? 9 : 4, 60);
+  // Steps inside a combo are not a fresh opening, so masters cannot learn them.
+  if (onBeat) return true;
+  if (OPENERS.has(move.name)) startBeat();
+  else p.beat = null;
+  world.strikes.push({ family: move.family, t: game.sceneTime });
+  studyStrike(move.family);
+  if (world.strikes.length > 6) world.strikes.shift();
+  return true;
+}
+
+// A fresh tap of left or right. With S it makes a thrust, whichever key lands first:
+// a plain cut that has barely begun turns into the thrust instead.
+export function tapDirection(dir) {
+  if (!p || p.dead || p.dashStartup > 0) return;
+  p.dirTapAt = game.sceneTime;
+  if (p.swordLost) return;
+  const young =
+    p.move &&
+    !p.onBeat &&
+    ['cut', 'backhand', 'crescent', 'upthrust', 'whorl', 'backspin', 'helix'].includes(p.move.name);
+  if (!young || p.slashDuration - p.slash > TOGETHER) return;
+  p.face = dir;
+  world.strikes.pop();
+  startSwordStrike(p.move.name === 'upthrust' || keys.has('ArrowUp') ? 'skylance' : 'thrust');
+}
+
+// ---------------------------------------------------------------- guard
+export function startGuard() {
+  if (p.swordLost) return startBlock();
+  if (!armed() || !p.onGround || p.rope || p.guardT > 0 || p.guardCD > 0 || p.staggerT > 0) return false;
+  // A guard may interrupt a wind-up or a finished cut, never a blade in flight.
+  if (p.move && phaseOf(p.move, moveTime()).name === 'active') return false;
+  endMove();
+  p.slideT = 0;
+  p.charge = 0;
+  p.face = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0) || p.face;
+  p.guardT = MIN_GUARD;
+  p.guardAge = 0;
+  p.vx *= 0.5;
+  return true;
+}
+// Remember when guard was asked for, so a press during a cut is honoured
+// the moment the blade is free, but only a fresh press can be a perfect parry.
+export function askGuard() {
+  if (!p) return;
+  p.guardAskAt = game.sceneTime;
+  if (p.swordLost && askBlock()) return;
+  startGuard();
+}
+const guardHeld = () => keys.has('KeyA') || (!keepsWeapon() && keys.has('KeyS') && keys.has('ArrowDown'));
+const faces = (o, slack = 6) => (o.x - p.x) * p.face > -slack;
+
+// A cut let go at the same time as theirs turns it. One swing covers one instant, so
+// swinging over and over will not do; a red blade or an answered cut asks for better timing.
+const MEET = 0.16,
+  MEET_HARD = 0.1;
+// Off the beat and hard on the heels of the last press: luck, not timing. Those blades only glance.
+export const hurried = () => !p.onBeat && p.swordHoldAt - p.lastPressAt < 0.45;
+export const swinging = () => !!p.move && !p.move.shot && !p.move.hook && !p.swordLost;
+function cutMeets(move) {
+  // S just gone down counts as well: his cut is on its way, and will be the riposte.
+  const pressed = p.swordHeld && armed() && !p.move && p.staggerT <= 0 && game.sceneTime - p.swordHoldAt <= MEET_HARD;
+  if (pressed && move.name && !hurried()) return true;
+  if (!swinging()) return false;
+  const age = game.sceneTime - p.cutAt;
+  if (hurried()) return !move.heavy && !move.counter && phaseOf(p.move, moveTime()).name === 'active';
+  if (move.heavy || move.counter) return age <= MEET_HARD;
+  return phaseOf(p.move, moveTime()).name === 'active' || (!!move.name && age <= MEET);
+}
+// How the player answers an incoming blow: 'perfect', 'block', 'clash' or null (it lands).
+export function answerBlow(from, move) {
+  if (p.grasp && from !== p.grasp.n && faces(from, 14)) {
+    shieldTakes(from);
+    return 'busy';
+  }
+  if (p.swordLost) return answerBare(from, move);
+  if (unseen() || p.weaponMode !== 'katana') return null;
+  if (p.guardT > 0 && faces(from, move.overhead ? 46 : 6)) {
+    if (p.guardAge <= PERFECT_PARRY) return 'perfect';
+    return move.heavy ? null : 'block';
+  }
+  return faces(from) && cutMeets(move) ? 'clash' : null;
+}
+export function rewardParry(from) {
+  p.riposteUntil = game.sceneTime + 0.7;
+  p.posture = Math.min(100, p.posture + 25);
+  p.guardAge = 0; // a clean parry re-arms the window, so a flurry can be parried in rhythm
+  world.defences.push('parry');
+  award('PERFECT PARRY', 60);
+  sparks((from.x + p.x) / 2, (from.y + p.y) / 2 - 5, Math.sign(from.x - p.x) || p.face, 16);
+  slowMotion(0.2);
+  shake(4);
+}
+// Two cuts at once: the blades ring, nobody bleeds, and the answer is yours.
+export function meetBlades(from) {
+  p.riposteUntil = game.sceneTime + 0.6;
+  p.posture = Math.min(100, p.posture + 10);
+  p.transformGrace = Math.max(p.transformGrace, 0.12);
+  p.vx = -(Math.sign(from.x - p.x) || p.face) * 60;
+  world.defences.push('parry');
+  award('BLADES MET', 45);
+  sparks((from.x + p.x) / 2, (from.y + p.y) / 2 - 6, Math.sign(from.x - p.x) || p.face, 14, '#ffd76a');
+  makeNoise(p.x, p.y, 260);
+  slowMotion(0.12);
+  shake(3);
+}
+export function spendGuard(cost, from) {
+  if (p.swordLost) {
+    cost *= 1.3; // arms, not steel
+    p.counterUntil = game.sceneTime + 0.5;
+  }
+  const push = -(Math.sign(from.x - p.x) || p.face);
+  p.posture -= cost;
+  p.postureRest = 1.1;
+  p.vx = push * (70 + cost);
+  world.defences.push('guard');
+  sparks((from.x + p.x) / 2, (from.y + p.y) / 2 - 5, -push, 7);
+  makeNoise(p.x, p.y, 240);
+  if (p.posture > 0) return;
+  p.posture = 45;
+  p.guardT = 0;
+  p.guardCD = 0.7;
+  p.staggerT = 0.55;
+  shake(5);
+}
+export function endMove() {
+  p.move = null;
+  p.slash = 0;
+  p.slashCD = 0;
+  p.queued = false;
+  endBeat('late');
+}
+
+// ---------------------------------------------------------------- input
+// Down and S together in the air, in either order, is a plunge. It is a stab, not
+// a swipe, so it goes at once instead of waiting for S to be let go.
+const PLUNGE_BUFFER = 0.3;
+export function askPlunge() {
+  if (keepsWeapon()) return false;
+  if (!armed() || p.onGround || p.rope || p.staggerT > 0 || p.move?.name === 'plunge') return false;
+  p.plungeUntil = game.sceneTime + PLUNGE_BUFFER;
+  p.swordHeld = false;
+  p.queued = false;
+  p.charge = 0;
+  return true;
+}
+export function swordButtonDown() {
+  if (!p || p.weaponMode !== 'katana' || game.state !== 'playing' || p.dead) return;
+  if (game.lock) {
+    game.lock.press = true;
+    return;
+  }
+  if (p.swordLost) {
+    startHand('S');
+    return;
+  }
+  if (p.who === 'gunslinger') return triggerDown();
+  if (p.who !== 'sickle' && keys.has('ArrowDown') && p.onGround && !isSliding() && startGuard()) return;
+  if (p.swordHeld) return;
+  if ((keys.has('ArrowDown') || game.sceneTime - p.downAt < 0.12) && askPlunge()) return;
+  p.swordHeld = true;
+  p.lastPressAt = p.swordHoldAt;
+  p.swordHoldAt = game.sceneTime;
+  p.swordAim = { up: keys.has('ArrowUp'), side: keys.has('ArrowRight') !== keys.has('ArrowLeft') };
+  p.rushed = false;
+}
+// Pressing S draws the blade back; letting go is the swing. Beats are judged here too.
+export function swordButtonUp(cancel = false) {
+  if (!p) return;
+  if (p.swordLost) {
+    p.swordHeld = false;
+    return releaseHand(cancel);
+  }
+  p.handHeldAt = -1;
+  if (p.who === 'gunslinger') return triggerUp();
+  const swing = p.swordHeld && !cancel && !p.rushed && !p.dead && game.state === 'playing' && !game.lock,
+    full = p.charge >= 1;
+  p.swordHeld = false;
+  p.charge = 0;
+  if (!swing) return;
+  if (p.who === 'sickle') chainUp(full);
+  else if (full) startSwordStrike(keys.has('ArrowUp') ? 'rise' : 'heavy', { drawn: true });
+  else releaseSwing();
+}
+function releaseSwing() {
+  const ready = armed() && p.guardT <= 0 && p.staggerT <= 0,
+    wanted = ready && chooseMove(),
+    plain = ['cut', 'backhand', 'crescent', 'whip', 'upwhip', 'whorl', 'backspin', 'helix'].includes(wanted);
+  // Ripostes and finishers come first; other directed moves are choices, not missed beats.
+  const beat = ready && !['execute', 'riposte'].includes(wanted) ? tapBeat(plain && !dualReady()) : null;
+  if (beat?.move) {
+    // On the beat: straight into the next cut, through recovery and cooldown.
+    startSwordStrike(beat.move, { onBeat: true, perfect: beat.perfect, drawn: true });
+    return;
+  }
+  if (beat === 'miss') {
+    // A missed beat only ends the combo. The next swing starts a new one.
+    p.slashCD += OFF_BEAT;
+    p.queued = false;
+    p.missed = true;
+    p.comboNext = null;
+    return;
+  }
+  const wait = Math.max(p.slash, p.slashCD);
+  // After a miss, only a release right at the end of the cooldown is remembered.
+  if (wait > 0) p.queued = !p.missed || wait <= PRESS_BUFFER;
+  else startSwordStrike(null, { drawn: true });
+}
+// Tapping Down while charging fakes the heavy cut: trained guards commit to nothing.
+export function feint() {
+  if (!p?.onGround) return false; // in the air, Down with S is a plunge
+  if (!(p?.charge > 0.15)) return false;
+  p.charge = 0;
+  p.swordHeld = false;
+  p.feintT = 0.2;
+  for (const n of world.ninjas) if (n.alive && distance(n, p) < 130) openToFeint(n);
+  return true;
+}
+
+export function updateSword(dt) {
+  for (const key of ['flourishT', 'slashCD', 'guardCD', 'staggerT', 'feintT', 'postureRest'])
+    p[key] = Math.max(0, p[key] - dt);
+  if (p.postureRest <= 0) p.posture = Math.min(100, p.posture + GUARD_REGEN * dt);
+  if (keys.has('KeyA') && p.guardT <= 0 && startGuard())
+    p.guardAge = game.sceneTime - p.guardAskAt < 0.15 ? 0 : PERFECT_PARRY + 0.01;
+  if (p.plungeUntil > game.sceneTime && !p.onGround) {
+    // Cut short a finished swing, but let a blade in flight land first.
+    if (!p.move || phaseOf(p.move, moveTime()).name !== 'active') {
+      p.plungeUntil = 0;
+      startSwordStrike('plunge');
+    }
+  }
+  if (p.guardT > 0) {
+    p.guardAge += dt;
+    p.guardT = Math.max(0, p.guardT - dt);
+    if (guardHeld() && p.onGround) p.guardT = Math.max(p.guardT, dt * 2);
+    if (!p.onGround) p.guardT = 0;
+    if (p.guardT <= 0) p.guardCD = 0.12;
+  }
+  if (p.move) {
+    const before = phaseOf(p.move, moveTime()).name;
+    p.slash = Math.max(0, p.slash - dt);
+    const now = phaseOf(p.move, moveTime());
+    if (before === 'windup' && now.name === 'active' && p.onGround && !p.rope)
+      p.vx = p.face * Math.max(p.vx * p.face, Math.min(PHYS.groundMax, Math.max(0, p.vx * p.face) + p.move.step));
+    else if (before === 'windup' && now.name === 'active' && !p.rope && p.move.name !== 'plunge' && !p.move.shot) {
+      // Airborne cuts carry the ninja a little the way they swing.
+      const way = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0) || p.face;
+      if (p.vx * way < AIR_PUSH_CAP) p.vx = way * Math.min(AIR_PUSH_CAP, p.vx * way + AIR_PUSH);
+    }
+    if (p.move.name === 'plunge') {
+      if (now.name !== 'recover' && !p.onGround) p.vy = Math.max(p.vy, 430);
+      else if (p.onGround && now.name === 'active') p.slash = Math.min(p.slash, p.move.recover);
+    }
+    // The next cut may begin as soon as this one has clearly followed through.
+    if (p.queued && now.name === 'recover' && now.k > 0.25 && (p.dualSweep || brokenFoe())) {
+      startSwordStrike();
+    } else if (p.slash <= 0) {
+      // A showpiece ends with the blade twirled back to rest.
+      if (p.move.finish || p.move.name === 'execute') p.flourishT = FLOURISH;
+      p.move = null;
+      p.dualSweep = false;
+    }
+  } else if (p.queued && p.slashCD <= 0) startSwordStrike();
+  const held = p.swordHeld ? game.sceneTime - p.swordHoldAt : 0;
+  if (held > 0.12 && rushing()) {
+    p.queued = true;
+    p.rushed = true; // these swipes came from the hold, so letting go adds none
+  }
+  const canCharge = armed() && !rushing() && !p.move && p.guardT <= 0 && p.staggerT <= 0;
+  p.charge = canCharge && held > CHARGE_AFTER ? clamp((held - CHARGE_AFTER) / CHARGE_TIME, 0, 1) : 0;
+}
+
+// ---------------------------------------------------------------- contact
+export function segmentDistance(x, y, ax, ay, bx, by) {
+  return pointToSegment({ x, y }, { x: ax, y: ay }, { x: bx, y: by });
+}
+// Sweep between this frame's blade and the last, so a fast tip cannot skip a target.
+export function slashHits(o, extra = 0) {
+  if (bladeHits(o, extra)) return true;
+  // The blade goes through an open gate like anything else.
+  p.reached = o.alive !== false && gateViews(o).some((view) => bladeHits(view, extra, true));
+  return p.reached;
+}
+function bladeHits(o, extra, through = false) {
+  if (!p.move || o.alive === false || unseen() || p.swordLost) return false;
+  const t = moveTime();
+  if (phaseOf(p.move, t).name !== 'active') return false;
+  const radius = (o.item !== undefined ? 13 : Math.max(0, o.r || 0)) + clamp(extra * 0.42, 0, 5) + 9;
+  const front = (o.x - p.x) * p.face > -8;
+  const around = p.move.around || p.move.name === 'plunge';
+  for (const second of p.dualSweep ? [false, true] : [false]) {
+    // Each blade only reaches the side it is drawn on.
+    const mode = second ? offMode(p, p.move) : 'main';
+    if (mode === 'behind' ? front : mode !== 'opposed' && !around && !front) continue;
+    for (const back of [0, 0.008, 0.016]) {
+      const s = (second ? offStroke : strokeAt)(p, p.move, Math.max(p.move.windup, t - back));
+      if (
+        segmentDistance(o.x, o.y, s.hand.x, s.hand.y, s.tip.x, s.tip.y) <= radius &&
+        (through || lineOpenForRope({ x: p.x, y: p.y - 5 }, o))
+      ) {
+        p.strikeLanded = true;
+        if (p.move.name === 'plunge' && !p.onGround) {
+          // Rebound off whatever the plunge struck.
+          p.vy = -330;
+          p.jumpActive = false;
+          p.fallApexY = p.y;
+          p.slash = Math.min(p.slash, p.move.recover * 0.6);
+        }
+        return true;
+      }
+    }
+  }
+  return false;
+}
+// Arrows, chains, thrown swords and deflections all wound fighters through here.
+export function damageArmoredEnemy(n, amount = 1, tag = null, from = p) {
+  if (!n?.alive || (tag !== null && n.lastWoundTag === tag)) return false;
+  n.lastWoundTag = tag;
+  if (strikeFighter(n, { from, posture: 35, damage: amount, knock: 60, lift: 0 }) !== 'killed') return false;
+  awardKill(n, String(tag).startsWith('deflect') ? ['RETURN TO SENDER', 150] : ['FROM AFAR', 60]);
+  return true;
+}
+export function slashObject(o) {
+  if (world.bats.includes(o)) {
+    explodeBird(o, false);
+    return;
+  }
+  o.alive = false;
+  if (!world.ninjas.includes(o)) {
+    burst(o.x, o.y, '#5ba0a4', 12, 120);
+    return;
+  }
+  const stealthy = o.alertT <= 0 && (p.x - o.x) * (o.face || 1) < 0,
+    fast = Math.abs(p.vx) > PHYS.groundMax * 0.75;
+  world.style.kills++;
+  o.style = { unaware: stealthy };
+  releaseNinjaKey(o);
+  if (o.type === 'archer') dropBowPickup(o);
+  fallenBody(o);
+  burst(o.x, o.y, '#c61b25', stealthy ? 18 : 14, fast ? 186 : 132);
+  burst(o.x, o.y, '#7b0b12', 8, fast ? 126 : 88);
+  game.hitStop = Math.max(game.hitStop, stealthy ? 0.07 : 0.05);
+  shake(3);
+  if (stealthy) {
+    game.bank += 2;
+    game.time = Math.min(world.initialTime, game.time + 2);
+  }
+}
+
+// ---------------------------------------------------------------- projectiles
+export const playerParryActive = (from = null) =>
+  !!p &&
+  !unseen() &&
+  !p.swordLost &&
+  p.weaponMode === 'katana' &&
+  (!from || faces(from)) &&
+  p.guardT > 0 &&
+  p.guardAge <= PERFECT_PARRY;
+export const registerSideParry = (from) => rewardParry(from);
+
+export function parryProjectile(shot) {
+  if (p.grasp && !shot.deflected && distance(shot, p.grasp.n) < 24) {
+    shieldTakes(shot);
+    shot.life = 0;
+    return true;
+  }
+  if (p.swordLost || shot.deflected || distance(shot, p) > p.r + 36) return false; // nobody blocks a star with an arm
+  const answer = answerBlow(shot, { heavy: false });
+  if (!answer) return false;
+  if (answer === 'busy') {
+    shot.life = 0;
+    return true;
+  }
+  shot.deflected = true;
+  shot.laser = false;
+  shot.life = Math.max(shot.life, 1.8);
+  if (answer === 'block') {
+    // A plain block only knocks the shot down.
+    spendGuard(14, shot);
+    shot.vx = p.face * 60;
+    shot.vy = -140;
+    return true;
+  }
+  // Timed parries and live cuts send it back at whoever it came from.
+  const target = world.ninjas
+    .filter((n) => n.alive && !n.undying && faces(n) && distance(n, p) < 520)
+    .sort((a, b) => distance(a, p) - distance(b, p))[0];
+  const dx = target ? target.x - shot.x : p.face,
+    dy = target ? target.y - 6 - shot.y : -0.05,
+    mag = Math.hypot(dx, dy) || 1,
+    speed = Math.max(520, Math.hypot(shot.vx || 0, shot.vy || 0) * 1.15);
+  shot.vx = (dx / mag) * speed;
+  shot.vy = (dy / mag) * speed - (shot.gravity ? 40 : 0);
+  if (answer === 'perfect') rewardParry(shot);
+  else sparks(shot.x, shot.y, p.face, 8);
+  game.hitStop = Math.max(game.hitStop, 0.035);
+  return true;
+}
+export function deflectedHitsEnemy(shot) {
+  if (!shot.deflected) return false;
+  const before = { x: shot.previousX ?? shot.x, y: shot.previousY ?? shot.y };
+  const hits = (o) => pointToSegment(o, before, shot) < (o.r || 12) + (shot.r || 4) + 2;
+  for (const n of world.ninjas)
+    if (n.alive && hits(n)) {
+      damageArmoredEnemy(n, 1, `deflect-${shot.life.toFixed(3)}`, before);
+      return true;
+    }
+  for (const d of [...world.drones, ...world.bats, ...world.dogs, ...world.turrets, ...world.demons])
+    if (d.alive && hits(d)) {
+      slashObject(d);
+      return true;
+    }
+  const k = world.king;
+  if (k?.alive && hits(k) && k.inv <= 0) {
+    k.hp = Math.max(0, k.hp - 1);
+    k.inv = 0.38;
+    burst(k.x, k.y, '#c47377', 10, 115);
+    if (k.hp === 0) k.alive = false;
+    return true;
+  }
+  return false;
+}

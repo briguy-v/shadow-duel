@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#e6e4e9" />
+    <meta
+      name="description"
+      content="Sword duels against enemies who guard, feint, flank and learn. 130 rooms, five fighters and a level editor."
+    />
+    <title>Shadow / Duel</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2336333d'/%3E%3Cpath d='M7 25 25 7' stroke='%23e6e4e9' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E"
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Shadow Duel" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="apple-touch-icon" href="icon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="src/main.js"></script>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="header">
+        <h1 class="brand">SHADOW <span>/ DUEL</span></h1>
+        <button id="levelInfo" title="Choose a level"></button>
+        <div class="hud">
+          <span id="speedrunInfo" title="Current time / personal best"></span
+          ><span id="timerInfo" title="Seconds left in this room"></span><span id="goldInfo" title="Gold"></span
+          ><span id="deathInfo" title="Deaths"></span>
+        </div>
+        <div class="headerButtons">
+          <button
+            id="speedrunToggle"
+            data-action="speedrun"
+            aria-pressed="false"
+            title="Race the shadow of your best time in this room. Restarts the room."
+          >
+            SHADOW OFF
+          </button>
+          <button id="fighterButton" data-action="fighters" title="Choose who to play as">NINJA ▾</button>
+          <button data-action="runs" title="Watch or race your saved runs">RUNS</button>
+          <button data-action="endless" title="Endless: outrun the dark">ENDLESS</button>
+          <button data-action="night" title="Dark mode: endless, by a failing light">DARK</button>
+          <button id="openEditor" title="Level editor">EDIT</button>
+          <button data-action="lab" title="Training lab">LAB</button>
+          <button
+            id="turnButton"
+            data-action="turn"
+            title="Turn the game on its side"
+            aria-label="Turn the game on its side"
+          >
+            ⟳
+          </button>
+          <button data-action="pause" title="Pause (P)" aria-label="Pause">Ⅱ</button>
+          <button data-action="restart" title="Restart (T)" aria-label="Restart">↺</button>
+        </div>
+      </header>
+
+      <section class="run" aria-label="Run clock">
+        <div id="runLeft"><span>TIME LEFT</span><b></b><small></small></div>
+        <div id="runBest"><span>TO BEAT YOUR BEST</span><b></b><small></small></div>
+        <div id="runWorld"><span>TO BEAT THE WORLD</span><b></b><small></small></div>
+        <div id="runStyle"><span>STYLE</span><b></b><small></small></div>
+      </section>
+
+      <div id="replayBar" hidden>
+        <span id="replayInfo"></span>
+        <button data-replay="pause" aria-label="Pause or play"></button>
+        <button data-replay="speed" aria-label="Playback speed"></button>
+        <button data-replay="again">↺</button>
+        <button data-replay="race">RACE</button>
+        <button data-replay="close">CLOSE</button>
+        <progress id="replayProgress" max="1" value="0"></progress>
+      </div>
+
+      <p id="inventory" class="objective" aria-live="off"></p>
+      <p id="tip" class="tip"></p>
+
+      <section class="board" aria-label="Playfield">
+        <canvas
+          id="game"
+          width="800"
+          height="1067"
+          tabindex="0"
+          aria-label="Game. Arrow keys move, S attacks, A guards."
+        ></canvas>
+        <canvas id="editorCanvas" width="800" height="1067" hidden aria-label="Level editor drawing surface"></canvas>
+        <div id="touch" hidden aria-label="Touch controls">
+          <div id="stick"><div id="knob"></div></div>
+          <div id="pad">
+            <button data-key="KeyS" class="b-s" tabindex="-1"><i>S</i><span>SLASH</span></button
+            ><button data-key="Space" class="b-jump" tabindex="-1"><i></i><span>JUMP</span></button
+            ><button data-key="KeyA" class="b-a" tabindex="-1"><i>A</i><span>GUARD</span></button
+            ><button data-key="KeyD" class="b-d" tabindex="-1"><i>D</i><span>THROW</span></button
+            ><button data-key="KeyW" class="b-w" tabindex="-1"><i>W</i><span>HOOK</span></button
+            ><button data-key="Dash" class="b-dash" tabindex="-1"><i></i><span>DASH</span></button
+            ><button data-key="KeyQ" class="b-q" tabindex="-1"><i>Q</i><span>POWER</span></button
+            ><button data-key="KeyE" class="b-e" tabindex="-1"><i>E</i><span>DUAL</span></button
+            ><button data-key="KeyF" class="b-f" tabindex="-1"><i>F</i><span>CHAIN</span></button>
+          </div>
+        </div>
+        <div id="overlay" class="overlay hidden"><div id="overlayContent" class="dialog"></div></div>
+      </section>
+
+      <div id="bowChargeWrap" class="bowCharge" hidden role="progressbar" aria-label="Bow power">
+        <span>BOW</span>
+        <div class="bowTrack">
+          <div id="bowChargeFill" class="bowFill"></div>
+          <div class="bowPerfect" title="Release here to pierce"></div>
+        </div>
+        <b id="bowChargeValue">HOLD S</b>
+      </div>
+
+      <nav class="controls" aria-label="Actions">
+        <button data-action="a" title="Sword, or draw and release the bow">刀 <kbd>S</kbd></button>
+        <button data-control="guard" title="Guard; raise it just in time to parry">⛨ <kbd>A</kbd></button>
+        <button data-action="rope" title="Throw or release the rope">⌁ <kbd>W</kbd></button>
+        <button data-action="ranged" title="Throw or retrieve the chain">◉ <kbd>F</kbd></button>
+        <button data-special="queue" class="specialSlot" title="Use the next collected power-up">
+          <span>POWER <kbd>Q</kbd></span
+          ><span class="specialValue"></span>
+        </button>
+        <button data-special="dual" class="specialSlot" title="Two blades for five seconds">
+          <span><b id="dualLabel">DUAL</b> <kbd>E</kbd></span
+          ><span class="specialValue"></span>
+        </button>
+        <button data-special="star" class="specialSlot" title="Throw the katana, or drop the bow">
+          <span><b id="starLabel">THROW</b> <kbd>D</kbd></span
+          ><span class="specialValue"></span>
+        </button>
+      </nav>
+
+      <section id="trainingPanel" class="panel buttons" hidden aria-label="Training lab spawner">
+        <button data-spawn="novice">NOVICE</button><button data-spawn="ninja">NINJA</button
+        ><button data-spawn="archer">ARCHER</button><button data-spawn="jetninja">JET NINJA</button
+        ><button data-spawn="assassin">ASSASSIN</button><button data-spawn="samurai">SAMURAI</button
+        ><button data-spawn="knight">KNIGHT</button><button data-spawn="spearman">SPEARMAN</button
+        ><button data-spawn="berserker">BERSERKER</button><button data-spawn="bulwark">TOWER SHIELD</button
+        ><button data-spawn="thrower">STAR THROWER</button><button data-spawn="sickle">CHAIN SCYTHE</button
+        ><button data-spawn="gunslinger">GUNSLINGER</button><button data-spawn="psion">STAR PSYCHIC</button
+        ><button data-spawn="unbroken">UNBROKEN</button><button data-spawn="rival">RIVAL</button
+        ><button data-spawn="king">CYCLOPS</button><button data-spawn="demon">DERVISH</button
+        ><button data-spawn="dog">DOG</button><button data-spawn="bird">BAT</button
+        ><button data-spawn="dojo">DOJO</button> <button data-spawn="eye">EYE</button
+        ><button data-spawn="turret">TURRET</button><button data-spawn="rocket">ROCKET</button
+        ><button data-spawn="saw">SAW</button><button data-spawn="blade">BLADE</button
+        ><button data-spawn="mine">MINE</button><button data-spawn="crusher">CRUSHER</button>
+        <button data-spawn="chain">+ CHAIN</button><button data-spawn="bow">+ BOW</button
+        ><button data-spawn="teleport">+ TELEPORT</button><button data-spawn="slow">+ SLOW TIME</button
+        ><button data-spawn="portal">+ GATE GUN</button><button data-spawn="gear">+ ALL GEAR</button
+        ><button data-spawn="clear">CLEAR FOES</button>
+      </section>
+
+      <section id="editorPanel" class="panel" hidden aria-label="Level editor">
+        <div class="row">
+          <input id="editorName" maxlength="60" value="Untitled Room" aria-label="Level name" /><select
+            id="editorSaved"
+            aria-label="Saved levels"
+          ></select
+          ><button id="editorLoad">LOAD</button><button id="editorDelete">DELETE</button>
+        </div>
+        <div class="row">
+          <label
+            >Tool
+            <select id="editorTool">
+              <optgroup label="Terrain">
+                <option value="stone">Stone</option>
+                <option value="ice">Ice</option>
+                <option value="triangle">Ramp</option>
+                <option value="curve">Curved ramp</option>
+                <option value="oneway">One-way ledge</option>
+                <option value="crumble">Crumbling ledge</option>
+                <option value="spring">Spring</option>
+                <option value="moving">Moving platform (drag)</option>
+                <option value="gate1">Door 1</option>
+                <option value="gate2">Door 2</option>
+                <option value="vault1">Vault for key 2 (behind door 1)</option>
+                <option value="vault2">Vault for relic (behind door 2)</option>
+                <option value="erase">Eraser</option>
+              </optgroup>
+              <optgroup label="Goals and gear">
+                <option value="spawn">Start</option>
+                <option value="exit">Exit</option>
+                <option value="goldmain">Relic</option>
+                <option value="key1">Key 1</option>
+                <option value="key2">Key 2</option>
+                <option value="gold">Gold</option>
+                <option value="prisoner">Prisoner</option>
+                <option value="bowTarget">Arrow target</option>
+                <option value="bow">Bow</option>
+                <option value="chain">Chain</option>
+                <option value="dual">Dual blades</option>
+                <option value="doublejump">Double jump</option>
+                <option value="shield">Shield</option>
+                <option value="stealth">Stealth</option>
+                <option value="teleport">Teleport</option>
+                <option value="slow">Slow time</option>
+                <option value="portal">Gate gun</option>
+              </optgroup>
+              <optgroup label="Enemies">
+                <option value="novice">Novice</option>
+                <option value="ninja">Ninja</option>
+                <option value="archer">Archer</option>
+                <option value="jetninja">Jetpack ninja</option>
+                <option value="assassin">Assassin</option>
+                <option value="samurai">Samurai</option>
+                <option value="knight">Knight</option>
+                <option value="spearman">Spearman</option>
+                <option value="berserker">Berserker</option>
+                <option value="bulwark">Tower shield</option>
+                <option value="thrower">Star thrower</option>
+                <option value="sickle">Chain and scythe</option>
+                <option value="gunslinger">Gunslinger</option>
+                <option value="psion">Star psychic</option>
+                <option value="unbroken">The Unbroken</option>
+                <option value="king">Cyclops</option>
+                <option value="demon">Dervish</option>
+                <option value="dog">Dog</option>
+                <option value="bat">Bat</option>
+                <option value="courier">Key courier</option>
+                <option value="dojo">Dojo spawner</option>
+              </optgroup>
+              <optgroup label="Hazards">
+                <option value="mine">Mine</option>
+                <option value="crusher">Crusher</option>
+                <option value="turret">Turret</option>
+                <option value="rocket">Rocket launcher</option>
+                <option value="eye">Eye (drag)</option>
+                <option value="blade">Blade (drag)</option>
+                <option value="saw">Saw (drag)</option>
+              </optgroup>
+            </select></label
+          >
+          <label
+            >Slope
+            <select id="editorSlope">
+              <option value="bl">↗</option>
+              <option value="br">↖</option>
+            </select></label
+          >
+          <label
+            >Brush
+            <select id="editorGrid">
+              <option value="20">1</option>
+              <option value="40">2</option>
+              <option value="80">4</option>
+            </select></label
+          >
+          <label
+            >Dojo every <input id="editorDojoRate" type="number" min="1.8" max="15" step="0.5" value="5" /> s</label
+          >
+        </div>
+        <div class="row">
+          <button id="editorPlay" class="primary">PLAY ▶</button><button id="editorSave" class="primary">SAVE</button
+          ><button id="editorValidate">CHECK</button><button id="editorUndo">UNDO</button
+          ><button id="editorNew">NEW</button><button id="editorCopy">COPY ROOM</button
+          ><button id="editorExport">EXPORT</button
+          ><label class="file">IMPORT<input id="editorImport" type="file" accept=".json,application/json" /></label
+          ><button id="editorExit">CLOSE</button>
+        </div>
+        <p id="editorStatus" role="status" aria-live="polite"></p>
+      </section>
+
+      <div class="drawers">
+        <details class="panel">
+          <summary>Controls</summary>
+          <dl class="keys">
+            <dt>← →</dt>
+            <dd>Move. Double-tap to dash.</dd>
+            <dt>↑ / Space</dt>
+            <dd>Jump. Again on a wall to wall-jump.</dd>
+            <dt>↓</dt>
+            <dd>Slide while running (it ends by itself), drop through ledges, brace a fall.</dd>
+            <dt>S</dt>
+            <dd>
+              Cut, as you let go. Let go again on the lit beats of the timeline for a combo. Miss one and the combo
+              ends; the next S starts again. With two swords, run and hold S for double-speed swipes.
+            </dd>
+            <dt>Hold S, release</dt>
+            <dd>Heavy cut that smashes through a guard. Tap ↓ while holding to fake it.</dd>
+            <dt>A (or ↓ + S)</dt>
+            <dd>Guard. Raise it just before a blow lands for a perfect parry, then S to riposte.</dd>
+            <dt>S as they cut</dt>
+            <dd>Cut at the same moment as they do and the blades meet: that is a parry too. S again to riposte.</dd>
+            <dt>S in the air</dt>
+            <dd>Somersault cut, all the way round.</dd>
+            <dt>S while turning back</dt>
+            <dd>Pirouette that strikes both sides.</dd>
+            <dt>← or → with S</dt>
+            <dd>Tap both together for a straight lunge.</dd>
+            <dt>↑ and ← or → with S</dt>
+            <dd>Lunge up the diagonal.</dd>
+            <dt>↑ + S</dt>
+            <dd>Quick thrust straight up. Hold S first and it is a backflip cut that launches.</dd>
+            <dt>↓ + S in the air</dt>
+            <dd>Plunge blade-first the moment both are down, and bounce off whatever you hit.</dd>
+            <dt>S while dashing</dt>
+            <dd>Running through-cut.</dd>
+            <dt>S while sliding</dt>
+            <dd>Low sweep.</dd>
+            <dt>Play as someone else</dt>
+            <dd>The button at the top with your fighter's name, or the pause menu. It restarts the room.</dd>
+            <dt>Cowboy</dt>
+            <dd>
+              S shoots, aimed with the arrows, up to eight ways. Hold S to fan the hammer: fast and wild. Six shots, and
+              then nothing until you press E to reload. D hits with the gun. Mix S and D for eight combos.
+            </dd>
+            <dt>Chain scythe</dt>
+            <dd>
+              S whips, and every hit that follows on is longer and faster while the chain keeps moving. ↑ + S or a
+              direction tapped with S throws it, ↓ + S circles, and holding S winds it up overhead, batting bullets
+              away, for a long heavy throw. D hooks them and drags them in, guard or no guard. Mix S and D for ten
+              combos.
+            </dd>
+            <dt>Chain scythe: W</dt>
+            <dd>
+              Swing. Only he has a rope. Aim with arrows; ↑ ↓ climb it. It catches gold rings, brass handles, boulders
+              and dragons, and slips off ice.
+            </dd>
+            <dt>Star psychic</dt>
+            <dd>
+              Everything the ninja's sword does, longer and spinning. D throws the blade and it comes back. Tap E to
+              push, and turn shots round; ↓ + E pulls. Double tap any arrow to blink that way: up works once until you
+              land. Jumps higher and floats. E and ↓ + E mix with S for ten combos.
+            </dd>
+            <dt>Star psychic: hold E</dt>
+            <dd>
+              Lift the nearest enemy and hold them in front of you. Whatever is aimed at you hits them instead. E or S
+              hurls them. A boss, the Unbroken and a raised tower shield will not be lifted.
+            </dd>
+            <dt>Boxer</dt>
+            <dd>
+              No sword, ever. Three hits before he goes down. Enough clean hits knock anyone out cold. Everything under
+              “No sword” is his.
+            </dd>
+            <dt>No sword: S</dt>
+            <dd>
+              Hands: jab, cross, hook, uppercut, spinning elbow. Hold ← or → on the third for an elbow. ↓ + S digs to
+              the body. In the air, or with a dash or a tap of ← or →, a superman punch that stuns and knocks the weapon
+              loose.
+            </dd>
+            <dt>No sword: hold S</dt>
+            <dd>Sink and load up. Let go for a big uppercut; fully loaded, it knocks the weapon loose too.</dd>
+            <dt>No sword: D</dt>
+            <dd>
+              Feet: slower, but they hit harder. Kick (a knee up close, a push kick from further off), spinning back
+              kick, axe kick. In the air it swaps between a flying roundhouse and a flying knee. ↓ + D sweeps.
+            </dd>
+            <dt>No sword: ↑ + S or D</dt>
+            <dd>
+              Rising uppercut, or a flip kick. Already in the air, ↑ + S punches straight up. All of them kill bats.
+            </dd>
+            <dt>No sword: ↓ + D in the air</dt>
+            <dd>Drive a heel straight down, and spring back up off whoever it lands on.</dd>
+            <dt>Combos</dt>
+            <dd>
+              Twenty-eight named ones, two to eight strikes long. A strike on its own is slower than one inside a combo.
+              Short: S ↓D, D ↑D. Medium: S S ↑S, S ↓S ↑S, S D S S D. Long: D S D S S S D S. The strip at the bottom
+              shows what can come next.
+            </dd>
+            <dt>No sword: A with S or D</dt>
+            <dd>
+              Pressed together, S grabs and throws, D sweeps. Or press A just as a blow arrives to catch the wrist and
+              throw them. Seven takedowns, picked at random; ← or → picks the side they land on. They drop their weapon.
+            </dd>
+            <dt>No sword: hold A</dt>
+            <dd>Blocks fists, kicks and shields. It does not stop a sword, a star, a chain or a bullet.</dd>
+            <dt>Rooms of their own</dt>
+            <dd>
+              After the hundred come four short books: twelve rooms for the boxer, then six each for the cowboy, the
+              ninja and the psychic. The chain scythe has the seventeen rope rooms, marked C in the level list. You
+              always play such a room as its own fighter.
+            </dd>
+            <dt>Yellow bar</dt>
+            <dd>Posture. Empty it to break them, then S to finish.</dd>
+            <dt>Red blade</dt>
+            <dd>Cannot be blocked. Parry it on time, or move.</dd>
+            <dt>Glint</dt>
+            <dd>The blow is real. A fake never glints.</dd>
+            <dt>D</dt>
+            <dd>Throw your sword, or drop the bow.</dd>
+            <dt>Q / E / F</dt>
+            <dd>Power-up / dual blades (or your fighter's own key) / chain.</dd>
+            <dt>The run</dt>
+            <dd>
+              The hundred rooms come in five books of twenty, with the four short books after. You have forty minutes
+              for twenty rooms, deaths included. Pausing stops the clock. Playing any other room is practice and leaves
+              your run waiting.
+            </dd>
+            <dt>Endless</dt>
+            <dd>
+              Keep going right and up while the dark comes up behind you, faster and faster. New ground every time, and
+              tougher enemies the further you get.
+            </dd>
+            <dt>Dark mode</dt>
+            <dd>Endless, but you only see a little way around you, and less every second. Gold widens your light.</dd>
+            <dt>Style</dt>
+            <dd>
+              Parries, throws, combos and clever kills earn points; repeats earn less. Clear a room without killing for
+              a bonus.
+            </dd>
+            <dt>Runs</dt>
+            <dd>
+              Every try is saved. Watch it again, or race its shadow. After dying, R shows you what just happened.
+            </dd>
+            <dt>Nemesis ★</dt>
+            <dd>The masked swordsman is optional. Beat him for 45 more seconds. He remembers your favourite attack.</dd>
+            <dt>Hourglass box: Q</dt>
+            <dd>Slows everyone and everything but you for five seconds.</dd>
+            <dt>Gate gun: F</dt>
+            <dd>
+              Aim with the arrows. The first shot opens one gate, the second the other. You, enemies, arrows and thrown
+              swords all pass through, keeping their speed. Your sword reaches through too.
+            </dd>
+            <dt>P / T</dt>
+            <dd>Pause / restart.</dd>
+          </dl>
+          <p id="weaponModeLabel"></p>
+        </details>
+        <details class="panel">
+          <summary>Tuning</summary>
+          <div class="tuning">
+            <label
+              >Jump height <output></output><input type="range" data-tune="jumpHeight" min="40" max="200" step="5"
+            /></label>
+            <label
+              >Gravity <output></output><input type="range" data-tune="gravity" min="40" max="180" step="5"
+            /></label>
+            <label
+              >Air and ground control <output></output
+              ><input type="range" data-tune="horizontalControl" min="30" max="250" step="5"
+            /></label>
+            <label
+              >Swing speed <output></output><input type="range" data-tune="swingSpeed" min="50" max="200" step="5"
+            /></label>
+            <label
+              >Swing recovery <output></output><input type="range" data-tune="swingRest" min="0" max="500" step="5"
+            /></label>
+            <label
+              >Combo timing window <output></output
+              ><input type="range" data-tune="comboWindow" min="20" max="120" step="5"
+            /></label>
+            <button id="resetTuning">RESET</button>
+          </div>
+        </details>
+      </div>
+    </main>
+  </body>
+</html>

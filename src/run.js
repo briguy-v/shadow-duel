@@ -1,0 +1,133 @@
+// The run: one book of twenty rooms against one clock, and how that compares with your
+// best and with the world. Deaths and retries cost time; pausing does not.
+import { showOverlay } from './hud.js';
+import { LAB, ROOMS } from './levels/index.js';
+import { game, world } from './state.js';
+import { WORLD_RECORDS } from './world-record.js';
+
+export const RUN_LIMIT = 40 * 60; // for twenty rooms; shorter books get their share
+export const MAIN = 100; // the last room of the story
+// Where each book starts. Five of twenty rooms, then one for each fighter who needs his own.
+export const BOOKS = [
+  { from: 0 },
+  { from: 20 },
+  { from: 40 },
+  { from: 60 },
+  { from: 80 },
+  { from: 100, who: 'boxer' },
+  { from: 112, who: 'gunslinger' },
+  { from: 118, who: 'shadow' },
+  { from: 124, who: 'psion' },
+];
+export const bookStart = (book) => BOOKS[book]?.from ?? LAB;
+export const bookSize = (book) => bookStart(book + 1) - bookStart(book);
+export const bookOf = (level) =>
+  Math.max(
+    0,
+    BOOKS.findLastIndex(({ from }) => level >= from),
+  );
+const SAVE = 'shadowduel_run_v1',
+  BEST = 'shadowduel_best_run_v1';
+const PAR = 0.3; // par for a room, as a share of its own time limit
+
+const load = (key) => {
+  try {
+    return JSON.parse(localStorage.getItem(key)) || null;
+  } catch {
+    return null;
+  }
+};
+const store = (key, value) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* storage blocked: the run still works, it just is not remembered */
+  }
+};
+// splits[i] is the run clock when the book's room i was cleared.
+const blank = (book = 0) => ({ book, room: bookStart(book), elapsed: 0, splits: [], style: 0, bonus: 0, over: false });
+const valid = (r) =>
+  Number.isFinite(r?.elapsed) && Array.isArray(r.splits) && r.splits.length === r.room - bookStart(r.book || 0);
+const saved = load(SAVE);
+export const run = valid(saved) && !saved.over ? { ...blank(), ...saved } : blank();
+// One best per book. The first version of the game had a single book and a single best.
+const kept = load(BEST),
+  bests = Array.isArray(kept) ? kept : kept ? [kept] : [];
+export const bestOf = (book = run.book) => bests[book] || null;
+let unsaved = 0;
+
+export const inRun = () =>
+  !run.over && !game.replaying && !world.sandbox && game.levelIndex < LAB && game.levelIndex === run.room;
+export const timeLeft = () => Math.max(0, (RUN_LIMIT * bookSize(run.book)) / 20 + run.bonus - run.elapsed);
+export function newRun(book = 0) {
+  Object.assign(run, blank(book));
+  store(SAVE, run);
+}
+// Until the first room is behind you, starting it again starts the clock again.
+// Walking out of one book and into the next starts the next one's clock.
+export function enterRoom() {
+  if (game.replaying) return;
+  const book = bookOf(game.levelIndex),
+    first = game.levelIndex >= 0 && game.levelIndex < LAB && game.levelIndex === bookStart(book);
+  if (first && game.levelIndex === run.room && (!run.over || run.book !== book)) newRun(book);
+  store(SAVE, run);
+}
+export function tickRun(dt) {
+  if (!inRun()) return;
+  run.elapsed += dt;
+  if ((unsaved += dt) > 5) {
+    unsaved = 0;
+    store(SAVE, run);
+  }
+  if (timeLeft() > 0) return;
+  run.over = true;
+  store(SAVE, run);
+  game.state = 'over';
+  showOverlay('timeUp');
+}
+// Returns a line for the banner when that was the last room of the book.
+export function clearRoom(points) {
+  if (!inRun()) return '';
+  run.splits.push(run.elapsed);
+  run.style += points;
+  run.room++;
+  let news = '';
+  if (run.splits.length >= bookSize(run.book)) {
+    const before = bestOf();
+    run.over = true;
+    run.previous = before && { total: before.total, style: before.style };
+    const faster = !before || run.elapsed < before.total;
+    if (faster) bests[run.book] = { total: run.elapsed, splits: [...run.splits], style: run.style };
+    bests[run.book].style = Math.max(run.style, before?.style || 0);
+    store(BEST, bests);
+    news = `BOOK ${run.book + 1} IN ${clock(run.elapsed)}${faster ? ' · A NEW BEST' : ''}`;
+  }
+  store(SAVE, run);
+  return news;
+}
+export function addTime(seconds) {
+  if (inRun()) run.bonus += seconds;
+}
+
+// ---------------------------------------------------------------- pace
+const par = (book) => {
+  let total = 0;
+  const splits = ROOMS.slice(bookStart(book), bookStart(book + 1)).map((room) => (total += room.initialTime * PAR));
+  return { total, splits };
+};
+const parTimes = [];
+export const worldPace = (book = run.book) => WORLD_RECORDS[book] || (parTimes[book] ??= par(book));
+// Seconds ahead (negative) or behind a target. Time in this room only starts to
+// count against you once you have used more than the target did.
+export function pace(target) {
+  const i = run.splits.length,
+    before = i ? target.splits[i - 1] : 0,
+    mine = i ? run.splits[i - 1] : 0,
+    here = run.elapsed - mine,
+    theirs = (target.splits[i] ?? target.total) - before;
+  return { left: target.total - run.elapsed, delta: mine - before + Math.max(0, here - theirs) };
+}
+export function clock(seconds) {
+  const s = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}

@@ -1,0 +1,134 @@
+import { c } from './canvas.js';
+import { line } from './draw-shapes.js';
+import { muzzle } from './gunslinger.js';
+import { TAU, clamp } from './math.js';
+import { world } from './state.js';
+
+// The weapons that are not swords: a scythe on a chain, and a revolver.
+const STEEL = '#09090c';
+
+// The scythe head: a stub of handle and a hooked blade, pointing the way it travels.
+export function drawKama(x, y, angle, side = 1) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(angle);
+  c.scale(1, side);
+  line(-7, 0, 3, 0, 2.6, '#4a3a34');
+  c.fillStyle = STEEL;
+  c.beginPath();
+  c.moveTo(1, -2);
+  c.quadraticCurveTo(13, -2, 14, 12);
+  c.quadraticCurveTo(8, 4, 1, 2.5);
+  c.fill();
+  c.restore();
+}
+// `swung` is the angle of a blow with the gun itself.
+export function drawRevolver(a, hand, swung = null) {
+  const g = a.gun,
+    live = g && (g.aim > 0 || g.left > 0);
+  let angle = a.face > 0 ? 0.5 : Math.PI - 0.5;
+  if (live) angle = g.angle;
+  if (g?.reload > 0) angle = a.face > 0 ? -1.1 : Math.PI + 1.1;
+  angle -= (g?.kick || 0) * 0.5 * a.face;
+  if (swung !== null) angle = swung;
+  if (live && g.aim > 0) {
+    // Where the shot will go. It brightens once he has stopped following you.
+    const from = muzzle(a);
+    c.save();
+    c.globalAlpha = g.aim < 0.17 ? 0.75 : 0.28;
+    line(from.x, from.y, from.x + Math.cos(g.angle) * 520, from.y + Math.sin(g.angle) * 520, 1.2, '#c02a3a');
+    c.restore();
+  }
+  c.save();
+  c.translate(hand.x, hand.y);
+  c.rotate(angle);
+  c.scale(1, a.face);
+  line(-2, 0, 12, -1, 2.6, STEEL);
+  line(-1, 0, -4, 6, 3, '#4a3a34');
+  c.fillStyle = STEEL;
+  c.beginPath();
+  c.arc(2.5, 0.4, 3, 0, TAU);
+  c.fill();
+  c.restore();
+}
+
+// A bar of red light: a wide soft glow, a bright edge, a nearly white core.
+export function drawBeam(hand, angle, length) {
+  const x = Math.cos(angle),
+    y = Math.sin(angle),
+    to = [hand.x + x * length, hand.y + y * length],
+    from = [hand.x + x * 4, hand.y + y * 4];
+  line(hand.x - x * 5, hand.y - y * 5, ...from, 3.6, '#3a3740');
+  if (length < 6) return;
+  line(...from, ...to, 10, 'rgba(255,40,60,.16)');
+  line(...from, ...to, 6.4, 'rgba(255,40,60,.34)');
+  line(...from, ...to, 3.6, '#f0243c');
+  line(...from, ...to, 1.5, '#ffe3e3');
+}
+// Black cloth from the shoulders. It trails when he moves, lifts when he falls, never hangs still.
+export function drawCloak(neck, hip, { vx, vy, face, onGround }, time, dark) {
+  const drag = clamp((vx * face) / 14, -7, 17),
+    lift = onGround ? 0 : clamp(vy / 24, -4, 17),
+    hem = [];
+  for (let i = 0; i <= 5; i++) {
+    const k = i / 5,
+      wave = Math.sin(time * 6.5 - k * 3.4) * (1.6 + Math.abs(drag) * 0.16);
+    hem.push([
+      hip[0] + 6 - k * 22 - drag * (0.35 + k * 0.75),
+      14.5 - k * 2 - lift * (0.4 + k * 0.8) + wave * (0.4 + k),
+    ]);
+  }
+  c.beginPath();
+  c.moveTo(neck[0] + 4.5, neck[1] - 1);
+  c.quadraticCurveTo(hip[0] + 5, hip[1], ...hem[0]);
+  for (let i = 1; i < hem.length; i++) {
+    const [x, y] = hem[i],
+      [bx, by] = hem[i - 1];
+    c.quadraticCurveTo((x + bx) / 2, (y + by) / 2 - 2.6, x, y);
+  }
+  c.quadraticCurveTo(hip[0] - 13 - drag * 0.5, hip[1] - 3 - lift * 0.4, neck[0] - 5.5, neck[1] - 3);
+  c.closePath();
+  c.fillStyle = dark;
+  c.fill();
+  c.strokeStyle = '#4a4356';
+  c.lineWidth = 0.9;
+  c.stroke();
+}
+// A push goes out as widening arcs, a pull comes in as closing ones.
+export function drawRipples() {
+  for (const q of world.ripples || []) {
+    const k = q.t / 0.45;
+    c.save();
+    c.strokeStyle = q.color;
+    for (const lag of [0, 0.16, 0.32]) {
+      const at = clamp((k - lag) / (1 - lag), 0, 1);
+      if (at <= 0 || at >= 1) continue;
+      const r = 10 + (q.pull ? 1 - at : at) * 120;
+      c.globalAlpha = 0.6 * (1 - at) * (q.pull ? at * 3 : 1);
+      c.lineWidth = 3.2 - lag * 5;
+      c.beginPath();
+      c.ellipse(q.x, q.y, r, r * 0.55, 0, q.face > 0 ? -0.8 : Math.PI - 0.8, q.face > 0 ? 0.8 : Math.PI + 0.8);
+      c.stroke();
+    }
+    c.restore();
+  }
+}
+export function drawSpinningBeam(x, y, angle) {
+  c.save();
+  c.globalAlpha = 0.22;
+  c.fillStyle = '#ff2a42';
+  c.beginPath();
+  c.arc(x, y, 17, 0, TAU);
+  c.fill();
+  c.restore();
+  const hand = { x: x - Math.cos(angle) * 11, y: y - Math.sin(angle) * 11 };
+  drawBeam(hand, angle, 27);
+}
+export function drawTracer(stroke) {
+  if (stroke.phase === 'recover' && stroke.k > 0.5) return;
+  c.save();
+  c.globalAlpha = stroke.phase === 'recover' ? 0.5 - stroke.k : 0.9;
+  line(stroke.hand.x, stroke.hand.y, stroke.tip.x, stroke.tip.y, 3.4, 'rgba(255,200,120,.45)');
+  line(stroke.hand.x, stroke.hand.y, stroke.tip.x, stroke.tip.y, 1.4, '#6b4a22');
+  c.restore();
+}

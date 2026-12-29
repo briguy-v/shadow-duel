@@ -1,0 +1,202 @@
+import { c } from './canvas.js';
+import { line, tracePoly, viewport } from './draw-shapes.js';
+import { TAU } from './math.js';
+import { game, p, world } from './state.js';
+
+const STONE = '#777580',
+  LIT = '#a9a7b3',
+  WOOD = '#6b5f5c',
+  METAL = '#5d6470',
+  BRASS = '#d3a83c';
+
+const inView = (minX, maxX, minY, maxY) => {
+  const v = viewport();
+  return maxX > v.x - 40 && minX < v.x + v.width + 40 && maxY > v.y - 40 && minY < v.y + v.height + 40;
+};
+const path = (points) => {
+  c.beginPath();
+  points.forEach((v, i) => (i ? c.lineTo(v.x, v.y) : c.moveTo(v.x, v.y)));
+};
+// Hills, bowls, arches and stones, each drawn whole so no seam shows.
+export function drawForms() {
+  for (const look of world.looks) {
+    if (look.disc) {
+      const { x, y, R } = look.disc;
+      if (!inView(x - R, x + R, y - R, y + R)) continue;
+      c.fillStyle = STONE;
+      c.beginPath();
+      c.arc(x, y, R, 0, TAU);
+      c.fill();
+      c.strokeStyle = LIT;
+      c.lineWidth = 3;
+      c.beginPath();
+      if (look.turn) c.arc(x, y, R - 1.5, 0, TAU);
+      else c.arc(x, y, R - 1.5, Math.PI * 1.12, Math.PI * 1.88);
+      c.stroke();
+      if (!look.turn) continue;
+      // Marks that show which way it turns.
+      for (let i = 0; i < 6; i++) {
+        const a = (look.angle || 0) + (i / 6) * TAU;
+        line(
+          x + Math.cos(a) * R * 0.55,
+          y + Math.sin(a) * R * 0.55,
+          x + Math.cos(a) * (R - 7),
+          y + Math.sin(a) * (R - 7),
+          4,
+          '#8d8b97',
+        );
+      }
+      c.fillStyle = '#615f6a';
+      c.beginPath();
+      c.arc(x, y, R * 0.16, 0, TAU);
+      c.fill();
+      continue;
+    }
+    if (look.rail) {
+      const pts = look.rail;
+      c.lineCap = 'round';
+      path(pts.map((v) => ({ x: v.x, y: v.y + 3 })));
+      c.strokeStyle = '#7b7b88';
+      c.lineWidth = 6;
+      c.stroke();
+      c.lineCap = 'butt';
+      for (let i = 1; i < pts.length - 1; i++) line(pts[i].x, pts[i].y, pts[i].x, pts[i].y + 6, 1.2, '#cfced6');
+      for (const v of [pts[0], pts[pts.length - 1]]) {
+        c.fillStyle = WOOD;
+        c.fillRect(v.x - 3, v.y - 5, 6, 13);
+      }
+      continue;
+    }
+    tracePoly(look.outline);
+    c.fillStyle = STONE;
+    c.fill();
+    if (look.lit) {
+      path(look.lit.map((v) => ({ x: v.x, y: v.y + 1.5 })));
+      c.strokeStyle = LIT;
+      c.lineWidth = 3;
+      c.stroke();
+    }
+  }
+}
+export function drawContraptions() {
+  for (const w of world.wheels) {
+    const at = (i) => ({
+      x: w.x + Math.cos((w.phase + i / 6) * TAU) * w.R,
+      y: w.y + Math.sin((w.phase + i / 6) * TAU) * w.R,
+    });
+    c.strokeStyle = 'rgba(93,100,112,.5)';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.arc(w.x, w.y, w.R, 0, TAU);
+    c.stroke();
+    for (let i = 0; i < 6; i++) line(w.x, w.y, at(i).x, at(i).y, 3, 'rgba(93,100,112,.5)');
+    c.fillStyle = METAL;
+    c.beginPath();
+    c.arc(w.x, w.y, 10, 0, TAU);
+    c.fill();
+  }
+  for (const m of world.movers) {
+    if (!m.tilt) continue;
+    // The post under a seesaw.
+    c.fillStyle = WOOD;
+    c.beginPath();
+    c.moveTo(m.tilt.x, m.tilt.y - 2);
+    c.lineTo(m.tilt.x + 13, m.tilt.y + 34);
+    c.lineTo(m.tilt.x - 13, m.tilt.y + 34);
+    c.fill();
+  }
+  for (const s of world.solids) {
+    if (!s.cracked) continue;
+    const { minX, maxX, minY, maxY } = s.bounds;
+    c.save();
+    tracePoly(s.poly);
+    c.clip();
+    c.fillStyle = '#8f8a92';
+    c.fillRect(minX, minY, maxX - minX, maxY - minY);
+    for (let y = minY; y < maxY; y += 20) {
+      line(minX, y + 4, (minX + maxX) / 2, y + 11, 1.6, '#4f4c57');
+      line((minX + maxX) / 2, y + 11, maxX, y + 3, 1.6, '#4f4c57');
+      line((minX + maxX) / 2, y + 11, (minX + maxX) / 2 - 4, y + 22, 1.6, '#4f4c57');
+    }
+    c.restore();
+  }
+  for (const ring of world.rings) {
+    if (ring.to) line(ring.from.x, ring.from.y - 9, ring.to.x, ring.to.y - 9, 1.6, '#8b8995');
+    else if (!ring.home) line(ring.x, ring.y - 9, ring.x, ring.y - 18, 3, METAL);
+    else line(ring.home.x, ring.home.y - 26, ring.x, ring.y - 8, 2, METAL);
+    c.strokeStyle = ring.done ? '#61998d' : ring.home ? '#b8862a' : BRASS;
+    c.lineWidth = 3.6;
+    c.beginPath();
+    c.arc(ring.x, ring.y, 7.5, 0, TAU);
+    c.stroke();
+    if (ring.home && !ring.done) {
+      // How far it has been drawn.
+      c.strokeStyle = '#fff1b8';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.arc(ring.x, ring.y, 12, -Math.PI / 2, -Math.PI / 2 + TAU * ring.pulled);
+      c.stroke();
+    }
+  }
+  for (const b of world.boulders) {
+    if (!b.alive) continue;
+    c.save();
+    c.translate(b.x, b.y);
+    c.rotate(b.angle);
+    c.fillStyle = '#5c5966';
+    c.beginPath();
+    c.arc(0, 0, b.r, 0, TAU);
+    c.fill();
+    c.strokeStyle = '#3d3b46';
+    c.lineWidth = 2;
+    c.stroke();
+    line(-13, -9, 2, -3, 2, '#474551');
+    line(2, -3, 7, 11, 2, '#474551');
+    line(9, -14, 13, -5, 2, '#474551');
+    c.restore();
+  }
+}
+
+// In a room bigger than the screen, small arrows at its edge show the way to what matters.
+function targets() {
+  const kind = world.mission?.kind,
+    out = [];
+  if (world.unlocked) return [[world.exit, '#3d9d91']];
+  const gold = (list) => list.forEach((o) => out.push([o, '#c79a25']));
+  gold(world.crates.filter((b) => b.alive && b.item === 'key'));
+  if (kind === 'hunt') gold(world.ninjas.filter((n) => n.alive && n.requiredKey && !n.keyReleased));
+  if (kind === 'bowTargets') gold(world.bowTargets.filter((t) => !t.hit));
+  if (kind === 'batHunt') gold(world.bats.filter((b) => b.alive));
+  if (kind === 'relic' && !world.mainGoldCollected && world.mainGold) gold([world.mainGold]);
+  if (kind === 'courier' && world.courier?.alive && !world.courierCaptured) gold([world.courier]);
+  if (world.escort?.alive && !world.escort.rescued) gold([world.escort]);
+  return out.length ? out : [[world.exit, '#696b75']];
+}
+export function drawPointers() {
+  const v = viewport();
+  if (world.endless || world.sandbox || p.dead || v === world.playfield) return;
+  for (const [o, ink] of targets()) {
+    const cx = v.x + v.width / 2,
+      cy = v.y + v.height / 2,
+      dx = o.x - cx,
+      dy = o.y - cy,
+      k = Math.max(Math.abs(dx) / (v.width / 2 - 26), Math.abs(dy) / (v.height / 2 - 40));
+    if (k <= 1.02) continue;
+    c.save();
+    c.translate(cx + dx / k, cy + dy / k);
+    c.rotate(Math.atan2(dy, dx));
+    c.globalAlpha = 0.75 + 0.2 * Math.sin(game.sceneTime * 4);
+    c.fillStyle = ink;
+    c.beginPath();
+    c.moveTo(12, 0);
+    c.lineTo(-7, -9);
+    c.lineTo(-3, 0);
+    c.lineTo(-7, 9);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.7)';
+    c.lineWidth = 1.2;
+    c.stroke();
+    c.restore();
+  }
+}

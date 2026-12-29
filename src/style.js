@@ -1,0 +1,85 @@
+import { game, world } from './state.js';
+
+// Style: points for fighting well, and above all for not repeating yourself.
+//   heat    fills with every trick and drains by the second; it sets the letter and multiplies points
+//   recent  the last few tricks, so doing the same thing again is worth less and less
+const DRAIN = 9,
+  MEMORY = 6;
+const LETTERS = ['D', 'C', 'B', 'A', 'S'];
+export const freshStyle = () => ({
+  points: 0,
+  heat: 0,
+  recent: [],
+  popups: [],
+  kills: 0,
+  lastKill: -9,
+  foes: 0,
+  grade: null,
+});
+export const heatLetter = (heat) => LETTERS[Math.min(4, Math.floor(heat / 20))];
+
+export function award(name, points) {
+  const s = world?.style;
+  if (!s || s.grade) return;
+  const repeats = s.recent.filter((q) => q === name).length,
+    worth = Math.max(5, Math.round((points * Math.max(0.15, 1 - 0.28 * repeats) * (1 + s.heat / 100)) / 5) * 5);
+  s.recent.push(name);
+  if (s.recent.length > MEMORY) s.recent.shift();
+  s.points += worth;
+  s.heat = Math.min(100, s.heat + worth * 0.22);
+  s.popups.unshift({ text: name, worth, t: 1.8 });
+  s.popups.length = Math.min(5, s.popups.length);
+}
+
+const CUTS = {
+  cut: ['CUT DOWN', 40],
+  backhand: ['BACKHAND', 45],
+  thrust: ['RUN THROUGH', 60],
+  skylance: ['SKEWERED', 85],
+  upthrust: ['FROM BELOW', 70],
+  crescent: ['SOMERSAULT CUT', 70],
+  rise: ['BACKFLIP CUT', 75],
+  plunge: ['PLUNGE', 80],
+  dash: ['DRIVE-BY', 60],
+  sweep: ['LOW SWEEP', 65],
+  pirouette: ['PIROUETTE', 80],
+  heavy: ['HEAVY CUT', 60],
+  riposte: ['RIPOSTE', 120],
+  execute: ['FINISHER', 110],
+};
+// Somebody fell. `how` is the sword move, or a [name, points] pair for anything else.
+export function awardKill(n, how) {
+  const s = world.style,
+    stealthy = n.style?.unaware;
+  if (Array.isArray(how)) award(...how);
+  else if (how.finish) award(how.name.toUpperCase(), 160);
+  else award(...(CUTS[how.name] || ['ON THE BEAT', 70]));
+  if (stealthy) award('UNSEEN', 90);
+  if (game.sceneTime - s.lastKill < 0.7) award('DOUBLE', 100);
+  s.lastKill = game.sceneTime;
+}
+export function updateStyle(dt) {
+  const s = world.style;
+  s.heat = Math.max(0, s.heat - DRAIN * dt);
+  for (const q of s.popups) q.t -= dt;
+  s.popups = s.popups.filter((q) => q.t > 0);
+}
+// Called once as the exit is reached.
+export function gradeRoom() {
+  const s = world.style;
+  if (s.grade) return s.points;
+  if (s.foes && !s.kills) award('MERCY', 300);
+  if (game.sceneTime < world.initialTime * 0.3) award('SWIFT', 120);
+  const share = s.points / (180 + s.foes * 85);
+  s.grade = share >= 1.25 ? 'S' : share >= 0.85 ? 'A' : share >= 0.55 ? 'B' : share >= 0.3 ? 'C' : 'D';
+  const held = game.grades[game.levelIndex];
+  if (!world.sandbox && !game.replaying && (!held || LETTERS.indexOf(s.grade) > LETTERS.indexOf(held))) {
+    game.grades[game.levelIndex] = s.grade;
+    try {
+      localStorage.setItem('shadowduel_grades', JSON.stringify(game.grades));
+    } catch {
+      /* storage blocked */
+    }
+  }
+  return s.points;
+}
