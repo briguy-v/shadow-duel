@@ -46,6 +46,10 @@ export function placeContraption(l, o, at, end) {
       // Hangs from the first point down to the second. Hold ↑ in the air to take hold.
       l.hangers.push({ x, y: y - 6, hangs: Math.max(60, end.y - y + 12) });
       return true;
+    case 'draft':
+      // Wind coming up between two corners. It lifts whoever is gliding.
+      l.drafts.push({ x: x - 10, y: y - 10, w: end.x - x + 20, h: end.y - y + 20 });
+      return true;
     case 'ring':
       l.rings.push({ x, y, r: 9 });
       return true;

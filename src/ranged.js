@@ -8,6 +8,7 @@ import { clamp, distance, lerp } from './math.js';
 import { claimChainPayload, claimNinjaKeyDrop, openCrate } from './missions.js';
 import { isSliding } from './movement.js';
 import { fireGate } from './portals.js';
+import { grantSpecial } from './specials.js';
 import { game, keys, p, unseen, world } from './state.js';
 import { award } from './style.js';
 import { damageArmoredEnemy, segmentDistance, slashObject } from './sword.js';
@@ -30,15 +31,16 @@ export const ALT_WEAPONS = {
   chain: { links: 11, segmentLength: 18, maxWindup: 1.2, throwSpeed: 740, retractRate: 165 },
 };
 
-// The elf's own: twice as quick to draw, and it shoots flatter and further.
+// The elf's own: quicker to draw. A tap only drops an arrow in front of him; how far one goes
+// is how far he has drawn it.
 const ELF_BOW = {
   ...ALT_WEAPONS.bow,
-  minSpeed: 560,
-  maxSpeed: 880,
-  gravity: 215,
-  drawTime: 0.72,
-  cooldown: 0.14,
-  perfectStart: 0.86,
+  minSpeed: 285,
+  maxSpeed: 800,
+  gravity: 330,
+  drawTime: 0.95,
+  cooldown: 0.24,
+  perfectStart: 0.88,
 };
 export const bowSpec = () => (p?.who === 'elf' ? ELF_BOW : ALT_WEAPONS.bow);
 // F opens gates for the elf as well, though the bow never leaves his hand.
@@ -103,6 +105,7 @@ export function discardBow() {
 }
 
 export function collectChain() {
+  if (p?.who === 'elf') return grantSpecial('barrier'); // his hands are full
   if (!p || p.dead) return false;
   p.chainOwned = true;
   p.rangedMode = 'chain';
@@ -264,7 +267,9 @@ export function firePlayerBow() {
   // Perfect-release arrow is a straight horizontal shot through enemies ahead,
   // rather than another ballistic arrow. Terrain still blocks it.
   const dir = pierce ? { x: p.face || 1, y: 0 } : aim;
-  const speed = pierce ? 1250 : lerp(bowSpec().minSpeed, bowSpec().maxSpeed, Math.sqrt(charge));
+  const speed = pierce
+    ? 1250
+    : lerp(bowSpec().minSpeed, bowSpec().maxSpeed, p.who === 'elf' ? charge ** 0.8 : Math.sqrt(charge));
   const x = p.x + dir.x * 18,
     y = p.y - 5 + dir.y * 12;
   if (pointInSolid(x, y, 2)) {
@@ -283,7 +288,7 @@ export function firePlayerBow() {
       lastY: y,
       vx: way.x * speed + (pierce ? 0 : p.vx * 0.18),
       vy: pierce ? 0 : way.y * speed + p.vy * 0.1 - (p.who === 'elf' ? 20 : 34),
-      life: pierce ? 1.3 : 3.6,
+      life: pierce ? (p.who === 'elf' ? 0.42 : 1.3) : 3.6,
       r: 4,
       gravity: bowSpec().gravity,
       angle: Math.atan2(way.y, way.x),
@@ -589,8 +594,20 @@ export function updateAltWeapons(dt) {
 }
 
 export function rangedHit(target, projectile) {
+  // A charge of shot is worst up close.
+  const worth = projectile.pellet
+    ? Math.max(1, 3 - Math.floor((game.sceneTime - projectile.born) / 0.075))
+    : projectile.damage || 1;
   if (world.ninjas.includes(target)) {
-    damageArmoredEnemy(target, projectile.damage || 1, `arrow-${projectile.life.toFixed(4)}`, p, projectile.ambush);
+    damageArmoredEnemy(
+      target,
+      worth,
+      `arrow-${projectile.life.toFixed(4)}`,
+      p,
+      projectile.ambush,
+      projectile.posture,
+      projectile.knock,
+    );
     if (projectile.ambush && !target.alive) award('NEVER SAW HIM', 80);
     return true;
   }
@@ -624,6 +641,7 @@ export function updatePlayerArrows(dt) {
         ay = lerp(arrow.y, y, i / steps);
       if (pointInSolid(ax, ay, 2)) {
         arrow.life = 0;
+        if (arrow.slug) burst(ax, ay, '#b9b5bc', 3, 60);
         break;
       }
       const bowSwitch = (world.bowTargets || []).find((t) => !t.hit && Math.hypot(ax - t.x, ay - t.y) < 17);
@@ -634,7 +652,7 @@ export function updatePlayerArrows(dt) {
         renderHUD();
         break;
       }
-      const button = p.who === 'elf' && world.pressurePuzzle?.button;
+      const button = keepsWeapon() && world.pressurePuzzle?.button;
       if (button && Math.hypot(ax - button.x, ay - button.y) < 16) {
         world.pressurePuzzle.forced = true;
         arrow.life = 0;

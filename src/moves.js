@@ -34,13 +34,15 @@ const table = (list) => Object.fromEntries(list.map(([name, data]) => [name, mov
 export const PLAYER_MOVES = table([
   // Three-hit ground string: down across, back up, then a committed drive.
   ['cut', { from: -2.2, to: 0.75, step: 45, next: 'backhand', posture: 12 }],
-  // The cowboy: a line of fire is a very long, very brief blade. heroes.js sets where it ends.
+  // The cowboy. These are only the arm: the bullet is on its own once it has left (guns.js).
   [
     'shot',
     { family: 'shot', shot: true, windup: 0.01, active: 0.05, recover: 0.12, posture: 34, knock: 110, lean: -0.12 },
   ],
   ['deadeye', { family: 'shot', shot: true, windup: 0.05, active: 0.05, recover: 0.2, posture: 80, damage: 2, knock: 230, lean: -0.2 }], // prettier-ignore
   ['pointblank', { family: 'shot', shot: true, windup: 0.02, active: 0.05, recover: 0.2, posture: 70, damage: 2, knock: 300, lean: -0.25 }], // prettier-ignore
+  ['blast', { family: 'shot', shot: true, windup: 0.01, active: 0.06, recover: 0.34, posture: 70, damage: 1, knock: 330, lean: -0.3 }], // prettier-ignore
+  ['spray', { family: 'shot', shot: true, windup: 0.005, active: 0.03, recover: 0.05, posture: 16, knock: 45, lean: -0.1 }], // prettier-ignore
   // The other end of the gun.
   ['pistolwhip', { family: 'butt', butt: true, windup: 0.06, active: 0.09, recover: 0.13, from: -2.3, to: 0.7, thrust: 4, step: 90, posture: 26, knock: 70, lean: 0.25 }], // prettier-ignore
   ['backwhip', { family: 'butt', butt: true, windup: 0.05, active: 0.09, recover: 0.14, from: 1.4, to: -1.4, thrust: 4, step: 90, posture: 28, knock: 80, lean: 0.1 }], // prettier-ignore
@@ -58,6 +60,12 @@ export const PLAYER_MOVES = table([
   ['meteor', { family: 'chain', shape: 'lash', links: 84, windup: 0.17, active: 0.15, recover: 0.26, posture: 80, damage: 2, knock: 120, step: 60, lean: 0.5, finish: true }], // prettier-ignore
   ['gather', { family: 'cast', shape: 'whirl', links: 82, around: true, hook: true, windup: 0.12, active: 0.42, recover: 0.18, lean: 0.1 }], // prettier-ignore
   ['millstone', { family: 'chain', shape: 'whirl', links: 72, around: true, windup: 0.13, active: 0.62, recover: 0.26, posture: 70, damage: 2, knock: 230, lean: 0.1, finish: true }], // prettier-ignore
+  // The other two lines: down on the head, and across the shins. And the boot, which no guard stops.
+  ['crown', { windup: 0.055, active: 0.09, recover: 0.13, from: -2.5, to: 0.35, thrust: 8, step: 95, posture: 24, knock: 50, lean: 0.3 }], // prettier-ignore
+  ['shin', { windup: 0.05, active: 0.1, recover: 0.13, from: 2.3, to: 0.3, thrust: 10, step: 85, posture: 20, knock: 30, low: 10, lean: 0.35 }], // prettier-ignore
+  ['boot', { family: 'boot', boot: true, straight: true, windup: 0.09, active: 0.1, recover: 0.19, from: 0.05, to: 0.05, thrust: 9, step: 150, damage: 0, lean: -0.15 }], // prettier-ignore
+  // The elf's knife, for when they get past the arrows.
+  ['dagger', { straight: true, windup: 0.05, active: 0.07, recover: 0.17, from: 0.05, to: 0.05, thrust: 7, step: 25, posture: 24, knock: 90, lean: 0.25 }], // prettier-ignore
   // The other two lines: down on the head, and across the shins. And the boot, which no guard stops.
   ['crown', { windup: 0.055, active: 0.09, recover: 0.13, from: -2.5, to: 0.35, thrust: 8, step: 95, posture: 24, knock: 50, lean: 0.3 }], // prettier-ignore
   ['shin', { windup: 0.05, active: 0.1, recover: 0.13, from: 2.3, to: 0.3, thrust: 10, step: 85, posture: 20, knock: 30, low: 10, lean: 0.35 }], // prettier-ignore

@@ -1,6 +1,7 @@
 import { c } from './canvas.js';
 import { clinching } from './clinch.js';
 import { line, viewport } from './draw-shapes.js';
+import { GUNS } from './guns.js';
 import { gun, keepsWeapon } from './heroes.js';
 import { CALLS, LABELS, STRINGS } from './karate.js';
 import { KITS, kitPath } from './kits.js';
@@ -139,6 +140,7 @@ const HINTS = {
   elf: [
     ['HOLD S', 'LONG SHOT'],
     ['HOLD E', 'SNEAK'],
+    ['HOLD JUMP, FALLING', 'GLIDE'],
   ],
   sickle: [
     ['↑ S', 'THROW'],
@@ -186,7 +188,27 @@ function drawKit() {
   panel(left, y - 17, WIDTH, 34, 8);
   let from = left + 8;
   if (p.who === 'gunslinger') {
-    const { rounds, reload } = gun();
+    const { rounds, reload, kind, spare } = gun(),
+      spec = GUNS[kind];
+    if (kind !== 'revolver') {
+      // Something he has found: what is in it, and what is left for it.
+      c.textAlign = 'left';
+      c.font = '900 12px ui-monospace,monospace';
+      c.fillStyle = reload > 0 || !rounds ? (reload > 0 ? GOLD : RED) : GOLD;
+      c.fillText(
+        reload > 0 ? 'LOADING' : rounds ? `${rounds} / ${spare}` : view.phone ? 'RELOAD!' : 'E: RELOAD',
+        left + 14,
+        y + 4,
+      );
+      c.fillStyle = '#e8e5ee';
+      c.fillText(spec.name, left + 124, y + 4);
+      c.fillStyle = TEAL;
+      c.fillText(spec.auto ? 'HOLD S' : 'S · ↓ S JUMPS', left + 236, y + 4);
+      c.fillStyle = GOLD;
+      c.fillText('D  GUN BUTT', left + 390, y + 4);
+      c.restore();
+      return;
+    }
     if (reload > 0 || !rounds) {
       c.font = '900 12px ui-monospace,monospace';
       c.fillStyle = reload > 0 ? GOLD : RED;

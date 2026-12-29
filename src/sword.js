@@ -460,7 +460,7 @@ export function slashHits(o, extra = 0) {
   return p.reached;
 }
 function bladeHits(o, extra, through = false) {
-  if (!p.move || o.alive === false || unseen() || p.swordLost) return false;
+  if (!p.move || p.move.shot || o.alive === false || unseen() || p.swordLost) return false;
   const t = moveTime();
   if (phaseOf(p.move, t).name !== 'active') return false;
   const radius = (o.item !== undefined ? 13 : Math.max(0, o.r || 0)) + clamp(extra * 0.42, 0, 5) + 9;
@@ -491,10 +491,10 @@ function bladeHits(o, extra, through = false) {
   return false;
 }
 // Arrows, chains, thrown swords and deflections all wound fighters through here.
-export function damageArmoredEnemy(n, amount = 1, tag = null, from = p, pierce = false) {
+export function damageArmoredEnemy(n, amount = 1, tag = null, from = p, pierce = false, posture = 35, knock = 60) {
   if (!n?.alive || (tag !== null && n.lastWoundTag === tag)) return false;
   n.lastWoundTag = tag;
-  if (strikeFighter(n, { from, posture: 35, damage: amount, knock: 60, lift: 0, pierce }) !== 'killed') return false;
+  if (strikeFighter(n, { from, posture, damage: amount, knock, lift: 0, pierce }) !== 'killed') return false;
   awardKill(n, String(tag).startsWith('deflect') ? ['RETURN TO SENDER', 150] : ['FROM AFAR', 60]);
   return true;
 }

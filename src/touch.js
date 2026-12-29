@@ -236,7 +236,16 @@ export function updateTouch() {
     { queue, dual } = p.specials;
   const words = {
     KeyS: bow ? (p.who === 'elf' ? 'SHOOT' : 'DRAW') : bare ? 'PUNCH' : STRIKE[p.who],
-    KeyD: bow && p.who !== 'elf' ? 'DROP' : bare ? (clinching() ? 'KNEE' : 'KICK') : FIGHTERS[p.who].d,
+    KeyD:
+      p.who === 'elf' && bow && game.sceneTime < p.stabAt
+        ? '· · ·'
+        : bow && p.who !== 'elf'
+          ? 'DROP'
+          : bare
+            ? clinching()
+              ? 'KNEE'
+              : 'KICK'
+            : FIGHTERS[p.who].d,
     KeyA: clinching() ? 'THROW' : bare ? 'BLOCK' : 'GUARD',
     KeyW: p.rope ? 'LET GO' : p.who === 'gunslinger' ? 'LASSO' : 'HOOK',
     KeyE: p.grasp ? 'HURL' : p.forceAt >= 0 ? 'LIFT' : FIGHTERS[p.who].e,

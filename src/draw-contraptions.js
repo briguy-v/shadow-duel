@@ -121,6 +121,18 @@ export function drawContraptions() {
     }
     c.restore();
   }
+  for (const d of world.drafts) {
+    // Streaks going up, and grit with them.
+    c.fillStyle = 'rgba(111,163,175,.07)';
+    c.fillRect(d.x, d.y, d.w, d.h);
+    const lanes = Math.max(3, Math.round(d.w / 17));
+    for (let i = 0; i < lanes; i++) {
+      const at = 1 - ((game.worldTime * (0.32 + ((i * 7) % 5) * 0.05) + i * 0.37) % 1),
+        x = d.x + ((i + 0.5) / lanes) * d.w + Math.sin(game.worldTime * 1.6 + i) * 3,
+        y = d.y + at * d.h;
+      line(x, y, x + Math.sin(y * 0.03) * 3, Math.min(d.y + d.h, y + 30), 1.6, 'rgba(90,150,165,.45)');
+    }
+  }
   for (const q of world.hangers) {
     line(q.x - 7, q.y - 6, q.x + 7, q.y - 6, 4, METAL);
     if (p.rope?.hook === q) continue;

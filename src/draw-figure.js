@@ -893,6 +893,12 @@ export function drawFigure(a, enemy = false) {
     else {
       hold([-5, 4], [-0.75, 0.66], [16, -9]);
     }
+  } else if (a.gliding) {
+    // Both hands up on the bar.
+    arms = [
+      [[neck[0], neck[1]], [-3, -11], [-5, -17]],
+      [[neck[0], neck[1]], [6, -11], [7, -17]],
+    ]; // prettier-ignore
   } else if (kind === 'gunslinger' && !broken && !reeling && !a.swordLost && (enemy || (!a.hand && !(a.guardT > 0)))) {
     const g = a.gun;
     if (g?.reload > 0) {
@@ -1071,6 +1077,24 @@ export function drawFigure(a, enemy = false) {
     headgear(a, enemy, head, speed, stride, time, grow);
   }
   if (kind === 'bulwark' && !a.held && !(a.downT > 0)) drawTowerShield(a, broken || reeling);
+  if (a.gliding) {
+    const flap = Math.sin(game.worldTime * 11) * 1.2;
+    c.fillStyle = '#3f8a57';
+    c.strokeStyle = '#1f4a2d';
+    c.lineWidth = 1;
+    c.beginPath();
+    c.moveTo(-30, -14 + flap);
+    c.quadraticCurveTo(-13, -36, 2, -31);
+    c.quadraticCurveTo(18, -36, 32, -15 - flap);
+    c.quadraticCurveTo(19, -23, 10, -19);
+    c.quadraticCurveTo(1, -25, -8, -19);
+    c.quadraticCurveTo(-18, -23, -30, -14 + flap);
+    c.fill();
+    c.stroke();
+    line(2, -31, 1, -20, 1, '#1f4a2d');
+    line(-14, -20, -4, -5, 1, '#5f4a35');
+    line(17, -20, 6, -5, 1, '#5f4a35');
+  }
   c.restore();
   // Every movement pose places the katana in a different hand location. Slashes
   // begin at that position, not at the character's center.

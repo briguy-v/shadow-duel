@@ -1,7 +1,7 @@
 import { pointInSolid } from './collision.js';
 import { makeNoise, strainFighter, woundFighter } from './duel.js';
 import { burst, shake } from './effects.js';
-import { renderHUD } from './hud.js';
+import { GUNS, freshGun, sendBullets } from './guns.js';
 import { dropString, peekKit, takeStep } from './kits.js';
 import { isSliding } from './movement.js';
 import { PLAYER_MOVES, phaseOf } from './moves.js';
@@ -16,33 +16,42 @@ import { hitCourier } from './thrown-sword.js';
 
 // The keys, for everyone who is not the ninja. A gunshot and a chain are moves like any
 // sword cut (moves.js), so whatever a blade can hit, break or open, they can too.
-const ROUNDS = 6,
-  RELOAD = 1.05,
-  RANGE = 330,
-  FAN_AFTER = 0.3;
+const FAN_AFTER = 0.3;
 // The cowboy, the scythe and the elf never let go of what they carry.
 export const keepsWeapon = (who = p.who) => who === 'gunslinger' || who === 'sickle' || who === 'elf';
 const frenzy = () => p.specials.dual.active > 0; // what a pair of swords is worth to them
 
 // ---------------------------------------------------------------- cowboy
-const freshGun = () => ({ rounds: ROUNDS, reload: 0, aim: 0, left: 0, kick: 0, angle: 0, idle: 0, held: -1 });
 export const gun = () => (p.gun ??= freshGun());
 export function triggerDown() {
   gun().held = game.sceneTime;
-  kitKey('S');
+  if (gun().kind === 'revolver') return kitKey('S');
+  dropString();
+  shoot(GUNS[gun().kind].wild || 0);
+}
+// Off the floor, or out of a crate. He keeps it until it is empty.
+export function takeGun(kind) {
+  if (p.who !== 'gunslinger') return false;
+  p.gun = freshGun(kind);
+  p.kitQueue = null;
+  award(GUNS[kind].name, 0);
+  return true;
 }
 export const triggerUp = () => (gun().held = -1);
 export function reload() {
   const g = gun();
-  if (g.reload > 0 || g.rounds >= ROUNDS || !armed()) return;
-  g.reload = RELOAD;
+  const spec = GUNS[g.kind];
+  if (g.reload > 0 || g.rounds >= spec.rounds || !(g.spare > 0) || !armed()) return;
+  g.reload = spec.reload;
   g.burst = 0;
   g.held = -1;
 }
-function shoot(wild, name = 'shot') {
-  const g = gun();
+function shoot(wild, name = GUNS[gun().kind].move) {
+  const g = gun(),
+    spec = GUNS[g.kind];
   if (!armed() || p.staggerT > 0 || p.guardT > 0 || g.reload > 0) return false;
   if (p.move && phaseOf(p.move, moveTime()).name !== 'recover') return false;
+  if (p.move?.name === 'blast' && phaseOf(p.move, moveTime()).k < 0.8) return false; // a pump takes as long as it takes
   if (g.rounds <= 0) {
     // Nothing in it. Nobody will do it for him.
     if (!(g.dry > 0)) makeNoise(p.x, p.y, 60);
@@ -56,41 +65,29 @@ function shoot(wild, name = 'shot') {
   p.move = null;
   if (!startSwordStrike(name)) return false;
   p.shotAngle = g.angle;
-  p.shotLength = shotLength(g.angle);
+  p.shotLength = 24;
   g.idle = 0;
-  g.kick = 1;
+  g.kick = spec.kick;
   g.aim = 0;
   if (!frenzy()) g.rounds--;
-  if (!p.onGround) {
-    p.vx -= way.x * 45; // it pushes back, which is worth something in the air
+  sendBullets(g, g.angle, p.move);
+  if (spec.shove) {
+    // Fired at the floor it is as good as a jump.
+    p.vx -= way.x * spec.shove * (p.onGround ? 0.45 : 1);
+    if (way.y > 0) {
+      p.vy = Math.min(p.vy, -330);
+      p.onGround = false;
+      p.coyote = 0;
+      p.fallApexY = p.y;
+    }
+  } else if (!p.onGround) {
+    p.vx -= way.x * 45 * spec.kick; // it pushes back, which is worth something in the air
     if (way.y > 0) p.vy = Math.min(p.vy, -60);
   }
-  burst(p.x + Math.cos(g.angle) * 20, p.y - 8 + Math.sin(g.angle) * 20, '#ffd9a0', 5, 80);
+  burst(p.x + Math.cos(g.angle) * 20, p.y - 8 + Math.sin(g.angle) * 20, '#ffd9a0', spec.shove ? 12 : 4, 90);
   makeNoise(p.x, p.y, 330);
-  shake(2);
+  shake(spec.shove ? 6 : spec.auto ? 1 : 2);
   return true;
-}
-// To the first wall, or just into the first thing worth hitting.
-function shotLength(angle) {
-  const dx = Math.cos(angle),
-    dy = Math.sin(angle),
-    marks = [
-      ...world.ninjas,
-      ...world.dogs,
-      ...world.bats,
-      ...world.demons,
-      ...world.drones,
-      ...world.turrets,
-      ...world.rockets,
-    ].filter((o) => o.alive);
-  marks.push(...world.bowTargets.filter((o) => !o.hit));
-  for (let d = 8; d < RANGE; d += 5) {
-    const x = p.x + dx * d,
-      y = p.y - 8 + dy * d;
-    if (pointInSolid(x, y, 1)) return d;
-    if (marks.some((o) => Math.hypot(o.x - x, o.y - y) < (o.r || 10) + 5)) return d + 6;
-  }
-  return RANGE;
 }
 function updateGun(dt) {
   const g = gun();
@@ -98,15 +95,28 @@ function updateGun(dt) {
   g.dry = Math.max(0, (g.dry || 0) - dt);
   g.idle += dt;
   g.left = p.move?.shot || g.idle < 0.5 ? 1 : 0;
-  if (g.reload > 0 && (g.reload -= dt) <= 0) g.rounds = ROUNDS;
+  const spec = GUNS[g.kind];
+  if (g.reload > 0 && (g.reload -= dt) <= 0) {
+    const more = Math.min(spec.rounds - g.rounds, g.spare);
+    g.rounds += more;
+    g.spare -= more;
+  }
+  if (g.rounds <= 0 && !(g.spare > 0) && !p.move) {
+    // That was the last of it: away it goes, and out comes the old one.
+    burst(p.x + p.face * 14, p.y, '#4a3a34', 8, 90);
+    p.gun = { ...freshGun(), held: g.held };
+    return;
+  }
   if (g.burst > 0 && (g.wait = (g.wait || 0) - dt) <= 0) {
     g.wait = 0.02;
     if (shoot(0.1)) g.burst--;
     else if (g.rounds <= 0) g.burst = 0;
-  } else if (g.held >= 0 && game.sceneTime - g.held > FAN_AFTER) shoot(0.22);
+  } else if (g.held >= 0 && spec.auto) shoot(spec.wild);
+  else if (g.held >= 0 && g.kind === 'revolver' && game.sceneTime - g.held > FAN_AFTER) shoot(0.22);
 }
 
 // ---------------------------------------------------------------- strings (kits.js)
+const STAB_REST = 1.4;
 const EARLY = 0.24; // a key tapped this soon before he is free still counts
 const busy = () => p.move && !(phaseOf(p.move, moveTime()).name === 'recover' && phaseOf(p.move, moveTime()).k > 0.2);
 export function kitKey(token) {
@@ -117,6 +127,7 @@ function playKit(token) {
   const next = peekKit(token);
   if (!next) return false;
   if (p.weaponHold) cancelAltWeapon();
+  if (next.does === 'dagger' && !(game.sceneTime >= p.stabAt)) return false; // he has only the one knife hand
   const { does } = next,
     shots = PLAYER_MOVES[does]?.shot || does === 'fanfire';
   // Whatever is under way has clearly followed through, so the next may begin.
@@ -125,6 +136,7 @@ function playKit(token) {
     if (!shoot(0.06)) return false;
     gun().burst = 2;
   } else if (shots ? !shoot(0, does) : !startSwordStrike(does)) return false;
+  if (does === 'dagger') p.stabAt = game.sceneTime + STAB_REST;
   takeStep(next, p.slashDuration);
   return true;
 }
@@ -150,18 +162,29 @@ export function elfShot(loose, dir, charge) {
   if (!next) dropString();
   else takeStep(next, 0.28);
   loose(0);
-  if (next?.does === 'volley') {
-    loose(-0.13);
-    loose(0.13);
-  } else if (next?.does === 'backshot') {
-    // Away from them and up, still shooting.
-    p.vx = -(Math.sign(dir.x) || p.face) * 250;
-    p.vy = Math.min(p.vy, -235);
-    p.onGround = false;
-    p.coyote = 0;
-    p.transformGrace = Math.max(p.transformGrace, 0.12);
-    loose(0.1);
-  }
+  if (next?.does !== 'backshot') return;
+  // Away from them and up, still shooting.
+  p.vx = -(Math.sign(dir.x) || p.face) * 230;
+  p.vy = Math.min(p.vy, -225);
+  p.onGround = false;
+  p.coyote = 0;
+  p.transformGrace = Math.max(p.transformGrace, 0.12);
+}
+// Hold jump on the way down and his cloak opens: a slow fall, and a long way to go in it. The
+// wind that comes up through some rooms lifts it. Shooting folds it for a moment.
+const SINK = 58;
+export function glide(dt) {
+  const holding =
+    p.who === 'elf' && game.jumpHeld && !p.onGround && !p.rope && !p.wallGrip && !p.weaponHold && !p.move && !unseen();
+  if (p.bowCooldown > 0 || !holding || p.staggerT > 0) p.glideRest = 0.16;
+  p.glideRest = Math.max(0, (p.glideRest || 0) - dt);
+  const wind = world.drafts.some((d) => p.x > d.x && p.x < d.x + d.w && p.y > d.y && p.y < d.y + d.h);
+  p.gliding = holding && !(p.glideRest > 0) && (p.vy > 0 || wind);
+  if (!p.gliding) return;
+  p.jumpActive = false;
+  p.fallApexY = p.y;
+  if (wind) p.vy = Math.max(-215, p.vy - 1500 * dt);
+  else if (p.vy > SINK) p.vy = Math.max(SINK, p.vy - 2600 * dt);
 }
 
 // ---------------------------------------------------------------- chain and scythe
@@ -244,7 +267,7 @@ const SPINS = {
 // Who jumps higher, hangs longer, goes further through the air, and lands from higher up.
 export const HOPS = {
   psion: { jump: 1.17, float: 0.8, drop: 1.5 },
-  elf: { jump: 1.16, float: 0.86, reach: 1.45, drop: 1.4 },
+  elf: { jump: 1.1, reach: 1.22, drop: 1.25 },
 };
 export const ripple = (x, y, face, pull, color = '#ff5a68') =>
   (world.ripples ??= []).push({ x, y, face, pull, color, t: 0 });
@@ -543,20 +566,26 @@ export function updateHero(dt) {
   if (p.who === 'gunslinger') updateGun(dt);
   if (p.who === 'sickle') updateChain(dt);
   if (p.who === 'elf' && (p.rope || p.staggerT > 0 || p.batCarrier)) p.sneaking = false;
+  if (p.sneaking) {
+    // Not under their noses.
+    const nose = world.ninjas.find(
+      (n) =>
+        n.alive && !(n.stun > 0) && (p.x - n.x) * n.face > 0 && Math.abs(p.x - n.x) < 44 && Math.abs(p.y - n.y) < 26,
+    );
+    p.noticed = nose ? (p.noticed || 0) + dt : 0;
+    if (p.noticed > 0.35) {
+      p.sneaking = false;
+      nose.alertT = 4;
+      nose.suspicion = 1;
+      award('NOTICED', 0);
+    }
+  }
   if (p.who === 'psion') {
     updateMind(dt);
     updateFlung(dt);
   }
   updateKit();
   if (!keepsWeapon() || !p.move) return;
-  if (p.move.shot)
-    for (const t of world.bowTargets)
-      if (!t.hit && slashHits({ x: t.x, y: t.y, r: 9, alive: true })) {
-        t.hit = true;
-        burst(t.x, t.y, '#55b7ab', 16, 70);
-        award('BULLSEYE', 50);
-        renderHUD();
-      }
   // What the ninja would throw a sword at.
   const runner = world.courier,
     button = world.pressurePuzzle?.button;

@@ -1,9 +1,10 @@
 import { canvas } from './canvas.js';
 import { TUNING, resetTuning, updateTuning } from './config.js';
 import { depth, endlessBest, lightLeft, metres } from './endless.js';
-import { FIGHTERS } from './fighters.js';
+import { CONTROLS, FIGHTERS, HANDS } from './fighters.js';
 import { LAB, ROOMS } from './levels/index.js';
 import { exitObjectiveStatus } from './missions.js';
+import { gating } from './ranged.js';
 import { replay, shelf } from './replays.js';
 import { RIVAL_ROOMS } from './rival.js';
 import { hasRope } from './rope.js';
@@ -81,7 +82,26 @@ function specialState(id) {
   return { owned: s.owned, active: false, fill: (p.swordsHeld / slots) * 100, value: `${p.swordsHeld}/${slots}` };
 }
 
+// What every key does for whoever is being played, on a page with room for it.
+let listed = null;
+function renderKeys() {
+  const bow = p.rangedMode === 'bow' && p.who !== 'elf',
+    list = p.swordLost && !bow ? HANDS : CONTROLS[p.who],
+    extra = [
+      ...(bow ? [['BOW: HOLD S', 'DRAW'], ['D', 'DROP BOW']] : []), // prettier-ignore
+      ...(world.ropes && !list.some(([key]) => key === 'W') ? [['W', 'ROPE']] : []),
+      ...(gating() ? [['F', 'GATE']] : p.rangedMode === 'chain' ? [['F', 'CHAIN']] : []),
+      ...(p.specials.queue.pending.length ? [['Q', p.specials.queue.pending[0].toUpperCase()]] : []),
+    ],
+    html = [...list, ...extra, ['T', 'RESTART'], ['P', 'PAUSE']]
+      .map(([key, does]) => `<span><kbd>${key}</kbd>${does}</span>`)
+      .join('');
+  if (html === listed) return;
+  el('keysNow').innerHTML = `<b>${FIGHTERS[p.who].name}</b>` + html;
+  listed = html;
+}
 export function renderHUD() {
+  if (!view.phone) renderKeys();
   const offered = !!game.offer && !game.replaying && game.state === 'playing' && game.offer.t < 9.5;
   if (el('replayOffer').hidden === offered) el('replayOffer').hidden = !offered;
   write(levelInfo, roomLabel() + ' ▾');

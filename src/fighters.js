@@ -14,7 +14,7 @@ export const FIGHTERS = {
   gunslinger: {
     name: 'COWBOY',
     about:
-      'Six shots, then E to reload. No wall jumps: he climbs, slowly. W throws his lasso, and he can shoot from it.',
+      'Six shots, then E to reload. Finds shotguns and tommy guns. No wall jumps: he climbs, slowly. W throws his lasso, and he can shoot from it.',
     keys: 'A PARRY · S SHOOT, HOLD TO FAN · ARROWS AIM · D HIT WITH THE GUN · E RELOAD · ↑ AGAINST A WALL CLIMBS · W LASSO',
     d: 'GUN BUTT',
     e: 'RELOAD',
@@ -35,18 +35,91 @@ export const FIGHTERS = {
   },
   elf: {
     name: 'ELF',
-    about: 'A quick bow, long leaps and a knife. Hold E on the ground and nobody can see you.',
-    keys: 'S BOW, HOLD TO DRAW · ARROWS AIM · D KNIFE · A PARRY · HOLD E SNEAK, UNTIL YOU JUMP OR SHOOT',
+    about: 'A bow: the longer the draw, the further it goes. Hold jump to glide, hold E to go unseen.',
+    keys: 'S BOW, HOLD TO DRAW · ARROWS AIM · D STAB, NOW AND THEN · A PARRY · HOLD JUMP TO GLIDE · HOLD E SNEAK',
     d: 'KNIFE',
     e: 'SNEAK',
   },
   boxer: {
     name: 'BOXER',
     about: 'Fists, elbows, knees and shins. Takes three hits. Knocks them out cold.',
-    keys: 'S HANDS · D FEET · A BLOCK · A + S GRAB, THEN S PUNCH, D KNEE, A THROW · A + D SWEEP · HOLD S UPPERCUT',
+    keys: 'S HANDS · D FEET · A BLOCK · A UP CLOSE GRABS, THEN S PUNCH, D KNEE, A THROW · A + D SWEEP · HOLD S UPPERCUT',
     d: 'KICK',
     e: 'DUAL',
   },
+};
+// The list under the board. Everyone moves the same way; the rest is his own.
+const MOVE = [
+  ['← →', 'MOVE'],
+  ['← ← · → →', 'DASH'],
+  ['↑ / SPACE', 'JUMP'],
+  ['↓ RUNNING', 'SLIDE'],
+];
+const BLADE = [
+  ['S', 'CUT, IN RHYTHM'],
+  ['↑ S', 'HIGH'],
+  ['↓ S', 'LOW'],
+  ['HOLD S', 'HEAVY CUT'],
+  ['A', 'GUARD, PARRY'],
+  ['A + D', 'BOOT'],
+];
+const ROPE = ['W', 'ROPE'];
+export const HANDS = [
+  ...MOVE,
+  ['S', 'PUNCH'],
+  ['D', 'KICK'],
+  ['↑ / ↓ S OR D', 'RISING / LOW'],
+  ['HOLD S', 'BIG UPPERCUT'],
+  ['A, UP CLOSE', 'GRAB'],
+  ['HOLDING: S D', 'PUNCH, KNEE'],
+  ['HOLDING: A', 'THROW'],
+  ['HOLD A', 'BLOCK'],
+  ['A + D', 'SWEEP'],
+];
+export const CONTROLS = {
+  shadow: [...MOVE, ...BLADE, ['D', 'THROW SWORD'], ROPE],
+  gunslinger: [
+    ...MOVE.slice(0, 4),
+    ['S + ARROWS', 'SHOOT'],
+    ['HOLD S', 'FAN, OR FULL AUTO'],
+    ['E', 'RELOAD'],
+    ['D', 'GUN BUTT'],
+    ['A', 'PARRY'],
+    ['A + D', 'BOOT'],
+    ['→ ↑ AT A WALL', 'CLIMB'],
+    ['W', 'LASSO'],
+  ],
+  sickle: [
+    ...MOVE,
+    ['S', 'WHIP'],
+    ['↑ S', 'THROW'],
+    ['↓ S', 'CIRCLE'],
+    ['HOLD S', 'HEAVY THROW'],
+    ['D', 'DRAG THEM IN'],
+    ['A', 'PARRY'],
+    ['A + D', 'BOOT'],
+    ['W', 'SWING FROM THE CHAIN'],
+  ],
+  psion: [
+    ...MOVE.filter(([, does]) => does !== 'DASH'),
+    ['ANY ARROW ×2', 'BLINK'],
+    ...BLADE,
+    ['D', 'THROW, IT RETURNS'],
+    ['E', 'PUSH'],
+    ['↓ E', 'PULL'],
+    ['HOLD E', 'LIFT, THEN E HURLS'],
+  ],
+  elf: [
+    ...MOVE,
+    ['HOLD JUMP', 'GLIDE'],
+    ['S + ARROWS', 'SHOOT'],
+    ['HOLD S', 'DRAW FURTHER'],
+    ['D', 'STAB, NOW AND THEN'],
+    ['A', 'PARRY'],
+    ['A + D', 'BOOT'],
+    ['HOLD E', 'SNEAK'],
+  ],
+  boxer: HANDS,
 };
 game.who = 'shadow';
 try {

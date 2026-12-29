@@ -1,5 +1,6 @@
 import { makeNoise } from './duel.js';
 import { burst } from './effects.js';
+import { SLUG } from './guns.js';
 import { say } from './minds.js';
 import { rand } from './rng.js';
 import { p, world } from './state.js';
@@ -8,8 +9,7 @@ import { p, world } from './state.js';
 // following you a moment before the shot, so move late, slide under it, or cut it back.
 const AIM = 0.6,
   LOCKED = 0.17,
-  RELOAD = 1.9,
-  SPEED = 560;
+  RELOAD = 1.9;
 export const muzzle = (n) => ({ x: n.x + n.face * 19, y: n.y - 9 });
 const freshGun = () => ({ rounds: 6, aim: 0, left: 0, gap: 0, reload: 0, rest: 0.7, angle: 0, kick: 0 });
 
@@ -54,8 +54,8 @@ function fire(n, g) {
     angle = g.angle + (rand() - 0.5) * 0.018 * g.left;
   world.bullets.push({
     ...from,
-    vx: Math.cos(angle) * SPEED,
-    vy: Math.sin(angle) * SPEED,
+    vx: Math.cos(angle) * SLUG,
+    vy: Math.sin(angle) * SLUG,
     life: 1.4,
     r: 2.4,
     slug: true,

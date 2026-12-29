@@ -7,6 +7,7 @@
  * People     @  start      >  exit                  P  prisoner        C  key courier
  * Goals      $  relic      *  gold                  o  arrow target    k  vault key
  * Crates     D  dual blades   J  double jump   H  shield   Q  stealth   N  chain   B  bow
+ *            y  shotgun, m  tommy gun: the cowboy's, anyone else gets a shield
  * Enemies    r  novice     n  ninja      A  assassin
  *            a  archer    j  jetpack   S  samurai   K  knight   O  cyclops
  *            L  spearman  Z  berserker  G  tower shield  h  star thrower
@@ -18,7 +19,7 @@
  * Pieces     g  ring for the hook   e  boulder   %  cracked wall that a boulder breaks
  *
  * Eyes, saws, blades and moving platforms need an end point, so they live in `tracks`,
- * and so do wheels, seesaws, trolleys, pulls and hanging ropes (see pieces.js). Smooth ground is in
+ * and so do wheels, seesaws, trolleys, pulls, hanging ropes and rising wind (see pieces.js). Smooth ground is in
  * `forms` (see forms.js).
  * The level editor stores the same rooms as {tiles, objects}; compile() reads that form. */
 import {
@@ -64,6 +65,8 @@ const GLYPHS = {
   t: 'slow',
   p: 'portal',
   B: 'bow',
+  y: 'shotgun',
+  m: 'tommy',
   r: 'novice',
   n: 'ninja',
   A: 'assassin',
@@ -121,6 +124,8 @@ const CRATES = {
   doublejump: 'doublejump',
   shield: 'barrier',
   stealth: 'stealth',
+  shotgun: 'shotgun',
+  tommy: 'tommy',
 };
 
 const pos = (c, r) => ({ x: OFFSET + c * SIZE + SIZE / 2, y: r * SIZE + SIZE / 2 });
@@ -446,6 +451,7 @@ export function compile(doc) {
     wheels: [],
     rings: [],
     hangers: [],
+    drafts: [],
     boulders: [],
     looks: [],
   };

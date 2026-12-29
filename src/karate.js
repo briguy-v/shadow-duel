@@ -434,9 +434,26 @@ export function startHand(button = 'S') {
 export function askBlock() {
   const h = p.hand;
   if (clinchKey('A')) return true;
+  // A, with somebody in reach who is not hitting him just then, is hands on. If they are, it
+  // is the block, and caught at the right moment that ends in a grip as well.
+  if (free() && p.onGround && !p.rope && game.sceneTime >= p.counterUntil && inReach()) {
+    if (!h || phaseOf(h.move, h.t).name === 'recover' || h.t <= TOGETHER) {
+      grip(true);
+      return true;
+    }
+  }
   if (!free() || !h || h.t > TOGETHER * 1.5 || !p.onGround || !h.path) return false;
   grip(h.path.endsWith('S'));
   return true;
+}
+const REACH = 46;
+function inReach() {
+  const near = [...world.ninjas, world.abbot]
+    .filter((n) => n?.alive && !n.held && !(n.downT > 0) && !n.move && !n.hand && Math.abs(n.y - p.y) < 26)
+    .filter((n) => Math.abs(n.x - p.x) < REACH && (!heading() || (n.x - p.x) * heading() > 0))
+    .sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
+  if (near) p.face = Math.sign(near.x - p.x) || p.face;
+  return !!near;
 }
 function grip(hands) {
   begin(hands ? 'grab' : 'legsweep');

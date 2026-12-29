@@ -77,16 +77,16 @@ is for larger screens only.
 ### Playing as someone else
 
 The button with your fighter's name (or the pause menu) offers six, each with the main campaign or a short one of his own. The
-list is `src/fighters.js`; what each does with the keys is `src/heroes.js`. A gunshot and a chain are entries in
-`src/moves.js` like any cut, so they work on every enemy, crate, button and boss. Saved runs remember who was playing.
+list is `src/fighters.js`; what each does with the keys is `src/heroes.js`. A chain is an entry in `src/moves.js` like any cut, so it works on every
+enemy, crate, button and boss; bullets and arrows fly on their own (`world.playerArrows`). Saved runs remember who was playing.
 Each has his own best times.
 
 | | S | D | Also |
 | --- | --- | --- | --- |
 | Ninja | The rhythm combos | Throw the sword | **W** rope |
-| Cowboy | Shoot where the arrows point; hold to fan | Hit with the gun | Six rounds, then **E** to reload. No wall jumps: towards a wall and **↑** climbs it. **W** lasso, and he can shoot from any rope |
+| Cowboy | Shoot where the arrows point; hold to fan | Hit with the gun | Six rounds, then **E** to reload. Shotguns and tommy guns in some of his rooms (`src/guns.js`). No wall jumps: towards a wall and **↑** climbs it. **W** lasso, and he can shoot from any rope |
 | Chain scythe | Whip, up, circle; **↑** throw; **↓** circle; hold to wind up and throw far | Drag them in | **W** swings from the same chain. Strikes that follow on gather speed |
-| Elf | Shoot where the arrows point; hold for a harder shot | Knife | Longest leaps. Hold **E** on the ground and nobody sees him until he jumps, shoots or strikes |
+| Elf | Shoot where the arrows point; the longer the draw the further it goes | A short stab, now and then | Hold jump to glide. Hold **E** on the ground and nobody sees him until he jumps, shoots or strikes |
 | Star psychic | Spinning cuts | Throw; it returns | **E** push, **↓ + E** pull, hold **E** to lift someone and hide behind them, **E** again to hurl them. Double tap any arrow to blink |
 | Boxer | Hands | Feet | Three hits, and he knocks people out |
 
@@ -124,7 +124,7 @@ With no sword left, Muay Thai and judo take over, and the boxer has nothing else
 | **S** just after a block | Overhand counter |
 | **S** in the air, or dashing | Superman punch |
 | **D** in the air | Flying roundhouse and flying knee, turn about |
-| **A** down, then **S** | Take hold (`src/clinch.js`). Then **S** punch, **D** knee, **←** **→** walk them, **A** throw; hold a direction to choose the side |
+| **A** up close, or **A** down and then **S** | Take hold (`src/clinch.js`). Then **S** punch, **D** knee, **←** **→** walk them, **A** throw; hold a direction to choose the side |
 | **A** just as a blow arrives | Catch them with a full grip, whatever they were holding |
 | **A** held | Blocks fists, kicks and a shield bash. No use against anything with an edge, or a bullet |
 | **A + D** | Sweep, often a foot sweep, outer reap or scissor sweep |
@@ -187,6 +187,7 @@ what you still need. Things to use there:
 - **Boulders**: push, hit or haul them. They flatten enemies and break cracked walls.
 - **Seesaws, wheels and turning stones**: land hard on one end of a seesaw to throw whoever is on the other.
 
+- **Rising wind**: lifts the elf while he glides. (`tracks: [['draft', c, r, c2, r2]]`.)
 - **Hanging ropes**: anyone. Jump at one and hold **↑**. (`tracks: [['rope', c, r, c, r2]]`.)
 
 Ice refuses the hook.

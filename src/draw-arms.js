@@ -1,5 +1,6 @@
 import { c } from './canvas.js';
 import { line } from './draw-shapes.js';
+import { GUNS } from './guns.js';
 import { muzzle } from './gunslinger.js';
 import { TAU, clamp } from './math.js';
 import { world } from './state.js';
@@ -39,6 +40,7 @@ export function drawRevolver(a, hand, swung = null) {
     line(from.x, from.y, from.x + Math.cos(g.angle) * 520, from.y + Math.sin(g.angle) * 520, 1.2, '#c02a3a');
     c.restore();
   }
+  if (GUNS[g?.kind] && g.kind !== 'revolver') return drawLongGun(hand.x, hand.y, angle, a.face, g.kind);
   c.save();
   c.translate(hand.x, hand.y);
   c.rotate(angle);
@@ -124,11 +126,34 @@ export function drawSpinningBeam(x, y, angle) {
   const hand = { x: x - Math.cos(angle) * 11, y: y - Math.sin(angle) * 11 };
   drawBeam(hand, angle, 27);
 }
+// The flash at the muzzle. What came out of it is on its own way.
 export function drawTracer(stroke) {
-  if (stroke.phase === 'recover' && stroke.k > 0.5) return;
+  if (stroke.phase === 'recover' && stroke.k > 0.35) return;
+  const { x, y } = stroke.tip,
+    ux = Math.cos(stroke.angle),
+    uy = Math.sin(stroke.angle);
+  line(x - ux * 4, y - uy * 4, x + ux * 9, y + uy * 9, 6, 'rgba(255,205,110,.75)');
+  line(x - ux * 2, y - uy * 2, x + ux * 5, y + uy * 5, 3, '#fff3cf');
+}
+export function drawLongGun(x, y, angle, side, kind, size = 1) {
   c.save();
-  c.globalAlpha = stroke.phase === 'recover' ? 0.5 - stroke.k : 0.9;
-  line(stroke.hand.x, stroke.hand.y, stroke.tip.x, stroke.tip.y, 3.4, 'rgba(255,200,120,.45)');
-  line(stroke.hand.x, stroke.hand.y, stroke.tip.x, stroke.tip.y, 1.4, '#6b4a22');
+  c.translate(x, y);
+  c.rotate(angle);
+  c.scale(size, side * size);
+  line(-9, 4, -1, 0.5, 4, '#5b4030'); // stock
+  if (kind === 'shotgun') {
+    line(-2, -0.6, 19, -0.6, 3.6, STEEL);
+    line(6, 1.6, 12, 1.6, 3, '#5b4030');
+  } else {
+    line(-2, 0, 17, -0.5, 3, STEEL);
+    line(9, 1, 9, 5, 2.4, '#5b4030');
+    c.fillStyle = STEEL;
+    c.beginPath();
+    c.arc(4, 4, 4.4, 0, TAU);
+    c.fill();
+    c.strokeStyle = '#5a5662';
+    c.lineWidth = 0.9;
+    c.stroke();
+  }
   c.restore();
 }

@@ -2,7 +2,7 @@ import { c } from './canvas.js';
 import { clinching } from './clinch.js';
 import { polygonInfo } from './collision.js';
 import { KATANA } from './config.js';
-import { drawKama, drawRipples, drawSpinningBeam } from './draw-arms.js';
+import { drawKama, drawLongGun, drawRipples, drawSpinningBeam } from './draw-arms.js';
 import { drawBoss, drawBossBar, drawGrit } from './draw-boss.js';
 import { drawCord, drawHeldChain } from './draw-chain.js';
 import { drawContraptions, drawForms, drawPointers } from './draw-contraptions.js';
@@ -12,6 +12,7 @@ import { drawRhythm, drawStripBelow } from './draw-rhythm.js';
 import { boxShape, cameraGoal, drawStar, line, tracePoly, viewport } from './draw-shapes.js';
 import { drawStyle } from './draw-style.js';
 import { drawDark, drawNight } from './endless.js';
+import { GUNS } from './guns.js';
 import { fences, guardedLine } from './lines.js';
 import { TAU, clamp } from './math.js';
 import { GATE_INKS, drawPortals } from './portals.js';
@@ -351,6 +352,8 @@ export function drawWorld() {
         teleport: '#55acac',
         slow: '#5f6fae',
         portal: '#2fa7b5',
+        shotgun: '#5b4030',
+        tommy: '#33343c',
         time: '#af819c',
       }[b.item] || '#666';
     if (b.item === 'chain') {
@@ -379,6 +382,8 @@ export function drawWorld() {
       c.strokeStyle = '#658e96';
       c.stroke();
       c.fillRect(b.x + 4, b.y + 4, 4, 4);
+    } else if (GUNS[b.item]) {
+      drawLongGun(b.x - 5, b.y + 1, -0.35, 1, b.item, 0.72);
     } else if (b.item === 'time') {
       c.beginPath();
       c.arc(b.x, b.y, 6, 0, TAU);
@@ -962,6 +967,12 @@ export function drawWorld() {
 /* Visuals use the exact projectile and knife positions used for collisions. */
 export function drawPlayerArrowProjectiles() {
   for (const a of world.playerArrows || []) {
+    if (a.slug) {
+      const k = a.pellet ? 0.018 : 0.03;
+      line(a.x - a.vx * k, a.y - a.vy * k, a.x, a.y, a.pellet ? 1.8 : 2.6, 'rgba(255,190,90,.55)');
+      line(a.x - a.vx * k * 0.4, a.y - a.vy * k * 0.4, a.x, a.y, a.pellet ? 2 : 3, '#5a3b16');
+      continue;
+    }
     const ang = Math.atan2(a.vy, a.vx),
       dx = Math.cos(ang),
       dy = Math.sin(ang);
@@ -977,7 +988,7 @@ export function drawPlayerArrowProjectiles() {
 
 export function drawAlternativeWeapon() {
   const aim = aimWeapon();
-  if (p.rangedMode === 'bow' && !(p.who === 'elf' && (p.move || p.guardT > 0))) {
+  if (p.rangedMode === 'bow' && !(p.who === 'elf' && (p.move || p.guardT > 0 || p.gliding))) {
     const angle = Math.atan2(aim.y, aim.x),
       draw = clamp(p.bowCharge / bowSpec().drawTime, 0, 1);
     c.save();

@@ -15,6 +15,7 @@ import {
 import { clamp } from './math.js';
 import { MINDS } from './profiles.js';
 import { prepareRival } from './rival.js';
+import { rand } from './rng.js';
 import { grantSpecial } from './specials.js';
 import { game, p, world } from './state.js';
 
@@ -47,6 +48,7 @@ export function spawnLab(type) {
   }
   if (type === 'gear') {
     for (const item of ['dual', 'barrier', 'doublejump', 'star']) grantSpecial(item);
+    if (p.who === 'gunslinger') grantSpecial(rand() < 0.5 ? 'shotgun' : 'tommy');
     p.swordsHeld = p.specials.dual.active > 0 ? 2 : 1;
     p.swordLost = false;
     world.thrownSwords = [];

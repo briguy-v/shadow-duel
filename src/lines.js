@@ -19,10 +19,10 @@ const HIGH = new Set([
     'upthrust',
     'helix',
   ],
-  ...['whip', 'meteor', 'hammer', 'backslice', 'comet'],
+  ...['whip', 'meteor', 'hammer', 'comet'],
 ]);
 const LOW = new Set([
-  ...['shin', 'sweep', 'wheel', 'wolf', 'tempest', 'circle', 'millstone', 'gather', 'spinwhip', 'leafspin'],
+  ...['shin', 'sweep', 'wheel', 'wolf', 'tempest', 'circle', 'millstone', 'gather', 'spinwhip'],
   // hands and feet
   ...['bodyhook', 'lowkick', 'legsweep', 'knee', 'teep'],
 ]);

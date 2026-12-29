@@ -276,7 +276,19 @@ export function claimCrateContents(box) {
   } else if (box.item === 'time') {
     game.time = Math.min(world.initialTime, game.time + 22);
   } else if (
-    ['stealth', 'dual', 'barrier', 'star', 'shield', 'doublejump', 'teleport', 'slow', 'portal'].includes(box.item)
+    [
+      'stealth',
+      'dual',
+      'barrier',
+      'star',
+      'shield',
+      'doublejump',
+      'teleport',
+      'slow',
+      'portal',
+      'shotgun',
+      'tommy',
+    ].includes(box.item)
   )
     grantSpecial(box.item);
 }

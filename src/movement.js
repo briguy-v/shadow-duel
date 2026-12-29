@@ -6,7 +6,7 @@ import { circlePoly, nearby, polygonInfo } from './collision.js';
 import { COMBAT, DASH, DT, PHYS, SLIDE, STEALTH_JUMP_SCALE, STEALTH_SPEED_SCALE, TUNING } from './config.js';
 import { carryRound, moveContraption, thump } from './contraptions.js';
 import { burst } from './effects.js';
-import { HOPS, blink } from './heroes.js';
+import { HOPS, blink, glide } from './heroes.js';
 import { updateHands } from './karate.js';
 import { TAU, clamp, distance, lerp } from './math.js';
 import { Momentum } from './momentum.js';
@@ -744,10 +744,12 @@ export function updatePlayer(dt) {
     edgeEase *
     (game.jumpHeld && p.jumpActive && p.vy < 0 && p.jumpAge < 0.24 ? PHYS.gravityHold : PHYS.gravityRelease);
   const wasOnGround = p.onGround;
+  if (p.onGround) p.gliding = false;
   if (!p.onGround || p.rope) {
     // Gravity is a pure vertical acceleration. Never modify vx here.
     // Contact normals and left/right input exclusively own grounded motion.
     p.vy = Momentum.gravity(p.vy, gravity, dt, PHYS.terminalSpeed);
+    glide(dt);
   }
   for (let sub = 0; sub < 3; sub++) {
     p.x += (p.vx * dt) / 3;

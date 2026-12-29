@@ -32,7 +32,7 @@ p {
   margin: 0;
 }
 .shell {
-  --board: min(800px, 100vw - 24px, (100svh - 292px) * 800/1067);
+  --board: min(800px, 100vw - 24px, (100svh - 352px) * 800/1067);
   width: max(var(--board), min(560px, 100%));
   margin: auto;
   display: flex;
@@ -856,4 +856,29 @@ details[open] summary {
 /* The bow's meter pushes everything down a line. */
 .phone .shell:has(.bowCharge:not([hidden])) .tip {
   margin-top: 30px;
+}
+/* Wider than the board, so that it stays short. */
+#keysNow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-self: center;
+  justify-self: center;
+  gap: 5px 14px;
+  width: min(1080px, 100vw - 24px);
+  margin: 0 calc(50% - min(540px, 50vw - 12px));
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+#keysNow span {
+  white-space: nowrap;
+}
+#keysNow b {
+  color: var(--accent);
+}
+#keysNow kbd {
+  margin-right: 5px;
+}
+.phone #keysNow {
+  display: none;
 }

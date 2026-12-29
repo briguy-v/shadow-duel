@@ -1,7 +1,7 @@
 import { pointInSolid } from './collision.js';
 import { PHYS, STEALTH_SPEED_SCALE } from './config.js';
 import { burst } from './effects.js';
-import { keepsWeapon, kitKey } from './heroes.js';
+import { keepsWeapon, kitKey, takeGun } from './heroes.js';
 import { startHand } from './karate.js';
 import { clamp } from './math.js';
 import { GATE_INKS } from './portals.js';
@@ -23,6 +23,10 @@ export function grantSpecial(item) {
     burst(p.x, p.y, GATE_INKS[0], 12, 90);
     burst(p.x, p.y, GATE_INKS[1], 12, 90);
     return true;
+  }
+  if (item === 'shotgun' || item === 'tommy') {
+    if (takeGun(item)) return true;
+    item = 'barrier'; // guns are for the one who knows how
   }
   if (item === 'shield') item = 'barrier';
   if (item === 'chain' && p.who !== 'sickle') item = 'barrier'; // chains are for the one who knows how

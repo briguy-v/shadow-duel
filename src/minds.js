@@ -187,7 +187,8 @@ function react(n, m, s) {
     n.undying ||
     !p.move ||
     p.slashSerial === n.seenSerial ||
-    s.range > (p.move.shot ? 250 : p.move.links ? 170 : 96) ||
+    p.move.shot || // it is the bullet that matters: see wary()
+    s.range > (p.move.links ? 170 : 96) ||
     Math.abs(s.dy) > 60
   )
     return;
@@ -228,6 +229,23 @@ function react(n, m, s) {
   }
   if (n.evadeCD <= 0 && rand() < m.evade * 0.6) hopBack(n, s);
   else if (rand() < (habit2 ? 0.95 : m.reflex * edge)) n.guard = Math.max(n.guard, 0.4);
+}
+// An arrow or a bullet on its way to somebody who is looking. He gets one chance at each: up
+// with the blade, or out of the way.
+function wary(n, m, s) {
+  if (m.tier < 1 || n.undying || n.move || n.stun > 0 || !(n.sees || n.alertT > 0)) return;
+  for (const a of world.playerArrows) {
+    if (a.wary?.includes(n)) continue;
+    const dx = n.x - a.x,
+      dy = n.y - a.y,
+      far = Math.hypot(dx, dy);
+    if (far > (a.slug ? 120 : 170) || dx * a.vx + dy * a.vy < 0 || (a.x - n.x) * n.face < 0) continue;
+    (a.wary ??= []).push(n);
+    const chance = Math.max(m.reflex, m.evade * 0.6) * keenness(n) * (a.slug ? 0.55 : 0.85) * (a.ambush ? 0 : 1);
+    if (rand() > chance) continue;
+    if (m.reflex > 0 && rand() < 0.75) n.guard = Math.max(n.guard, 0.45);
+    else hopBack(n, s);
+  }
 }
 export function hopBack(n, s) {
   const away = -Math.sign(s.dx) || -n.face;
@@ -290,9 +308,13 @@ export function decide(n, s, dt) {
   if (s.retrieving) return ((n.intent = 'recover'), { aim: { x: n.thrownSword.x, y: n.thrownSword.y } });
   if (!s.hostile) return patrol(n, dt);
   n.search = null;
-  if (m.ranged) return kite(n, m, s, toward);
+  if (m.ranged) {
+    wary(n, m, s);
+    return kite(n, m, s, toward);
+  }
 
   react(n, m, s);
+  wary(n, m, s);
   // Somebody has got inside the spear.
   if ((n.type === 'spearman' || n.type === 'sickle') && s.range < 46 && n.evadeCD <= 0 && rand() < dt * 2.2)
     hopBack(n, s);

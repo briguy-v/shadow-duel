@@ -216,7 +216,9 @@ function lie(d, b, dt) {
     }
   });
   if (!d.landed) return;
-  const hit = (d.lastSlash !== p.slashSerial && slashHits(head, 13)) || handHits(head);
+  const struck = world.playerArrows.find((a) => a.life > 0 && distance(a, head) < 26);
+  if (struck) struck.life = 0;
+  const hit = (d.lastSlash !== p.slashSerial && slashHits(head, 13)) || handHits(head) || struck;
   if (hit) {
     d.lastSlash = p.slashSerial;
     b.hp--;
