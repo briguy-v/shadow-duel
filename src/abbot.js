@@ -2,10 +2,12 @@
 // anything thrown at him while he is set, so the fight is about his blows: catch one on A
 // and he goes over your shoulder, or let it miss and answer while he is out of breath.
 import { CRIMSON, bossBlow, defeatBoss, makeWave } from './boss.js';
+import { clinch } from './clinch.js';
 import { circlePoly, nearby, pointInSolid } from './collision.js';
 import { PHYS } from './config.js';
 import { burst, shake } from './effects.js';
-import { handHits, kickLands, throwFoe } from './karate.js';
+import { handHits, kickLands } from './karate.js';
+import { coverLine, habitLine, handLine, noteLine, updateLine } from './lines.js';
 import { clamp, distance } from './math.js';
 import { say } from './minds.js';
 import { phaseOf, total } from './moves.js';
@@ -28,16 +30,16 @@ const blow = (name, data) => ({
 });
 const BLOWS = {
   palm: blow('reverse', {}),
-  one: blow('jab', { windup: 0.3, recover: 0.06, step: 130, next: 'two' }),
-  two: blow('reverse', { windup: 0.2, recover: 0.08, step: 130, next: 'three' }),
+  one: blow('jab', { light: true, windup: 0.3, recover: 0.06, step: 130, next: 'two' }),
+  two: blow('reverse', { light: true, windup: 0.2, recover: 0.08, step: 130, next: 'three' }),
   three: blow('roundhouse', { windup: 0.36, active: 0.16, reach: 36, step: 170, spin: 1, rest: 1.1 }),
   sweep: blow('legsweep', { windup: 0.44, active: 0.18, reach: 38, low: true, step: 90, rest: 0.8 }),
   kick: blow('flyingkick', { windup: 0.4, active: 0.62, reach: 27, high: true, step: 0, leap: true, rest: 0.95 }),
   stomp: blow('sidekick', { windup: 0.34, active: 0.75, reach: 0, stomp: true, rest: 1 }),
-  flurry1: blow('jab', { windup: 0.26, active: 0.08, recover: 0.03, step: 110, next: 'flurry2' }),
-  flurry2: blow('reverse', { windup: 0.12, active: 0.08, recover: 0.03, step: 110, next: 'flurry3' }),
-  flurry3: blow('jab', { windup: 0.12, active: 0.08, recover: 0.03, step: 110, next: 'flurry4' }),
-  flurry4: blow('reverse', { windup: 0.12, active: 0.08, recover: 0.05, step: 110, next: 'flurry5' }),
+  flurry1: blow('jab', { light: true, windup: 0.26, active: 0.08, recover: 0.03, step: 110, next: 'flurry2' }),
+  flurry2: blow('reverse', { light: true, windup: 0.12, active: 0.08, recover: 0.03, step: 110, next: 'flurry3' }),
+  flurry3: blow('jab', { light: true, windup: 0.12, active: 0.08, recover: 0.03, step: 110, next: 'flurry4' }),
+  flurry4: blow('reverse', { light: true, windup: 0.12, active: 0.08, recover: 0.05, step: 110, next: 'flurry5' }),
   flurry5: blow('sidekick', { windup: 0.42, active: 0.14, reach: 40, step: 260, rest: 1.7 }),
 };
 // What he knows, by stage.
@@ -49,7 +51,7 @@ const KNOWS = [
 const LINES = [null, 'AGAIN. PROPERLY.', 'NOW I STOP TEACHING.'];
 
 export function prepareAbbot(b, at) {
-  Object.assign(b, { hp: 48, maxHP: 48, notches: [16, 32], grit: GRIT, maxGrit: GRIT });
+  Object.assign(b, { hp: 66, maxHP: 66, notches: [22, 44], grit: GRIT, maxGrit: GRIT });
   world.abbot = {
     x: at.x,
     y: at.y,
@@ -71,6 +73,7 @@ export function prepareAbbot(b, at) {
     tumble: 0,
     alertT: 9,
     turned: 0,
+    line: 'high',
     says: null,
   };
   say(world.abbot, 'LEAVE THE SWORD OUTSIDE', 2.6, CRIMSON);
@@ -109,8 +112,23 @@ function hurt(a, amount) {
   say(a, LINES[b.stage - 1], 2, CRIMSON);
   shake(6);
 }
+// Punched or kneed while he is held. Returns true once that is the end of him.
+export function clinchedAbbot(a, amount) {
+  const { stage } = world.boss;
+  hurt(a, amount);
+  return !world.boss.alive || world.boss.stage !== stage || !a.held;
+}
 function takeHands(a) {
   if (a.held || a.shout > 0 || !handHits(a)) return;
+  if (p.hand.move.name === 'grab') {
+    // Any time but with a blow already on its way.
+    if (!a.hand || phaseOf(a.hand.move, a.hand.t).name === 'windup') {
+      a.hand = null;
+      a.open = 0;
+      clinch(a);
+    }
+    return;
+  }
   const m = p.hand.move,
     away = Math.sign(a.x - p.x) || p.face,
     striking = !!a.hand;
@@ -145,11 +163,6 @@ function takeHands(a) {
     return;
   }
   if (a.open > 0 || a.stun > 0) {
-    if (m.name === 'grab') {
-      a.open = 0;
-      a.owed = 3;
-      return throwFoe(a);
-    }
     a.vx = away * Math.min(150, m.push);
     a.stun = Math.max(a.stun, 0.22);
     a.open = Math.max(a.open, 0.3);
@@ -163,6 +176,18 @@ function takeHands(a) {
     }
     return;
   }
+  const line = handLine(m);
+  noteLine(line);
+  if (!a.hand && line !== a.line) {
+    // Under the hands, or over them. He covers up there next, or guesses that you will switch.
+    hurt(a, m.damage);
+    if (!world.boss.alive || a.shout > 0) return;
+    coverLine(a, rand() < (habitLine() ? 0.95 : 0.66) ? line : a.line);
+    a.vx = away * Math.min(120, 30 + m.push * 0.5);
+    a.cool = Math.max(a.cool, 0.12);
+    if (kick === 'down') knockDown();
+    return;
+  }
   // Set and watching: he turns it aside. Three in a row and he answers.
   p.vx = -away * (m.air ? 160 : 90);
   if (m.air) p.vy = -190;
@@ -170,7 +195,7 @@ function takeHands(a) {
   a.turned++;
   a.face = -away;
   say(a, a.turned > 1 ? 'NO.' : 'HM.', 0.5);
-  if (a.turned >= 3 && !a.hand) {
+  if (a.turned >= 2 && !a.hand) {
     a.turned = 0;
     begin(a, 'palm');
     a.hand.t = 0.16;
@@ -230,11 +255,19 @@ function strike(a, dt) {
       const answer = answerBlow(a, {});
       if (answer === 'caught') {
         a.hand = null;
-        a.owed = 4;
-        return throwFoe(a, true);
+        return clinch(a, true);
       }
       if (answer) spendGuard(30, a);
-      else if (bossBlow('the abbot')) a.landed = true;
+      else if (m.light && p.posture > 34 && p.inv <= 0 && p.transformGrace <= 0) {
+        // The quick ones only rock him, while he has the balance to take it.
+        p.posture -= 34;
+        p.postureRest = 1.2;
+        p.vx = a.face * 120;
+        p.staggerT = Math.max(p.staggerT, 0.12);
+        p.hand = null;
+        burst(p.x, p.y - 8, '#f4f2f6', 6, 80);
+        shake(3);
+      } else if (bossBlow('the abbot')) a.landed = true;
     }
   }
   if (h.t < total(m)) return;
@@ -254,6 +287,7 @@ export function updateAbbot(b, dt) {
   if (a.says && (a.says.t -= dt) <= 0) a.says = null;
   for (const key of ['open', 'cool', 'stun', 'shout']) a[key] = Math.max(0, (a[key] || 0) - dt);
   if (a.held) return;
+  if (!a.hand) updateLine(a, dt);
   if (a.owed && a.downT > 0) {
     // He has just met the floor.
     const owed = a.owed;

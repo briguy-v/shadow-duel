@@ -6,6 +6,7 @@
 //   tier 3  master    remembers what you repeat, counters it, and varies the answer
 import { pointInSolid } from './collision.js';
 import { depth } from './endless.js';
+import { coverLine, habitLine } from './lines.js';
 import { clamp, distance } from './math.js';
 import { isSliding } from './movement.js';
 import { ENEMY_MOVES, phaseOf } from './moves.js';
@@ -158,7 +159,7 @@ function pickMove(n, m, s) {
   if (n.type === 'sickle') return s.range < 84 ? 'whirl' : s.range > 122 || rand() < 0.4 ? 'cast' : 'lash';
   if (m.tier >= 3 && !n.undying) {
     const habit = defenceHabit();
-    if (habit === 'guard') return 'sunder'; // hides behind the guard: go through it
+    if (habit === 'guard') return rand() < 0.5 ? 'boot' : 'sunder'; // hides behind the guard: go through it
     if (habit === 'slide') return 'ankle';
     if (habit === 'jump' || habit === 'parry') return n.type === 'knight' ? 'cleave' : 'slash';
   }
@@ -202,6 +203,11 @@ function react(n, m, s) {
     }
     return;
   }
+  // Kicked once, he knows what the raised knee means.
+  if (p.move.boot) {
+    if (m.tier >= 2 && game.sceneTime - (n.bootedAt ?? -9) < 5 && rand() < 0.75) hopBack(n, s);
+    return;
+  }
   const habit = playerHabit(),
     known = habit && habit === p.move.family && !['execute', 'riposte'].includes(habit);
   // The rival also recognises what you leaned on last time, more often than not.
@@ -214,8 +220,14 @@ function react(n, m, s) {
     } else hopBack(n, s);
     return;
   }
+  // The same line twice running is one he is waiting on.
+  const habit2 = m.tier >= 3 && habitLine();
+  if (habit2) {
+    coverLine(n, habit2);
+    if (rand() < 0.35 * edge) n.counter = true;
+  }
   if (n.evadeCD <= 0 && rand() < m.evade * 0.6) hopBack(n, s);
-  else if (rand() < m.reflex * edge) n.guard = Math.max(n.guard, 0.4);
+  else if (rand() < (habit2 ? 0.95 : m.reflex * edge)) n.guard = Math.max(n.guard, 0.4);
 }
 export function hopBack(n, s) {
   const away = -Math.sign(s.dx) || -n.face;
@@ -235,9 +247,26 @@ export function hopBack(n, s) {
 
 const staple = (m) => (m.moves.includes('slash') ? 'slash' : m.moves[0]);
 
+// Nobody good fights the same way for long. He comes at you, or sits behind his guard and waits
+// for a mistake, or keeps moving; and changes his mind every few seconds.
+export const MOODS = {
+  press: { rest: 0.55, guard: 0.35, evade: 0.1, spacing: [46, 78], chainChance: 0.75, call: 'COME ON' },
+  wait: { rest: 1.5, guard: 0.95, evade: 0.1, spacing: [58, 92], punish: 0.9, call: 'WELL?' },
+  dance: { rest: 0.9, guard: 0.3, evade: 0.75, spacing: [92, 140], feint: 0.45, call: 'KEEP UP' },
+};
+function mood(n, m, dt) {
+  if (m.tier < 3 || n.undying) return m;
+  if ((n.moodT = (n.moodT ?? 0) - dt) <= 0) {
+    const others = Object.keys(MOODS).filter((q) => q !== n.mood);
+    n.mood = others[Math.floor(rand() * others.length)];
+    n.moodT = 2.6 + rand() * 2.6;
+    if (n.rival && !n.says && rand() < 0.5) say(n, MOODS[n.mood].call, 0.9, '#4b3a86');
+  }
+  return { ...m, ...MOODS[n.mood], rest: m.rest };
+}
 // Returns where the fighter wants to be: {aim, dir?, pace?}. An explicit dir overrides pathing.
 export function decide(n, s, dt) {
-  const m = MINDS[n.type],
+  const m = mood(n, MINDS[n.type], dt),
     toward = Math.sign(s.dx) || n.face,
     foe = { x: s.foe.x + (s.foe.vx || 0) * 0.14, y: s.foe.y },
     hold = { aim: { x: n.x, y: n.y }, dir: 0 };
@@ -316,7 +345,7 @@ export function decide(n, s, dt) {
     n.guardRest = n.guard + 0.3 + (1 - m.guard) * 0.9;
   }
   const mayAttack = n.token || n.undying || s.escortTarget;
-  if (mayAttack && n.attackCD <= 0) {
+  if (mayAttack && n.attackCD <= 0 && !(n.pending > 0)) {
     n.waited = (n.waited || 0) + dt;
     const patient = m.tier === 2 && !playerIsOpen(n) && n.waited < 1.6;
     // Nobody sensible starts a slow cut inside a fast one.
@@ -329,7 +358,10 @@ export function decide(n, s, dt) {
       n.waited = 0;
       const name = rushing ? 'lunge' : pickMove(n, m, s);
       n.lastMove = name;
-      beginMove(n, name, { feint: rand() < m.feint || (m.tier >= 3 && defenceHabit() === 'parry') });
+      // One fake at a time: the next one is real, whatever he has learned.
+      const fake = !n.faked && rand() < (m.tier >= 3 && defenceHabit() === 'parry' ? 0.7 : m.feint);
+      n.faked = fake;
+      beginMove(n, name, { feint: fake });
       return hold;
     }
     n.intent = 'press';

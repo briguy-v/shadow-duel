@@ -1,4 +1,5 @@
 import { canvas } from './canvas.js';
+import { clinching } from './clinch.js';
 import { cameraGoal } from './draw-shapes.js';
 import { FIGHTERS } from './fighters.js';
 import { send } from './input.js';
@@ -235,8 +236,8 @@ export function updateTouch() {
     { queue, dual } = p.specials;
   const words = {
     KeyS: bow ? (p.who === 'elf' ? 'SHOOT' : 'DRAW') : bare ? 'PUNCH' : STRIKE[p.who],
-    KeyD: bow && p.who !== 'elf' ? 'DROP' : bare ? 'KICK' : FIGHTERS[p.who].d,
-    KeyA: bare ? 'BLOCK' : 'GUARD',
+    KeyD: bow && p.who !== 'elf' ? 'DROP' : bare ? (clinching() ? 'KNEE' : 'KICK') : FIGHTERS[p.who].d,
+    KeyA: clinching() ? 'THROW' : bare ? 'BLOCK' : 'GUARD',
     KeyW: p.rope ? 'LET GO' : p.who === 'gunslinger' ? 'LASSO' : 'HOOK',
     KeyE: p.grasp ? 'HURL' : p.forceAt >= 0 ? 'LIFT' : FIGHTERS[p.who].e,
     KeyF: gating() ? 'GATE' : 'CHAIN',

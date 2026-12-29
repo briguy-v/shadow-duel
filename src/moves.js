@@ -58,6 +58,10 @@ export const PLAYER_MOVES = table([
   ['meteor', { family: 'chain', shape: 'lash', links: 84, windup: 0.17, active: 0.15, recover: 0.26, posture: 80, damage: 2, knock: 120, step: 60, lean: 0.5, finish: true }], // prettier-ignore
   ['gather', { family: 'cast', shape: 'whirl', links: 82, around: true, hook: true, windup: 0.12, active: 0.42, recover: 0.18, lean: 0.1 }], // prettier-ignore
   ['millstone', { family: 'chain', shape: 'whirl', links: 72, around: true, windup: 0.13, active: 0.62, recover: 0.26, posture: 70, damage: 2, knock: 230, lean: 0.1, finish: true }], // prettier-ignore
+  // The other two lines: down on the head, and across the shins. And the boot, which no guard stops.
+  ['crown', { windup: 0.055, active: 0.09, recover: 0.13, from: -2.5, to: 0.35, thrust: 8, step: 95, posture: 24, knock: 50, lean: 0.3 }], // prettier-ignore
+  ['shin', { windup: 0.05, active: 0.1, recover: 0.13, from: 2.3, to: 0.3, thrust: 10, step: 85, posture: 20, knock: 30, low: 10, lean: 0.35 }], // prettier-ignore
+  ['boot', { family: 'boot', boot: true, straight: true, windup: 0.09, active: 0.1, recover: 0.19, from: 0.05, to: 0.05, thrust: 9, step: 150, damage: 0, lean: -0.15 }], // prettier-ignore
   // The elf's knife, for when they get past the arrows.
   ['slice', { windup: 0.035, active: 0.08, recover: 0.1, from: -1.9, to: 1.2, thrust: 5, step: 90, posture: 18, knock: 40, lean: 0.2 }], // prettier-ignore
   ['backslice', { windup: 0.035, active: 0.08, recover: 0.11, from: 1.5, to: -1.6, thrust: 5, step: 90, posture: 20, knock: 50 }], // prettier-ignore
@@ -535,6 +539,7 @@ export const ENEMY_MOVES = table([
   ['lash', { links: 128, windup: 0.56, active: 0.24, recover: 0.6, cost: 34, lean: 0.4 }],
   ['whirl', { links: 92, around: true, windup: 0.5, active: 0.85, recover: 0.5, height: 'low', cost: 26, lean: 0.1 }],
   // Shield: `shove` knocks you off your feet rather than killing you.
+  ['boot', { boot: true, straight: true, shove: true, windup: 0.27, active: 0.12, recover: 0.36, from: 0.05, to: 0.05, thrust: 6, step: 190, cost: 62, lean: -0.15 }], // prettier-ignore
   [
     'bash',
     {

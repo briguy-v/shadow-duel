@@ -128,6 +128,28 @@ const POSES = {
   ], // prettier-ignore
   grab: [null, [[5, -10], [4, -4], [0, 7], [8, 8], [12, 14], [-5, 10], [-11, 14], [11, -6], [20, -7], [10, -1], [19, -3]]], // prettier-ignore
 };
+// Both hands behind the neck; then one of them free, or the knee up between.
+const HELD = [[5, -10], [4, -4], [0, 7], [8, 9], [11, 14], [-5, 10], [-11, 14], [11, -7], [17, -11], [10, -3], [16, -7]]; // prettier-ignore
+const HELD_BLOWS = {
+  punch: [
+    [[4, -10], [3, -4], [-1, 7], [8, 9], [11, 14], [-5, 10], [-11, 14], [11, -7], [17, -11], [-7, 1], [-4, -6]],
+    [[7, -9], [6, -4], [2, 6], [9, 9], [12, 14], [-3, 10], [-10, 14], [11, -7], [16, -11], [11, 1], [21, -5]],
+  ],
+  knee: [
+    [[4, -10], [3, -4], [-2, 7], [7, 9], [10, 14], [-9, 9], [-15, 13], [11, -7], [17, -10], [10, -3], [16, -7]],
+    [[-1, -12], [1, -5], [4, 4], [17, -3], [11, 7], [-1, 10], [-4, 14], [11, -7], [16, -9], [10, -4], [15, -6]],
+  ],
+}; // prettier-ignore
+function clinchRig({ blow }) {
+  if (!blow) return rig(HELD);
+  const knee = blow.kind === 'knee',
+    [back, out] = HELD_BLOWS[blow.kind],
+    lands = knee ? 0.09 : 0.05,
+    over = knee ? 0.29 : 0.17;
+  if (blow.t < lands * 0.5) return rig(mix(HELD, back, blow.t / (lands * 0.5)));
+  if (blow.t < lands) return rig(mix(back, out, (blow.t - lands * 0.5) / (lands * 0.5)));
+  return rig(mix(out, HELD, Momentum.smooth(clamp((blow.t - lands) / (over - lands), 0, 1))));
+}
 const mix = (a, b, k) => a.map((q, i) => q.map((v, j) => lerp(v, b[i][j], k)));
 const rig = ([head, neck, hip, k1, f1, k2, f2, e1, h1, e2, h2]) => ({
   head,
@@ -177,6 +199,7 @@ export const handSpin = ({ move, t }) =>
 export function handRig(a) {
   const { move, t, target } = a.hand,
     { name, k } = phaseOf(move, t);
+  if (move.name === 'clinch') return clinchRig(a.hand);
   if (target) return holdRig(a, target, name === 'recover' ? k : 0);
   const [chamber, strike] = POSES[move.name],
     ready = chamber || mix(STANCE, strike, -0.12),

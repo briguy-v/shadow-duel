@@ -220,6 +220,7 @@ export function makePlayer({ x, y }) {
     lastDashDir: 0,
     lastDashTap: -10,
     sneaking: false,
+    lineLog: [],
     ambush: -1,
     climbing: 0,
     rope: null,

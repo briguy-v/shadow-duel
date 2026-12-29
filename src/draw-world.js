@@ -1,4 +1,5 @@
 import { c } from './canvas.js';
+import { clinching } from './clinch.js';
 import { polygonInfo } from './collision.js';
 import { KATANA } from './config.js';
 import { drawKama, drawRipples, drawSpinningBeam } from './draw-arms.js';
@@ -11,6 +12,7 @@ import { drawRhythm, drawStripBelow } from './draw-rhythm.js';
 import { boxShape, cameraGoal, drawStar, line, tracePoly, viewport } from './draw-shapes.js';
 import { drawStyle } from './draw-style.js';
 import { drawDark, drawNight } from './endless.js';
+import { fences, guardedLine } from './lines.js';
 import { TAU, clamp } from './math.js';
 import { GATE_INKS, drawPortals } from './portals.js';
 import { drawDeathRagdoll } from './ragdoll.js';
@@ -1098,6 +1100,19 @@ function drawDuel() {
       c.globalAlpha = 1;
     }
   }
+  // The line being covered, as an arc in front of whoever is covering it.
+  for (const n of [...world.ninjas, world.abbot]) {
+    if (!n?.alive || !fences(n) || n.stun > 0 || n.held || n.downT > 0 || n.move || n.hand) continue;
+    if (n === world.abbot ? n.open > 0 || n.shout > 0 : !(n.guard > 0) || n.brokenT > 0) continue;
+    const at = { high: -13, mid: -2, low: 9 }[guardedLine(n)],
+      x = n.x + n.face * 19;
+    c.strokeStyle = '#3f7a80';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.arc(x - n.face * 9, n.y + at, 10, n.face > 0 ? -0.6 : Math.PI - 0.6, n.face > 0 ? 0.6 : Math.PI + 0.6);
+    c.stroke();
+  }
+  if (clinching()) bar(p.x + p.hand.side * 9, p.y - 44, 34, p.hand.grip, p.hand.grip < 0.35 ? '#e0523f' : '#6fc3c4');
   if (p.posture < 99) bar(p.x, p.y - 24, 26, p.posture / 100, p.posture < 35 ? '#e0523f' : '#5aa3ad');
   if (game.sceneTime < p.riposteUntil) {
     c.font = '800 10px ui-monospace,monospace';

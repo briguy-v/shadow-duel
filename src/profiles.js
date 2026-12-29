@@ -148,7 +148,7 @@ export const MINDS = {
     rest: 0.8,
     range: 70,
     spacing: [66, 104],
-    moves: ['slash', 'ankle', 'sunder'],
+    moves: ['slash', 'ankle', 'boot', 'sunder'],
     chain: 'return',
   }),
   // See rival.js. He draws on more of these moves at each meeting.
@@ -164,7 +164,7 @@ export const MINDS = {
     rest: 0.8,
     range: 72,
     spacing: [72, 118],
-    moves: ['slash', 'stab', 'lunge', 'ankle', 'return', 'sunder', 'cleave'],
+    moves: ['slash', 'boot', 'stab', 'lunge', 'ankle', 'return', 'sunder', 'cleave'],
     chain: 'return',
     chainChance: 0.45,
   }),

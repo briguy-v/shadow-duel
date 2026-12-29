@@ -18,7 +18,7 @@ import { toggleStickJump } from './settings.js';
 import { specialUse } from './specials.js';
 import { SPEEDRUN } from './speedrun.js';
 import { game, jumpKeys, keys, p } from './state.js';
-import { askGuard, askPlunge, feint, startGuard, swordButtonDown, swordButtonUp, tapDirection } from './sword.js';
+import { askGuard, askPlunge, facingFoe, feint, swordButtonDown, swordButtonUp, tapDirection } from './sword.js';
 import { turnPage } from './touch.js';
 
 // ---------------------------------------------------------------- what the ninja is told
@@ -32,12 +32,9 @@ const COMMANDS = {
       p.downAt = game.sceneTime;
       if (p.swordHeld && askPlunge()) return;
       if (feint()) return;
-      // S then Down is the same guard as Down then S.
-      if (!(p.swordHeld && p.onGround && p.who !== 'sickle' && startGuard())) {
-        if (p.onGround) {
-          if (!dropThroughPlatform()) beginSlide();
-        } else p.rollRequest = COMBAT.rollWindow;
-      }
+      // With somebody in front of him it is the low line he wants, not the floor below.
+      if (!p.onGround) p.rollRequest = COMBAT.rollWindow;
+      else if (facingFoe(64) || !dropThroughPlatform()) beginSlide();
     }
     if (key === 'KeyS') COMMANDS.strike();
     if (key === 'KeyA') askGuard();

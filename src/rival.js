@@ -60,7 +60,7 @@ export function prepareRival(n, round = meeting()) {
     skill = Math.min(5, ((round - 1) % 5) + 1 + book);
   n.rival = skill;
   n.last = round === RIVAL_ROOMS.length;
-  n.hp = n.maxHP = (skill < 3 ? 3 : skill < 5 ? 4 : 5) + Math.floor(book / 2);
+  n.hp = n.maxHP = (skill < 3 ? 6 : skill < 5 ? 7 : 8) + Math.floor(book / 2);
   n.posture = n.maxPosture = 80 + skill * 10 + book * 5;
   n.pride = 3 + Math.ceil(skill / 2); // falls he will take from bare hands before he goes
   n.learned = round > 1 ? favourite() : null;
@@ -104,6 +104,7 @@ export function updateRival(dt) {
   world.rivalWait = 0.6;
   if (!spot) return;
   world.rivalMet = true;
+  world.duel = { grit: 3, maxGrit: 3 };
   smoke(spot.x, spot.y);
   world.ninjas.push(prepareRival(makeNinja(spot.x, spot.y, 'rival', { face: Math.sign(p.x - spot.x) || 1 })));
 }
@@ -139,6 +140,7 @@ export function retreat(n) {
   award('RIVAL BEATEN', 400);
   addTime(REWARD);
   world.rivalBeaten = true;
+  world.duel = null;
 }
 // Returns true while he is on his way out and nothing else should move him.
 export function leaving(n, dt) {

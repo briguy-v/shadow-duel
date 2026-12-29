@@ -1,12 +1,14 @@
+import { clinch } from './clinch.js';
 import { circlePoly, nearby, pointInSolid } from './collision.js';
 import { PHYS } from './config.js';
 import { clash, makeNoise, strainFighter, strikeFighter, updateBodies, woundFighter } from './duel.js';
 import { burst, shake, slashMark, slowMotion } from './effects.js';
 import { gunfight } from './gunslinger.js';
-import { snag } from './heroes.js';
+import { loosen, snag } from './heroes.js';
 import { handHits, landHand, throwFoe } from './karate.js';
+import { updateLine } from './lines.js';
 import { clamp, distance, lerp } from './math.js';
-import { beginMove, decide, hopBack, perceive, slidingUnder, updateSquad } from './minds.js';
+import { MOODS, beginMove, decide, hopBack, perceive, slidingUnder, updateSquad } from './minds.js';
 import { damageEscort, releaseNinjaKey } from './missions.js';
 import { phaseOf, strokeAt, total } from './moves.js';
 import { aheadDanger, navAim } from './nav.js';
@@ -238,7 +240,7 @@ function fight(n, s, dt) {
   }
   n.move = null;
   n.token = false;
-  n.attackCD = m.rest * (n.rage ? 0.6 : 1) * (0.8 + rand() * 0.5);
+  n.attackCD = m.rest * (MOODS[n.mood]?.rest || 1) * (n.rage ? 0.6 : 1) * (0.8 + rand() * 0.5);
   // Hit, then get out of range before the answer comes.
   if (m.tier === 1 && s.range < 70 && rand() < m.evade) hopBack(n, s);
 }
@@ -288,7 +290,7 @@ function landBlow(n, move, s) {
     spendGuard(move.cost, n);
     n.vx *= 0.2;
   } else if (answer === 'clash') clash(n);
-  else if (answer === 'caught') throwFoe(n, true);
+  else if (answer === 'caught') n.undying ? throwFoe(n, true) : clinch(n, true);
   else if (answer === 'busy') return;
   else if (move.shove) {
     p.vx = n.face * 330;
@@ -297,7 +299,7 @@ function landBlow(n, move, s) {
     p.transformGrace = Math.max(p.transformGrace, 0.3); // no friend of his may finish it for free
     burst(p.x, p.y - 6, '#f4f2f6', 7, 90);
     shake(4);
-  } else die(`${n.type === 'jetninja' ? 'jet ninja' : n.type} ${move.name}`);
+  } else if (!grazes(n, move)) die(`${n.type === 'jetninja' ? 'jet ninja' : n.type} ${move.name}`);
 }
 // Hazards do not take sides. Knock someone into them, or let a novice blunder in.
 function hazards(n) {
@@ -331,11 +333,48 @@ const bladesCross = (n) =>
   Math.abs(n.x - p.x) < 64 &&
   (p.x - n.x) * n.face > -6 &&
   (n.x - p.x) * p.face > -6;
+function kicked(n) {
+  const away = Math.sign(n.x - p.x) || p.face,
+    heavy = n.undying ? 0.4 : n.armored || n.tower ? 0.65 : 1,
+    wasUp = n.guard > 0 || n.tower;
+  burst(n.x - away * 6, n.y, '#f4f2f6', 9, 110);
+  game.hitStop = Math.max(game.hitStop, 0.05);
+  shake(4);
+  if (!n.undying) loosen(n, wasUp ? 0.46 : 0.28);
+  n.bootedAt = game.sceneTime;
+  n.guardRest = 0.9;
+  n.vx = away * 330 * heavy;
+  n.vy = -70;
+  n.onGround = false;
+  n.alertT = Math.max(n.alertT, 3);
+  strainFighter(n, wasUp ? 34 : 18);
+  award(wasUp ? 'GUARD KICKED IN' : 'BOOT', wasUp ? 60 : 25);
+}
+// One on one, a light cut from somebody good need not be the end: he turns with it. It costs
+// most of his balance, so it will not work twice running.
+const GRAZE = 50;
+function grazes(n, move) {
+  const alone = !world.ninjas.some((o) => o !== n && o.alive && o.alertT > 0 && distance(o, p) < 250);
+  if (move.heavy || move.counter || MINDS[n.type].tier < 2 || !alone || p.posture < GRAZE || (n.x - p.x) * p.face < -6)
+    return false;
+  const away = Math.sign(p.x - n.x) || -p.face;
+  p.posture -= GRAZE;
+  p.postureRest = 1.5;
+  p.vx = away * 210;
+  p.staggerT = Math.max(p.staggerT, 0.15);
+  p.transformGrace = Math.max(p.transformGrace, 0.4);
+  burst(p.x, p.y - 7, '#bf3a48', 7, 90);
+  shake(4);
+  game.hitStop = Math.max(game.hitStop, 0.05);
+  award('GRAZED', 0);
+  return true;
+}
 function takeHits(n) {
   if (handHits(n)) landHand(n);
   if (!n.alive || !p.move || n.lastSlash === p.slashSerial || !slashHits(n)) return;
   n.lastSlash = p.slashSerial;
   if (p.move.hook) return snag(n);
+  if (p.move.boot) return kicked(n);
   if (bladesCross(n)) return clash(n);
   const m = p.move,
     ambush = p.ambush === p.slashSerial,
@@ -436,6 +475,7 @@ export function updateNinjas(dt) {
       continue;
     }
     if (game.lock?.n === n || leaving(n, dt)) continue;
+    updateLine(n, dt);
     // Whoever is being thrown goes where the thrower puts them.
     if (n.held && (p.hand?.target === n || p.grasp?.n === n) && !p.dead) continue;
     n.held = false;

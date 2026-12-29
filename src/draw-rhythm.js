@@ -1,4 +1,5 @@
 import { c } from './canvas.js';
+import { clinching } from './clinch.js';
 import { line, viewport } from './draw-shapes.js';
 import { gun, keepsWeapon } from './heroes.js';
 import { CALLS, LABELS, STRINGS } from './karate.js';
@@ -298,6 +299,30 @@ function drawStrings() {
     c.font = '900 11px ui-monospace,monospace';
     c.fillText(ARROWED[token] ? ARROWED[token].join('') : letter, x, y + 4);
   };
+  if (clinching()) {
+    // Hold of somebody: what each key does, over how much longer it will last.
+    c.fillStyle = 'rgba(111,195,196,.25)';
+    c.fillRect(left + 6, y + 11, (WIDTH - 12) * p.hand.grip, 3);
+    [
+      ['S', 'PUNCH'],
+      ['D', 'KNEE'],
+      ['A', 'THROW · ← →'],
+    ].forEach(([key, name], i) => {
+      const x = left + 40 + i * 160;
+      c.fillStyle = key === 'S' ? TEAL : key === 'D' ? GOLD : '#c9a2ff';
+      dot(x, y, 9);
+      c.fillStyle = '#1c1922';
+      c.font = '900 11px ui-monospace,monospace';
+      c.fillText(key, x, y + 4);
+      c.fillStyle = '#e8e5ee';
+      c.textAlign = 'left';
+      c.font = '800 13px ui-monospace,monospace';
+      c.fillText(name, x + 16, y + 5);
+      c.textAlign = 'center';
+    });
+    c.restore();
+    return;
+  }
   if (p.handCharge > 0) {
     const full = p.handCharge >= 1;
     c.fillStyle = '#6c6776';

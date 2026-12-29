@@ -254,7 +254,7 @@ export function drawBossBar() {
 }
 // What he has left, in rooms where one mistake is not the end.
 export function drawGrit() {
-  const b = world.boss?.alive ? world.boss : world.bare;
+  const b = world.boss?.alive ? world.boss : world.bare || world.duel;
   if (!b || p.dead) return;
   for (let i = 0; i < b.maxGrit; i++) {
     c.fillStyle = i < b.grit ? '#111117' : 'rgba(25,22,31,.2)';

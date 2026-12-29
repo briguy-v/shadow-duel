@@ -3,6 +3,7 @@
 import { VIOLET, bossFalls } from './boss.js';
 import { pointInSolid } from './collision.js';
 import { burst, shake, slowMotion, sparks } from './effects.js';
+import { coverLine, fences, guardedLine, lineOf } from './lines.js';
 import { clamp, distance } from './math.js';
 import { say } from './minds.js';
 import { MINDS } from './profiles.js';
@@ -69,7 +70,16 @@ export function strikeFighter(n, { from, posture, damage, knock = 0, lift = 0, p
     if (!n.says) say(n, '...', 0.7, '#a3222e');
     return 'armour';
   }
-  if (covers(n, from) && !pierce) {
+  const line = from === p && p.move && !p.move.shot && fences(n) ? lineOf(p.move) : null,
+    covered = covers(n, from) && !pierce,
+    past = covered && line && line !== guardedLine(n);
+  if (past) {
+    // Round the guard. He will have that line covered next time.
+    award('PAST THE GUARD', 40);
+    damage = Math.min(damage, 1);
+  }
+  if (line) coverLine(n, line);
+  if (covered && !past) {
     n.vx += away * knock * 0.6;
     sparks((n.x + from.x) / 2, n.y - 7, -away, 8);
     makeNoise(n.x, n.y, 240);

@@ -4,6 +4,8 @@ import { drawBeam, drawCloak, drawKama, drawRevolver, drawTracer } from './draw-
 import { drawLiveChain } from './draw-chain.js';
 import { blockStance, fightingStance, handFlip, handRig, handSpin, holdBody, loadStance } from './draw-hands.js';
 import { drawStar, line } from './draw-shapes.js';
+import { HAND_MOVES } from './karate.js';
+import { fences, guardedLine } from './lines.js';
 import { TAU, clamp, lerp } from './math.js';
 import { Momentum } from './momentum.js';
 import { FLIP_TIME, getPose, isSliding } from './movement.js';
@@ -787,6 +789,8 @@ export function drawFigure(a, enemy = false) {
     hold([-8, -1], [-0.5, -0.86], [7, -6]);
   } else if ((!enemy || a.monk) && a.hand) {
     ({ head, neck, hip, legs, arms } = handRig(a));
+  } else if (a.move?.boot) {
+    ({ head, neck, hip, legs, arms } = handRig({ hand: { move: HAND_MOVES.teep, t: enemy ? a.moveT : moveTime(a) } }));
   } else if (a.move && !empty) {
     stroke = strokeAt(a, a.move, enemy ? a.moveT : moveTime(a));
     tilt(stroke.lean);
@@ -850,7 +854,12 @@ export function drawFigure(a, enemy = false) {
     ({ head, neck, hip, legs, arms } = blockStance((100 - (a.posture ?? 100)) / 60));
   } else if (enemy ? a.guard > 0 : a.guardT > 0) {
     if (enemy) tilt(0.08);
-    hold([8, -5], [0.22, -0.97], [6, -1]);
+    // Which line it is on can be read from the blade.
+    const line = enemy && fences(a) ? guardedLine(a) : null;
+    if (line === 'high') hold([7, -13], [0.96, -0.28], [2, -12]);
+    else if (line === 'low') hold([9, 3], [0.8, 0.6], [5, 0]);
+    else if (line) hold([9, -5], [0.72, -0.69], [6, -1]);
+    else hold([8, -5], [0.22, -0.97], [6, -1]);
   } else if (!enemy && (a.charge > 0 || (a.swordHeld && !a.move))) {
     const shiver = Math.sin(game.sceneTime * 55) * a.charge * 0.8;
     tilt(-0.12);

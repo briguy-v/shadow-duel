@@ -15,6 +15,7 @@ import {
   triggerUp,
 } from './heroes.js';
 import { answerBare, askBlock, releaseHand, startBlock, startHand } from './karate.js';
+import { lineOf, noteLine } from './lines.js';
 import { clamp, distance } from './math.js';
 import { dropBowPickup, releaseNinjaKey } from './missions.js';
 import { isSliding } from './movement.js';
@@ -53,6 +54,10 @@ const brokenFoe = () =>
     (n) => n.alive && n.brokenT > 0 && distance(n, p) < 74 && Math.abs(n.y - p.y) < 34 && lineOpenForRope(p, n),
   );
 
+export const facingFoe = (reach = 82) =>
+  world.ninjas.some(
+    (n) => n.alive && (n.x - p.x) * p.face > -4 && Math.abs(n.x - p.x) < reach && Math.abs(n.y - p.y) < 40,
+  );
 // The move follows from what the ninja is doing; nothing is random.
 function chooseMove() {
   // Arrows let go together with S still count: use what was held when it went down.
@@ -68,6 +73,9 @@ function chooseMove() {
   if (game.sceneTime < p.riposteUntil) return 'riposte';
   if (isSliding()) return 'sweep';
   if (!p.onGround && down) return 'plunge';
+  // Face to face, ↑ and ↓ choose the line.
+  if (up && !side && facingFoe()) return 'crown';
+  if (p.onGround && (down || fresh?.down)) return 'shin';
   if (up) return side ? 'skylance' : 'upthrust';
   if (p.onGround && (p.dashActive > 0 || p.dashStartup > 0 || Math.abs(p.vx) > PHYS.groundMax * 1.05)) return 'dash';
   if (p.dirTapAt >= 0 && Math.abs(p.swordHoldAt - p.dirTapAt) <= TOGETHER) return 'thrust';
@@ -121,6 +129,7 @@ export function startSwordStrike(name, { onBeat = false, perfect = false, drawn 
   p.strikeStyle = move.name === 'dash' || move.straight || move.name === 'heron' ? 'lunge' : 'normal';
   p.slashSerial = (p.slashSerial || 0) + 1;
   p.cutAt = game.sceneTime;
+  if (!move.shot && !move.boot) noteLine(lineOf(move));
   const pace = rushing()
     ? 2
     : (keepsWeapon() && p.specials.dual.active > 0 ? 1.6 : 1) * (move.links ? 1 + 0.4 * p.whirl : 1);
@@ -146,6 +155,12 @@ export function startSwordStrike(name, { onBeat = false, perfect = false, drawn 
   if (move.name === 'riposte') p.riposteUntil = -1;
   if (move.name === 'plunge') p.vy = Math.max(p.vy, 260);
   if (move.name === 'rise' && p.onGround) p.vx *= 0.6;
+  if (move.name === 'crown' && !p.onGround && p.airTime < 0.3 && !p.rope) {
+    // ↑ was for the cut, not for a jump: down on top of him, not over his head.
+    p.vy = Math.max(p.vy, 60);
+    p.vx = p.face * Math.max(p.vx * p.face, 130);
+    p.jumpActive = false;
+  }
   if (move.finish) shake(3);
   if (onBeat && p.onGround) burst(p.x - p.face * 9, p.y + 10, '#b9b5c2', move.finish ? 9 : 4, 60);
   // Steps inside a combo are not a fresh opening, so masters cannot learn them.
@@ -197,7 +212,7 @@ export function askGuard() {
   if (p.swordLost && askBlock()) return;
   startGuard();
 }
-const guardHeld = () => keys.has('KeyA') || (!keepsWeapon() && keys.has('KeyS') && keys.has('ArrowDown'));
+const guardHeld = () => keys.has('KeyA');
 const faces = (o, slack = 6) => (o.x - p.x) * p.face > -slack;
 
 // A cut let go at the same time as theirs turns it. One swing covers one instant, so
@@ -206,7 +221,7 @@ const MEET = 0.16,
   MEET_HARD = 0.1;
 // Off the beat and hard on the heels of the last press: luck, not timing. Those blades only glance.
 export const hurried = () => !p.onBeat && p.swordHoldAt - p.lastPressAt < 0.45;
-export const swinging = () => !!p.move && !p.move.shot && !p.move.hook && !p.swordLost;
+export const swinging = () => !!p.move && !p.move.shot && !p.move.hook && !p.move.boot && !p.swordLost;
 function cutMeets(move) {
   // S just gone down counts as well: his cut is on its way, and will be the riposte.
   const pressed = p.swordHeld && armed() && !p.move && p.staggerT <= 0 && game.sceneTime - p.swordHoldAt <= MEET_HARD;
@@ -230,6 +245,15 @@ export function answerBlow(from, move) {
     return move.heavy ? null : 'block';
   }
   return faces(from) && cutMeets(move) ? 'clash' : null;
+}
+// A with D, sword in hand: a boot in the stomach. It goes through any guard and moves them.
+export function boot() {
+  if (p.swordLost || !p.onGround || p.rope || !keys.has('KeyA')) return false;
+  if (p.move && phaseOf(p.move, moveTime()).name === 'active') return false;
+  p.guardT = 0;
+  p.move = null;
+  p.slashCD = 0;
+  return startSwordStrike('boot');
 }
 export function rewardParry(from) {
   p.riposteUntil = game.sceneTime + 0.7;
@@ -305,13 +329,16 @@ export function swordButtonDown() {
     return;
   }
   if (p.who === 'gunslinger') return triggerDown();
-  if (p.who !== 'sickle' && keys.has('ArrowDown') && p.onGround && !isSliding() && startGuard()) return;
   if (p.swordHeld) return;
   if ((keys.has('ArrowDown') || game.sceneTime - p.downAt < 0.12) && askPlunge()) return;
   p.swordHeld = true;
   p.lastPressAt = p.swordHoldAt;
   p.swordHoldAt = game.sceneTime;
-  p.swordAim = { up: keys.has('ArrowUp'), side: keys.has('ArrowRight') !== keys.has('ArrowLeft') };
+  p.swordAim = {
+    up: keys.has('ArrowUp'),
+    down: keys.has('ArrowDown'),
+    side: keys.has('ArrowRight') !== keys.has('ArrowLeft'),
+  };
   p.rushed = false;
 }
 // Pressing S draws the blade back; letting go is the swing. Beats are judged here too.
@@ -371,7 +398,7 @@ export function updateSword(dt) {
   for (const key of ['flourishT', 'slashCD', 'guardCD', 'staggerT', 'feintT', 'postureRest'])
     p[key] = Math.max(0, p[key] - dt);
   if (p.postureRest <= 0) p.posture = Math.min(100, p.posture + GUARD_REGEN * dt);
-  if (keys.has('KeyA') && p.guardT <= 0 && startGuard())
+  if (keys.has('KeyA') && p.guardT <= 0 && !p.move?.boot && startGuard())
     p.guardAge = game.sceneTime - p.guardAskAt < 0.15 ? 0 : PERFECT_PARRY + 0.01;
   if (p.plungeUntil > game.sceneTime && !p.onGround) {
     // Cut short a finished swing, but let a blade in flight land first.

@@ -7,6 +7,7 @@ import { clamp } from './math.js';
 import { GATE_INKS } from './portals.js';
 import { aimWeapon, discardBow } from './ranged.js';
 import { barrierUp, game, keys, p, unseen, world } from './state.js';
+import { boot } from './sword.js';
 
 export function grantSpecial(item) {
   const s = p.specials;
@@ -199,6 +200,7 @@ export function specialUse(id) {
   // Consumable powers are only activated through the Q queue.
   if (unseen()) return;
   if (id === 'star') {
+    if (boot()) return;
     if (p.who === 'elf' && !p.swordLost) return kitKey('D');
     if (p.rangedMode === 'bow') {
       discardBow();

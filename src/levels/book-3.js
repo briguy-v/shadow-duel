@@ -1415,7 +1415,7 @@ export default [
   // 60. A boss.
   {
     name: 'THE OPEN HAND',
-    tip: 'No swords here. Catch his blows on A, or strike while he is out of breath.',
+    tip: 'He covers his head or his body: the arc shows which. Hit the other, or hold A and press S to grab him.',
     time: 300,
     mission: { kind: 'boss', boss: 'abbot' },
     forms: [

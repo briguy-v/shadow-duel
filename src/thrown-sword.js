@@ -1,7 +1,9 @@
 import { pointInSolid } from './collision.js';
 import { DT, PHYS } from './config.js';
-import { burst } from './effects.js';
+import { burst, sparks } from './effects.js';
 import { clamp, distance } from './math.js';
+import { say } from './minds.js';
+import { MINDS } from './profiles.js';
 import { lineOpenForRope } from './rope.js';
 import { p, world } from './state.js';
 import { damageArmoredEnemy, slashObject } from './sword.js';
@@ -12,6 +14,22 @@ export function beforeSwordOrigin(sword) {
   return { x: sword.x - sword.vx * DT * 2, y: sword.y - sword.vy * DT * 2 };
 }
 
+// Thrown at somebody good who is standing there watching it come, a sword is a present. Throw it
+// while he is busy: swinging, reeling, or looking the other way.
+function batsAway(n, sword) {
+  if (!world.ninjas.includes(n) || MINDS[n.type].tier < 3 || n.undying) return false;
+  const busy = n.move || n.stun > 0 || n.brokenT > 0 || n.downT > 0 || !n.sees || (sword.x - n.x) * n.face < 0;
+  if (busy) return false;
+  n.guard = Math.max(n.guard, 0.3);
+  sparks((n.x + sword.x) / 2, sword.y, Math.sign(sword.vx) || 1, 10);
+  say(n, 'NO.', 0.6);
+  if (sword.beam) turnHome(sword);
+  else {
+    sword.vx *= -0.35;
+    sword.vy = -190;
+  }
+  return true;
+}
 export function hitCourier(projectile) {
   const courier = world.courier;
   if (!courier?.alive) return false;
@@ -151,6 +169,7 @@ export function updateThrownSword(dt) {
           )
             continue;
           sword.hitTargets.push(target);
+          if (batsAway(target, sword)) continue;
           if (world.ninjas.includes(target)) damageArmoredEnemy(target, 1, `thrown-${sword.air.toFixed(3)}`);
           else slashObject(target);
           if (sword.beam) continue; // straight through

@@ -122,7 +122,7 @@ export function renderWeaponButtons() {
     label.textContent =
       p.rangedMode === 'bow' && p.who !== 'elf'
         ? `D DROP BOW · HOLD S TO CHARGE, RELEASE TO FIRE · F ${p.chainOwned ? 'CHAIN' : '—'}`
-        : `${p.swordLost ? 'A BLOCK · S HANDS · D FEET · A+S THROW · A+D SWEEP' : FIGHTERS[p.who].keys} · F ${gating() ? 'GATES (AIM WITH ARROWS)' : p.rangedMode === 'chain' ? 'CHAIN' : 'EMPTY'}`;
+        : `${p.swordLost ? 'A BLOCK · S HANDS · D FEET · A+S GRAB · A+D SWEEP' : FIGHTERS[p.who].keys} · F ${gating() ? 'GATES (AIM WITH ARROWS)' : p.rangedMode === 'chain' ? 'CHAIN' : 'EMPTY'}`;
   const meter = document.getElementById('bowChargeWrap'),
     fill = document.getElementById('bowChargeFill'),
     value = document.getElementById('bowChargeValue');

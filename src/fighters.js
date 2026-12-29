@@ -7,7 +7,7 @@ export const FIGHTERS = {
   shadow: {
     name: 'NINJA',
     about: 'Sword combos, parries, a thrown blade and a rope: W.',
-    keys: 'A PARRY · S SWORD · D THROW SWORD · W ROPE',
+    keys: 'A PARRY · S SWORD, WITH ↑ HIGH, WITH ↓ LOW · A + D BOOT · D THROW SWORD · W ROPE',
     d: 'THROW',
     e: 'DUAL',
   },
@@ -43,7 +43,7 @@ export const FIGHTERS = {
   boxer: {
     name: 'BOXER',
     about: 'Fists, elbows, knees and shins. Takes three hits. Knocks them out cold.',
-    keys: 'S HANDS · D FEET · A BLOCK · A + S THROW · A + D SWEEP · HOLD S UPPERCUT',
+    keys: 'S HANDS · D FEET · A BLOCK · A + S GRAB, THEN S PUNCH, D KNEE, A THROW · A + D SWEEP · HOLD S UPPERCUT',
     d: 'KICK',
     e: 'DUAL',
   },

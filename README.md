@@ -11,6 +11,8 @@ Shadow / 20 rebuilt around its swordplay: 142 rooms and six fighters, with enemi
 | **S** | Cut, and start the timeline |
 | **Hold S**, release | Heavy cut: breaks guards. Tap **↓** while holding to fake it |
 | **D** | Throw the sword, or drop the bow |
+| **↑ + S**, **S**, **↓ + S** face to face | High, middle and low cuts. Good fencers guard one line at a time (`src/lines.js`) |
+| **A + D** | Boot: through any guard |
 | **A** | Guard. Raised within 0.15 s of the blow it is a perfect parry; **S** then ripostes |
 | **↑ + S** | Quick thrust straight up. With S held first, a backflip launcher |
 | **↓ + S in the air** | Plunge that bounces off its target |
@@ -122,8 +124,8 @@ With no sword left, Muay Thai and judo take over, and the boxer has nothing else
 | **S** just after a block | Overhand counter |
 | **S** in the air, or dashing | Superman punch |
 | **D** in the air | Flying roundhouse and flying knee, turn about |
-| **A + S**, pressed together | Grab, then a random takedown. Hold a direction to choose where they land |
-| **A** just as a blow arrives | Catch the wrist: the same takedowns, whatever they were holding |
+| **A** down, then **S** | Take hold (`src/clinch.js`). Then **S** punch, **D** knee, **←** **→** walk them, **A** throw; hold a direction to choose the side |
+| **A** just as a blow arrives | Catch them with a full grip, whatever they were holding |
 | **A** held | Blocks fists, kicks and a shield bash. No use against anything with an edge, or a bullet |
 | **A + D** | Sweep, often a foot sweep, outer reap or scissor sweep |
 | **↓ + D** | Plain low sweep |
@@ -172,7 +174,7 @@ Every book of twenty ends in a boss. You can take three hits in those rooms, fiv
 | --- | --- | --- |
 | 20 | The Cyclops | Strike while he recovers. Below half health his fists send waves along the floor: jump them |
 | 40 | The Twins | Beat one and he kneels. Beat the other within twelve seconds or his brother is back |
-| 60 | The Abbot | Bare hands only. Catch a blow on **A**, or hit him while the gold ring shows he is out of breath |
+| 60 | The Abbot | Bare hands only. Go for whichever of head and body he is not covering, beat him to the punch, take hold of him, or hit him while he is out of breath |
 | 80 | The Paper Dragon | Hook a gold plate with **W**, climb the rope, cut the plate. With all of them gone it falls: go for the head |
 | 100 | Your nemesis | One sword, then two, then three of him. Only one is real |
 
@@ -203,6 +205,9 @@ From room 24 on, some guards are specialists:
 | The Unbroken | Slow, and nothing in the game can hurt it. Once it has seen you it keeps coming | Walk away, throw it, shove it, or send it through a gate. It never carries a key |
 
 Only one enemy attacks at a time in rooms 1–6, two after that.
+
+Samurai, knights, psychics and the rival change their minds every few seconds (`MOODS` in `src/minds.js`): they press, wait or
+keep moving. One on one, a light cut from any of them can be a graze that costs balance, and the rival has to land three.
 
 ## Tuning
 

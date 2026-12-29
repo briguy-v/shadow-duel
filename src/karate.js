@@ -1,10 +1,12 @@
 // Bare hands, for a ninja without a sword: Muay Thai to strike, judo to throw.
 // S is the hands, D the feet, A the shield, and A with either is a grip or a sweep.
 // None of it kills. It staggers, drops, shoves and disarms.
+import { clinch, clinchKey, clinching, updateClinch } from './clinch.js';
 import { pointInSolid } from './collision.js';
 import { PHYS, TUNING } from './config.js';
 import { makeNoise, strainFighter, woundFighter } from './duel.js';
 import { burst, shake } from './effects.js';
+import { coverLine, fences, guardedLine, lineOf } from './lines.js';
 import { clamp } from './math.js';
 import { knockKeyLoose } from './missions.js';
 import { isSliding } from './movement.js';
@@ -88,7 +90,8 @@ export const HAND_MOVES = table([
   ],
   // With A
   ['legsweep', { active: 0.14, recover: 0.2, reach: 26, push: 40, lift: 70, damage: 2, drop: true, through: true, loose: true }], // prettier-ignore
-  ['grab', { windup: 0.02, active: 0.2, recover: 0.2, reach: 27, step: 60 }],
+  ['grab', { windup: 0.02, active: 0.24, recover: 0.17, reach: 33, step: 120 }],
+  ['clinch', { windup: 0.04, active: 99, recover: 0.1 }],
   // Takedowns, once there is a grip. HOLDS says where each one takes them.
   ['throw', { windup: 0.08, active: 0.3, recover: 0.16 }],
   ['stomach', { windup: 0.07, active: 0.4, recover: 0.28 }],
@@ -249,10 +252,10 @@ const free = () =>
   p.weaponMode === 'katana' &&
   !p.batCarrier &&
   p.staggerT <= 0;
-const heading = () => (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0);
+export const heading = () => (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0);
 const TOGETHER = 0.12; // how far apart two keys can land and still be one press
 
-function begin(name, path = '', power = 0) {
+export function begin(name, path = '', power = 0) {
   const m = HAND_MOVES[name],
     last = p.hand;
   if (!p.turned) p.face = heading() || p.face;
@@ -290,7 +293,8 @@ function begin(name, path = '', power = 0) {
   } else if (m.air) p.vx = p.face * clamp(p.vx * p.face + 90, 190, 320);
   if (!p.onGround && name !== 'superman') return;
   // Footwork: slide in on whoever is there, further once a string is going.
-  const gap = nearestAhead(path.length > 1 || name === 'teep' ? 135 : 62) - (m.air ? 20 : m.reach - 2);
+  const gap =
+    nearestAhead(name === 'grab' ? 110 : path.length > 1 || name === 'teep' ? 135 : 62) - (m.air ? 20 : m.reach - 2);
   const mined = world.mines.some(
     (q) => q.active && Math.abs(q.y - p.y) < 30 && (q.x - p.x) * p.face > 0 && Math.abs(q.x - p.x) < gap + 34,
   );
@@ -413,9 +417,14 @@ export function aimUp() {
 }
 export function startHand(button = 'S') {
   if (button === 'S') p.handHeldAt = game.sceneTime;
+  if (clinchKey(button)) return;
   if (!free()) return;
-  // Pressed with A, a hand becomes a grip and a foot a sweep.
-  const gripping = p.onGround && keys.has('KeyA') && game.sceneTime - p.guardAskAt <= TOGETHER;
+  // With A, a hand becomes a grip, however long the arms have been up, and a foot a sweep.
+  // The one thing that goes before it is the punch straight off a block.
+  const gripping =
+    p.onGround &&
+    keys.has('KeyA') &&
+    (button === 'S' ? game.sceneTime >= p.counterUntil : game.sceneTime - p.guardAskAt <= TOGETHER);
   if (gripping && (!p.hand || phaseOf(p.hand.move, p.hand.t).name === 'recover')) return grip(button === 'S');
   if (p.hand) Object.assign(p.hand, { queued: button, queuedAt: game.sceneTime, aim: aiming() });
   else strike(button);
@@ -424,7 +433,8 @@ export function startHand(button = 'S') {
 // barely begun, it turns it into the grip or the sweep instead.
 export function askBlock() {
   const h = p.hand;
-  if (!free() || !h || h.t > TOGETHER || !p.onGround || !h.path) return false;
+  if (clinchKey('A')) return true;
+  if (!free() || !h || h.t > TOGETHER * 1.5 || !p.onGround || !h.path) return false;
   grip(h.path.endsWith('S'));
   return true;
 }
@@ -450,7 +460,11 @@ export function startBlock() {
 const hasBlade = (from, move) => from !== world.abbot && !from.swordLost && !from.unarmed && !move.shove;
 export function answerBare(from, move = {}) {
   if (unseen() || p.weaponMode !== 'katana') return null;
-  if (p.hand?.target) return 'busy'; // whoever he is holding is in the way
+  if (p.hand?.target) {
+    // Whoever he is holding is in the way, but it does nothing for his grip.
+    if (clinching() && from !== p.hand.target) p.hand.grip -= 0.35;
+    return 'busy';
+  }
   const person = world.ninjas.includes(from) || from === world.abbot;
   if (person && !from.undying && p.hand?.move.name === 'grab' && p.hand.t < 0.22) return 'caught';
   if (!(p.guardT > 0) || (from.x - p.x) * p.face < (move.overhead ? -46 : -6)) return null;
@@ -551,6 +565,7 @@ export function throwFoe(n, caught = false, trip = false) {
     wanted = heading() || -side, // over the shoulder unless told otherwise
     clear = (dir) => !pointInSolid(p.x + dir * 26, p.y - 4, 8) && !pointInSolid(p.x, p.y - 30, 6);
   p.face = side;
+  if (n === world.abbot) n.owed = caught ? 5 : 4; // he pays when he meets the floor
   const name = chooseHold(side, trip, clear),
     hold = HOLDS[name];
   begin(name);
@@ -570,7 +585,7 @@ export function throwFoe(n, caught = false, trip = false) {
   n.tumble = 0;
 }
 // Whatever they were about to do, they are not doing it now.
-function calm(n) {
+export function calm(n) {
   n.move = null;
   n.token = false;
   n.counter = false;
@@ -596,7 +611,7 @@ function outCold(n) {
   award('OUT COLD', 120);
   return true;
 }
-function drop(n, lift) {
+export function drop(n, lift) {
   if (n.held || outCold(n)) return;
   if (n.rival && !n.boss && --n.pride <= 0) return retreat(n);
   n.downT = DOWN;
@@ -621,6 +636,7 @@ export function updateHands(dt) {
     before = phaseOf(m, h.t).name;
   h.t += dt * (TUNING.swingSpeed / 100) * h.pace;
   const now = phaseOf(m, h.t);
+  if (clinching()) return updateClinch(dt);
   if (h.target) carry(h, m);
   else if (before === 'windup' && now.name === 'active' && p.onGround && !p.rope)
     p.vx = p.face * Math.max(p.vx * p.face, Math.min(PHYS.groundMax, Math.max(0, p.vx * p.face) + m.step));
@@ -706,7 +722,7 @@ export function landHand(n) {
   const m = p.hand.move,
     away = Math.sign(n.x - p.x) || p.face,
     master = MINDS[n.type].tier >= 3;
-  if (m.name === 'grab') return throwFoe(n);
+  if (m.name === 'grab') return n.undying ? throwFoe(n) : clinch(n);
   // Off the shield, a foot that reaches them may turn into a proper takedown.
   if (p.hand.trip && !n.undying && rand() < 0.7) return throwFoe(n, false, true);
   const guarding = n.guard > 0 && n.stun <= 0 && n.brokenT <= 0 && (p.x - n.x) * n.face > -4;
@@ -715,7 +731,9 @@ export function landHand(n) {
   game.hitStop = Math.max(game.hitStop, m.light ? 0.03 : 0.055);
   const power = p.hand.power || 0;
   strainFighter(n, m.damage * 6 * (1 + power));
-  if ((guarding && !m.through) || (master && m.light)) {
+  const past = guarding && fences(n) && lineOf(m) !== 'mid' && lineOf(m) !== guardedLine(n);
+  if (past) coverLine(n, lineOf(m));
+  if ((guarding && !m.through && !past) || (master && m.light)) {
     // Fists on a guard, or on a master, only shift their weight.
     n.vx += away * m.push * 0.4;
     n.alertT = Math.max(n.alertT, 3);
