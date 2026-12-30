@@ -11,7 +11,7 @@ import { hopOff } from './mounts.js';
 import { beginSlide, dropThroughPlatform, registerDashTap } from './movement.js';
 import { altWeaponDown, altWeaponUp, bowDrawDown, bowDrawUp, cancelAltWeapon } from './ranged.js';
 import { forget, noteInput, replay, shelf, stopWatching, toggleKeep, watchRun } from './replays.js';
-import { throwRope } from './rope.js';
+import { leaveRope, throwRope } from './rope.js';
 import { bookOf, bookStart, newRun, ownBook, pickUp, run } from './run.js';
 import { fillScreen } from './screen.js';
 import { fresh } from './session.js';
@@ -20,6 +20,7 @@ import { specialUse } from './specials.js';
 import { SPEEDRUN } from './speedrun.js';
 import { game, guardKey, jumpKeys, keys, p } from './state.js';
 import { askGuard, askPlunge, facingFoe, feint, swordButtonDown, swordButtonUp, tapDirection } from './sword.js';
+import { playKey, possessing } from './thrall.js';
 import { turnPage } from './touch.js';
 
 // ---------------------------------------------------------------- what the ninja is told
@@ -29,6 +30,16 @@ const COMMANDS = {
   // A key goes down for the first time.
   press(key) {
     keys.add(key);
+    if (key !== 'KeyA' && possessing()) {
+      if (key === 'Space' || key === 'ArrowUp') game.jumpHeld = true;
+      return playKey(key);
+    }
+    if (key === 'ArrowUp') {
+      // On a rope ↑ climbs. Tapped twice, or with ← or →, it is off and away.
+      const way = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0);
+      if (p.rope && (way || game.sceneTime - (p.upTap ?? -9) < 0.28)) leaveRope(way);
+      p.upTap = p.onGround ? -9 : game.sceneTime;
+    }
     if (key === 'ArrowDown' && p.mount && p.onGround) hopOff();
     else if (key === 'ArrowDown' && !p.rope) {
       p.downAt = game.sceneTime;
@@ -73,6 +84,7 @@ const COMMANDS = {
     }
   },
   strike() {
+    if (possessing()) return playKey('KeyS');
     if (p.rangedMode === 'bow') bowDrawDown();
     else swordButtonDown();
   },
@@ -96,6 +108,7 @@ const COMMANDS = {
     } else if (!keys.has('ArrowUp')) {
       keys.add('ArrowUp');
       game.stickUp = true;
+      p.upTap = p.onGround ? -9 : game.sceneTime;
       aimUp();
       p.upAt = -1;
       tapUpright(-1);

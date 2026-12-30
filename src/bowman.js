@@ -2,6 +2,7 @@ import { burst } from './effects.js';
 import { clamp } from './math.js';
 import { rand } from './rng.js';
 import { p, world } from './state.js';
+import { mark } from './thrall.js';
 
 // The elf as an enemy. He shoots fast and flat, leaps to do it when he can, comes down slowly,
 // and between arrows he is hard to see. A line shows the arrow while the string is drawn.
@@ -25,10 +26,10 @@ export function bowman(n, s, dt) {
     const from = nock(n);
     if (!s.sees && k.aim > HELD) return void (k.aim = 0);
     if (k.aim > HELD) {
-      n.face = Math.sign(p.x - n.x) || n.face;
-      const flight = Math.hypot(p.x - from.x, p.y - from.y) / FLIES,
-        x = p.x + p.vx * flight * 0.6,
-        y = p.y - 3 + p.vy * flight * 0.25 - 60 * flight * flight;
+      n.face = Math.sign(mark(n).x - n.x) || n.face;
+      const flight = Math.hypot(mark(n).x - from.x, mark(n).y - from.y) / FLIES,
+        x = mark(n).x + mark(n).vx * flight * 0.6,
+        y = mark(n).y - 3 + mark(n).vy * flight * 0.25 - 60 * flight * flight;
       k.angle = Math.atan2(y - from.y, x - from.x);
     }
     k.aim -= dt;

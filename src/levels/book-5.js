@@ -1051,6 +1051,7 @@ export default [
   // 95. Naves on round arches, one above another.
   {
     name: 'ROUND ARCH ABBEY',
+    ropes: true,
     theme: 'temple',
     time: 275,
     mission: { kind: 'hunt' },

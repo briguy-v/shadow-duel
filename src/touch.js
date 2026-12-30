@@ -9,6 +9,7 @@ import { hasRope } from './rope.js';
 import { fresh } from './session.js';
 import { settings } from './settings.js';
 import { barrierUp, game, guardKey, keys, p, unseen } from './state.js';
+import { possessing, thrall } from './thrall.js';
 import { view } from './view.js';
 
 // Phones and tablets: a stick under the left thumb, buttons under the right, and a board
@@ -102,7 +103,14 @@ for (const kind of ['gesturestart', 'gesturechange'])
 // ---------------------------------------------------------------- keys held by a thumb
 const mine = new Set();
 const ready = () => game.state === 'playing' && !game.replaying && p && !p.dead;
+// Two thumbs cannot hold A and fight as well, so while the druid is somebody else A stays down by
+// itself until it is tapped again.
+let latched = false;
 function press(code) {
+  if (latched && code === 'KeyA') {
+    latched = false;
+    return keys.has(code) && send('release', code);
+  }
   if (!ready() || keys.has(code)) return;
   mine.add(code);
   if (code === 'Dash') return send('dash');
@@ -111,6 +119,7 @@ function press(code) {
 }
 function release(code) {
   if (!mine.delete(code) || code === 'Dash') return;
+  if (code === 'KeyA' && possessing()) return (latched = true);
   if (code === 'ArrowUp' && game.stickUp) send('look', false);
   else if (keys.has(code)) send('release', code);
 }
@@ -241,6 +250,10 @@ export function updateTouch() {
   // A restart lets go of everything; a thumb still on the stick takes hold again.
   for (const code of mine) if (code !== 'Dash' && !keys.has(code)) mine.delete(code);
   if (lean.id !== null && ready()) steer();
+  if (latched && !possessing()) {
+    latched = false;
+    if (keys.has('KeyA')) send('release', 'KeyA');
+  }
   const bow = p.rangedMode === 'bow',
     bare = p.swordLost && !bow,
     { queue, dual } = p.specials;
@@ -256,17 +269,21 @@ export function updateTouch() {
               ? 'KNEE'
               : 'KICK'
             : FIGHTERS[p.who].d,
-    KeyA: clinching()
-      ? 'THROW'
-      : p.grasp
-        ? 'HURL'
-        : p.forceAt >= 0
-          ? 'LIFT'
-          : p.rope && p.who === 'sickle'
-            ? 'LET GO'
-            : bare
-              ? 'BLOCK'
-              : FIGHTERS[p.who].a,
+    KeyA: possessing()
+      ? 'BE ME'
+      : thrall()
+        ? 'HOLD: BE IT'
+        : clinching()
+          ? 'THROW'
+          : p.grasp
+            ? 'HURL'
+            : p.forceAt >= 0
+              ? 'LIFT'
+              : p.rope && p.who === 'sickle'
+                ? 'LET GO'
+                : bare
+                  ? 'BLOCK'
+                  : FIGHTERS[p.who].a,
     KeyW: p.rope ? 'LET GO' : p.who === 'gunslinger' ? 'LASSO' : 'HOOK',
     KeyE: FIGHTERS[p.who].e,
     KeyF: gating() ? 'GATE' : 'CHAIN',

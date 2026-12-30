@@ -5,6 +5,7 @@ import { GREEN } from './druid.js';
 import { TAU, clamp } from './math.js';
 import { RIDES } from './mounts.js';
 import { game, p, world } from './state.js';
+import { thrall } from './thrall.js';
 
 // What the druid and the cowboy ride, and the druid's wings and staff. A mount's feet are 11 below
 // its centre, like a dog's.
@@ -285,18 +286,154 @@ export function drawNature() {
     c.stroke();
     c.restore();
   }
-  // Whose side they are on.
-  for (const o of [...world.ninjas, ...world.bats]) {
-    if (!o.alive || !(o.charm > 0 || o.friend)) continue;
-    const y = o.y - (o.friend ? 17 : 27);
-    for (let i = 0; i < 3; i++) {
-      const a = game.worldTime * 4 + (i / 3) * TAU;
-      c.fillStyle = GREEN;
-      c.globalAlpha = o.charm > 0 && o.charm < 2 && Math.sin(game.worldTime * 14) > 0 ? 0.2 : 0.95;
+  drawSeals();
+  const q = thrall();
+  if (!q || p.mount) return;
+  const { o } = q,
+    top = o.y - (q.kind === 'person' ? 29 : q.kind === 'bat' ? 19 : 34),
+    beat = 0.5 + 0.5 * Math.sin(game.worldTime * 6);
+  // The thread between them: faint while it is slipping, bright while he is on the other end of it.
+  c.save();
+  c.strokeStyle = GREEN;
+  c.globalAlpha = p.playing ? 0.5 + 0.25 * beat : 0.22;
+  c.lineWidth = p.playing ? 2 : 1.2;
+  c.setLineDash([3, 6]);
+  c.lineDashOffset = -game.worldTime * 40;
+  c.beginPath();
+  c.moveTo(p.x, p.y - 12);
+  c.quadraticCurveTo((p.x + o.x) / 2, Math.min(p.y, o.y) - 60, o.x, o.y - 8);
+  c.stroke();
+  c.setLineDash([]);
+  c.globalAlpha = 1;
+  // Leaves round its head, and how long is left if nobody takes hold.
+  for (let i = 0; i < 3; i++) {
+    const a = game.worldTime * 4 + (i / 3) * TAU;
+    c.fillStyle = GREEN;
+    c.beginPath();
+    c.ellipse(o.x + Math.cos(a) * 9, top + Math.sin(a) * 2.6, 3, 1.6, a, 0, TAU);
+    c.fill();
+  }
+  c.lineWidth = 2.6;
+  c.strokeStyle = 'rgba(28,25,34,.35)';
+  c.beginPath();
+  c.arc(o.x, top - 9, 5, 0, TAU);
+  c.stroke();
+  c.strokeStyle = GREEN;
+  c.beginPath();
+  c.arc(o.x, top - 9, 5, -Math.PI / 2, -Math.PI / 2 + TAU * (p.playing ? 1 : clamp(q.t / 6, 0, 1)));
+  c.stroke();
+  if (p.playing) {
+    // He is not at home.
+    c.globalAlpha = 0.35 + 0.3 * beat;
+    c.lineWidth = 2;
+    c.beginPath();
+    c.ellipse(p.x, p.y + 12, 17 + beat * 3, 4.5, 0, 0, TAU);
+    c.stroke();
+  }
+  c.restore();
+}
+// A plate with a paw, a hand or a wing on it.
+function drawSeals() {
+  for (const q of world.seals) {
+    const hung = q.kind === 'seal-wing',
+      ink = q.done ? '#8a8f86' : q.lit ? '#d9ffd8' : GREEN;
+    c.save();
+    c.translate(q.x, q.y + (hung ? 0 : 9));
+    if (hung) {
+      c.strokeStyle = '#6b4a2d';
+      c.lineWidth = 2;
       c.beginPath();
-      c.ellipse(o.x + Math.cos(a) * 8, y + Math.sin(a) * 2.4, 2.8, 1.5, a, 0, TAU);
+      c.moveTo(0, -12);
+      c.lineTo(0, -34);
+      c.stroke();
+    } else {
+      c.fillStyle = '#4b4640';
+      c.fillRect(-17, q.done ? -1 : -4, 34, 6);
+    }
+    const y = hung ? 0 : -21 + Math.sin(game.worldTime * 2.4) * 1.5;
+    c.fillStyle = 'rgba(28,32,28,.82)';
+    c.beginPath();
+    c.arc(0, y, 13, 0, TAU);
+    c.fill();
+    c.strokeStyle = c.fillStyle = ink;
+    c.lineWidth = 1.8;
+    c.stroke();
+    const spot = (x, dy, rx, ry = rx, turn = 0) => {
+      c.beginPath();
+      c.ellipse(x, y + dy, rx, ry, turn, 0, TAU);
+      c.fill();
+    };
+    if (q.kind === 'seal-paw') {
+      spot(0, 3, 4.6, 3.6);
+      for (const [x, dy] of [[-6, -1.5], [-2.3, -5], [2.3, -5], [6, -1.5]]) spot(x, dy, 1.8, 2.4); // prettier-ignore
+    } else if (hung) {
+      spot(0, 0, 2.2, 3);
+      spot(-5, -1, 4.6, 1.8, 0.45);
+      spot(5, -1, 4.6, 1.8, -0.45);
+    } else {
+      spot(0, 3, 4, 4);
+      for (const [x, dy, turn] of [[-4.4, -2, -0.35], [-1.6, -4.6, -0.1], [1.4, -4.6, 0.1], [4.2, -2.6, 0.3]]) spot(x, dy, 1.2, 3.4, turn); // prettier-ignore
+      spot(-6, 3, 1.2, 2.6, -1);
+    }
+    c.restore();
+  }
+}
+// A gate of roots, or a bank of thorns.
+export function drawBarrier(s) {
+  const { minX, maxX, minY, maxY } = s.bounds;
+  c.save();
+  c.lineCap = 'round';
+  if (s.seal) {
+    c.fillStyle = '#3d2f22';
+    c.fillRect(minX + 2, minY, maxX - minX - 4, maxY - minY);
+    for (let i = 0; i < 3; i++) {
+      c.strokeStyle = i === 1 ? '#7a5b3a' : '#5a432c';
+      c.lineWidth = 5;
+      c.beginPath();
+      for (let y = minY; y <= maxY; y += 6) c.lineTo((minX + maxX) / 2 + Math.sin(y * 0.09 + i * 2.1) * 8, y);
+      c.stroke();
+    }
+    c.fillStyle = GREEN;
+    for (let y = minY + 10; y < maxY; y += 22) {
+      c.beginPath();
+      c.ellipse((minX + maxX) / 2 + Math.sin(y) * 9, y, 4.5, 2.2, y, 0, TAU);
       c.fill();
     }
-    c.globalAlpha = 1;
+  } else {
+    for (let i = 0; i < (maxX - minX) / 7; i++) {
+      const x = minX + 4 + i * 7;
+      c.strokeStyle = i % 2 ? '#3f5a35' : '#587544';
+      c.lineWidth = 3;
+      c.beginPath();
+      for (let y = minY; y <= maxY + 2; y += 7) c.lineTo(x + Math.sin(y * 0.13 + i * 1.7) * 6, y);
+      c.stroke();
+      c.lineWidth = 1.3;
+      for (let y = minY + 5 + (i % 3) * 4; y < maxY; y += 15) {
+        const at = x + Math.sin(y * 0.13 + i * 1.7) * 6;
+        line(at, y, at + (i % 2 ? 6 : -6), y - 5, 1.4, '#a9b98a');
+      }
+    }
+  }
+  c.restore();
+}
+// What is tied to the arrow.
+export function drawTrick(a, dx, dy) {
+  if (a.vine) {
+    c.strokeStyle = '#5b8a4a';
+    c.lineWidth = 1.8;
+    c.beginPath();
+    c.moveTo(p.x + p.face * 8, p.y - 5);
+    const mx = (p.x + a.x) / 2;
+    c.quadraticCurveTo(mx, (p.y + a.y) / 2 + 14, a.x, a.y);
+    c.stroke();
+  } else {
+    c.fillStyle = c.strokeStyle = a.gale ? 'rgba(191,227,207,.85)' : 'rgba(217,239,201,.9)';
+    c.lineWidth = 1.6;
+    for (let i = 1; i < 4; i++) {
+      const w = Math.sin(game.worldTime * 26 + i) * (a.gale ? 5 : 2.5);
+      c.beginPath();
+      c.arc(a.x - dx * i * 9 - dy * w, a.y - dy * i * 9 + dx * w, a.gale ? 4 - i * 0.6 : 2, 0, a.gale ? 4.4 : TAU);
+      a.gale ? c.stroke() : c.fill();
+    }
   }
 }

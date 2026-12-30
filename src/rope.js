@@ -10,16 +10,20 @@ import { game, keys, p, unseen, world } from './state.js';
 
 export const ROPE_MAX_RANGE = 335;
 
-const CARRY = new Set(['shadow', 'sickle', 'gunslinger']); // rope, chain, lasso
-export const hasRope = () => CARRY.has(p.who) || !!world.ropes;
-// Ropes that hang in a room are for anyone: be in the air, and hold ↑.
+// Nobody carries one about: a room that cannot be crossed without a rope gives him one. The chain
+// is the scythe's own, and holds on gold.
+export const hasRope = () => p.who === 'sickle' || !!world.ropes || !!world.dragon || world.rings.some((r) => r.home); // prettier-ignore
+// Ropes that hang in a room are for anyone: tap ↑ as you pass one in the air. Holding it does not
+// count, or every jump near a rope would end on it.
 export function grabRope() {
   if (p.rope) p.roped = game.sceneTime;
-  if (p.rope || p.onGround || !keys.has('ArrowUp') || p.heldDog || game.sceneTime - (p.roped ?? -9) < 0.35) return;
+  const tapped = game.sceneTime - (p.upTap ?? -9) < 0.16 && p.airTime > 0.14;
+  if (p.rope || p.onGround || !tapped || p.heldDog || game.sceneTime - (p.roped ?? -9) < 0.3) return;
   const q = world.hangers.find((h) => Math.abs(p.x - h.x) < 14 && p.y > h.y + 16 && p.y < h.y + h.hangs + 8);
   if (!q) return;
   game.jumpRequest = false;
   p.jumpBufferT = 0;
+  p.upTap = -9;
   p.sneaking = false;
   p.rope = {
     x: q.x,
@@ -201,6 +205,16 @@ export function lineOpenForRope(a, b) {
   return true;
 }
 
+// Away from it, the way he is pointing, with a proper jump.
+export function leaveRope(way = 0) {
+  p.rope = null;
+  p.roped = game.sceneTime;
+  p.vy = Math.min(p.vy - 90, -310);
+  if (way) p.vx = way * Math.max(190, p.vx * way);
+  p.jumpActive = true;
+  p.jumpAge = 0.1;
+  p.fallApexY = p.y;
+}
 export function ropeEndpoint(rope) {
   return rope.pivots.length ? rope.pivots[rope.pivots.length - 1] : rope;
 }
@@ -288,7 +302,14 @@ export function updateRope(dt) {
   const winchRate = (p.who === 'gunslinger' ? 125 : 180) * (unseen() ? STEALTH_SPEED_SCALE : 1);
   if (keys.has('ArrowUp')) rope.length = Math.max(24, rope.length - winchRate * dt);
   if (keys.has('ArrowDown')) rope.length = Math.min(445, rope.length + winchRate * dt);
-  if (hook?.hangs) rope.length = Math.min(rope.length, hook.hangs);
+  if (hook?.hangs) {
+    // Off the bottom of it, or feet on the floor, and he has let go.
+    if (p.onGround || (keys.has('ArrowDown') && rope.length > hook.hangs)) {
+      p.rope = null;
+      return;
+    }
+    rope.length = Math.min(rope.length, hook.hangs);
+  }
   // Wall anchor at full reel becomes a controlled wall descent.
   if (rope.wallAnchor && rope.length <= 27) {
     p.rope = null;

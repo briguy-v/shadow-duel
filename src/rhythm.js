@@ -5,7 +5,7 @@ import { TUNING } from './config.js';
 import { game, p } from './state.js';
 import { award } from './style.js';
 
-export const GAP = { S: 0.21, L: 0.46 };
+export const GAP = { S: 0.18, L: 0.39 };
 export const COMBOS = [
   { name: 'SWALLOW', beats: 'SSL', moves: ['backhand', 'cross', 'swallow'] },
   { name: 'HERON', beats: 'SLS', moves: ['backhand', 'wheel', 'heron'] },

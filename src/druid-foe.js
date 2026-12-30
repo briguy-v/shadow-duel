@@ -1,8 +1,12 @@
 import { makeBat } from './actors.js';
-import { burst } from './effects.js';
+import { burst, shake } from './effects.js';
+import { clamp } from './math.js';
 import { say } from './minds.js';
+import { hopOff } from './mounts.js';
 import { rand } from './rng.js';
 import { p, world } from './state.js';
+import { award } from './style.js';
+import { freeThrall, thrall } from './thrall.js';
 
 export const sayTo = (n, words) => say(n, words, 1.1, '#3b7d47');
 // The druid as an enemy: seeds of light from a way off, a bat when he can get one, and wings, so
@@ -32,12 +36,32 @@ export function druidFoe(n, s, dt) {
     burst(n.x, n.y - 34, '#6fce7a', 12, 80);
     sayTo(n, 'COME');
   }
+  if (sever(n, k, dt)) return;
   k.rest -= dt;
-  if (k.rest > 0 || !s.sees || s.range > 460 || s.range < 60 || n.move) return;
-  k.rest = 1.9 + rand() * 0.8;
-  n.forceT = 0.35;
-  for (const off of [-0.16, 0.16]) {
-    const a = Math.atan2(p.y - 4 - (n.y - 9), p.x - n.x) + off;
-    world.bullets.push({ x: n.x + n.face * 14, y: n.y - 10, vx: Math.cos(a) * 250, vy: Math.sin(a) * 250, life: 2.2, r: 4.5, star: true, seed: true }); // prettier-ignore
-  }
+  if (k.rest > 0 || !s.sees || s.range > 300 || s.range < 80 || n.move || !n.onGround) return;
+  // Up, over and down on the end of the staff.
+  k.rest = 2.4 + rand();
+  Object.assign(n, { vy: -410, vx: Math.sign(s.dx) * clamp(s.range * 1.25, 130, 290), onGround: false, flapT: 0.3 });
+}
+// Whatever another druid is holding, he can make him drop. It takes him a moment, and a blow stops it.
+function sever(n, k, dt) {
+  const taken = p.who === 'druid' && (thrall()?.o || p.mount),
+    near = taken && Math.min(Math.hypot(taken.x - n.x, taken.y - n.y), Math.hypot(p.x - n.x, p.y - n.y)) < 420;
+  k.again = (k.again || 0) - dt;
+  if (!near || k.again > 0) return ((k.sever = 0), false);
+  if (!k.sever) sayTo(n, 'ENOUGH.');
+  k.sever = (k.sever || 0) + dt;
+  n.forceT = 0.2;
+  if (k.sever < (n.rival ? 0.9 : 1.5)) return true;
+  k.sever = 0;
+  k.again = n.rival ? 4.5 : 8;
+  burst(taken.x, taken.y - 8, '#b86fce', 22, 150);
+  shake(5);
+  if (p.playing) p.staggerT = Math.max(p.staggerT, 0.3);
+  if (p.mount) {
+    const m = hopOff(-200);
+    if (m) Object.assign(m, { bolt: 2, tame: false, friend: false });
+  } else freeThrall();
+  award('LET GO OF IT', 0);
+  return true;
 }

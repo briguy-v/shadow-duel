@@ -599,6 +599,7 @@ export default [
   // 29. One gulf, crossed at several heights. Not every bridge lasts.
   {
     name: 'BROKEN CROSSING',
+    ropes: true,
     theme: 'canyon',
     tip: 'Raise your guard as the stars arrive and they go back where they came from.',
     time: 230,
@@ -736,6 +737,7 @@ export default [
   // 31. Ramps, loose boulders and tired walls.
   {
     name: 'THE OLD QUARRY',
+    ropes: true,
     theme: 'mine',
     tip: 'A boulder does not care who it rolls over.',
     time: 260,

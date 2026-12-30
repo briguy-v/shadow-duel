@@ -15,6 +15,7 @@ import { rand } from './rng.js';
 import { hasAlert, hasVisual, playerAtUntouchedSpawn, sightClear } from './senses.js';
 import { game, hidden, p, world } from './state.js';
 import { moveTime } from './sword.js';
+import { quarry } from './thrall.js';
 
 export function say(n, text, time = 0.8, color = '#3a3642') {
   n.says = { text, t: time, max: time, color };
@@ -76,7 +77,11 @@ export function perceive(n, dt) {
     escort?.rescued && escort.alive && distance(n, escort) < 205 && distance(n, escort) < distance(n, p) * 1.15
       ? escort
       : null;
-  const foe = escortTarget || p,
+  // What the druid has taken is as good as the druid.
+  const taken = !escortTarget && p.who === 'druid' && !(n.charm > 0) && !hidden() ? quarry(n) : null;
+  n.prey = escortTarget || taken;
+  if (taken) n.alertT = Math.max(n.alertT, 2);
+  const foe = n.prey || p,
     dx = foe.x - n.x,
     dy = foe.y - n.y,
     range = Math.hypot(dx, dy);
@@ -131,10 +136,10 @@ export function perceive(n, dt) {
     dy,
     range,
     retrieving,
-    escortTarget,
-    sees: n.sees,
+    escortTarget: n.prey,
+    sees: n.sees || !!taken,
     told,
-    hostile: n.sees || n.alertT > 0 || told || retrieving || !!escortTarget,
+    hostile: n.sees || n.alertT > 0 || told || retrieving || !!n.prey,
   };
 }
 
@@ -148,9 +153,7 @@ export function beginMove(n, name, { feint = false, quick = 1 } = {}) {
   n.feint = feint;
   n.committed = false;
   n.guard = 0;
-  n.face =
-    Math.sign((world.escort?.rescued && distance(world.escort, n) < distance(p, n) ? world.escort.x : p.x) - n.x) ||
-    n.face;
+  n.face = Math.sign((n.prey || p).x - n.x) || n.face;
 }
 function pickMove(n, m, s) {
   if (n.twin && rand() < 0.45) return 'rend'; // both hands
@@ -213,7 +216,8 @@ function react(n, m, s) {
     known = habit && habit === p.move.family && !['execute', 'riposte'].includes(habit);
   // The rival also recognises what you leaned on last time, more often than not.
   const recalled = n.learned && n.learned === p.move.family && rand() < 0.55;
-  if ((known || recalled) && m.tier >= 2) {
+  // The ones who are only passing through do not always notice.
+  if (((known && (n.rival || n.boss || rand() < 0.5)) || recalled) && m.tier >= 2) {
     say(n, 'READ', 0.8, '#7a3fa0');
     if (m.tier >= 3) {
       n.guard = 0.5;
@@ -222,7 +226,7 @@ function react(n, m, s) {
     return;
   }
   // The same line twice running is one he is waiting on.
-  const habit2 = m.tier >= 3 && habitLine();
+  const habit2 = m.tier >= 3 && (n.rival || n.boss || rand() < 0.6) && habitLine();
   if (habit2) {
     coverLine(n, habit2);
     if (rand() < 0.35 * edge) n.counter = true;

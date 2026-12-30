@@ -76,6 +76,17 @@ export const PLAYER_MOVES = table([
   ['staffrise', { family: 'butt', butt: true, windup: 0.08, active: 0.14, recover: 0.17, from: 1.7, to: -1.9, thrust: 7, step: 60, posture: 40, knock: 40, lift: 310, lean: -0.1 }], // prettier-ignore
   ['staffpoke', { straight: true, windup: 0.05, active: 0.1, recover: 0.14, from: -0.05, to: 0.05, thrust: 14, step: 190, posture: 36, knock: 210, lean: 0.35 }], // prettier-ignore
   ['staffsweep', { family: 'butt', butt: true, windup: 0.08, active: 0.15, recover: 0.17, from: 2.6, to: 0.2, thrust: 7, step: 100, posture: 70, damage: 2, knock: 60, lift: 170, flat: true, low: 10, finish: true }], // prettier-ignore
+  ['staffjab', { family: 'thrust', straight: true, windup: 0.03, active: 0.07, recover: 0.08, from: -0.05, to: 0.05, thrust: 12, step: 110, posture: 18, knock: 40, lean: 0.25 }], // prettier-ignore
+  // The staff goes into the ground and he goes over the end of it, feet first.
+  ['staffvault', { family: 'boot', straight: true, windup: 0.08, active: 0.2, recover: 0.16, from: 0.1, to: 0.1, thrust: 16, step: 400, posture: 70, damage: 2, knock: 380, lift: 90, lean: -0.5, hop: 26, finish: true }], // prettier-ignore
+  ['stafftwirl', { family: 'turn', windup: 0.04, active: 0.34, recover: 0.12, from: -0.6, to: 12.4, thrust: 6, step: 170, posture: 40, knock: 70, flat: true, around: true, spin: 1, lift: 60 }], // prettier-ignore
+  ['stafforbit', { family: 'turn', windup: 0.1, active: 0.5, recover: 0.24, from: -0.8, to: 18.6, thrust: 11, step: 200, posture: 95, damage: 2, knock: 280, lift: 120, flat: true, around: true, spin: 3, hop: 10, finish: true }], // prettier-ignore
+  ['staffdrop', { family: 'heavy', windup: 0.14, active: 0.12, recover: 0.28, from: -2.9, to: 1.2, thrust: 11, step: 170, posture: 150, damage: 3, knock: 190, lean: 0.55, hop: 48, flip: 1, finish: true }], // prettier-ignore
+  ['staffhook', { family: 'swallow', windup: 0.07, active: 0.18, recover: 0.2, from: 2.5, to: -2.7, thrust: 9, step: 90, posture: 80, damage: 2, knock: 60, lift: 400, around: true, hop: 30, flip: -1, finish: true }], // prettier-ignore
+  // The elf: past them and out of the other side; a wheel over their heads; the last leaf to fall.
+  ['foxstep', { family: 'dash', windup: 0.03, active: 0.16, recover: 0.12, from: -2.6, to: 0.9, thrust: 11, step: 520, posture: 40, damage: 1, knock: 60, around: true, lean: 0.45, flat: true }], // prettier-ignore
+  ['cartwheel', { family: 'air', windup: 0.05, active: 0.26, recover: 0.14, from: -2.4, to: 3.6, thrust: 9, step: 260, posture: 50, damage: 1, knock: 90, lift: 210, around: true, flip: 1, hop: 30 }], // prettier-ignore
+  ['lastleaf', { family: 'heavy', windup: 0.1, active: 0.34, recover: 0.2, from: -0.8, to: 12.6, thrust: 10, step: 300, posture: 90, damage: 2, knock: 150, lift: 160, around: true, flat: true, spin: 2, hop: 34, finish: true }], // prettier-ignore
   ['conjure', { family: 'shot', shot: true, windup: 0.04, active: 0.08, recover: 0.16, posture: 0, damage: 0, lean: -0.12 }], // prettier-ignore
   // With the bow itself: across the ear, and round the ankles.
   ['bowcrack', { family: 'butt', butt: true, windup: 0.07, active: 0.1, recover: 0.15, from: -2.3, to: 0.8, thrust: 5, step: 80, posture: 40, knock: 170, lean: 0.3 }], // prettier-ignore

@@ -25,6 +25,7 @@ import { die, markClear } from './session.js';
 import { shieldRadius } from './specials.js';
 import { barrierUp, game, hidden, p, world } from './state.js';
 import { deflectedHitsEnemy, parryProjectile, slashHits, slashObject } from './sword.js';
+import { focus, hurtThrall, thrall } from './thrall.js';
 import { updateThrownSword } from './thrown-sword.js';
 
 // `dt` is the world's time; `mine` is the player's, which differs while time is slowed.
@@ -46,7 +47,7 @@ export function updateObjects(dt, mine = dt) {
     if (slashHits(box, 9) || handHits(box)) openCrate(box);
   }
   for (const g of world.gold) {
-    if (!g.got && !p.dead && distance(p, g) < p.r + 17) {
+    if (!g.got && !p.dead && Math.min(distance(p, g), distance(focus(), g)) < p.r + 17) {
       g.got = true;
       game.bank++;
       feedLight();
@@ -54,7 +55,12 @@ export function updateObjects(dt, mine = dt) {
       burst(g.x, g.y, '#f5cf3e', 4, 45);
     }
   }
-  if (world.mainGold && !world.mainGold.got && !p.dead && distance(p, world.mainGold) < p.r + 23) {
+  if (
+    world.mainGold &&
+    !world.mainGold.got &&
+    !p.dead &&
+    Math.min(distance(p, world.mainGold), distance(focus(), world.mainGold)) < p.r + 23
+  ) {
     world.mainGold.got = true;
     world.mainGoldCollected = true;
     game.bank += 10;
@@ -63,6 +69,8 @@ export function updateObjects(dt, mine = dt) {
   // One exit rule in every room: finish the single named objective shown
   // in the HUD. Optional enemies, treasure and unrelated keys never gate exit.
   world.exitObjective = exitObjectiveStatus();
+  // The other way to win: do it beautifully.
+  if (world.style.won && !world.exitObjective.done) world.exitObjective = { done: true, label: 'WON ON STYLE' };
   world.unlocked = !world.sandbox && world.exitObjective.done;
   if (world.unlocked && !p.dead && distance(p, world.exit) < 26) markClear();
   for (const m of world.mines) {
@@ -227,6 +235,12 @@ export function updateObjects(dt, mine = dt) {
         continue;
       }
       if (pointInSolid(bullet.x, bullet.y, 1)) bullet.life = 0;
+      const taken = bullet.life > 0 && !bullet.deflected && thrall()?.o;
+      if (taken && distance(bullet, taken) < taken.r + bullet.r) {
+        bullet.life = 0;
+        hurtThrall(taken, bullet);
+        continue;
+      }
       if (
         !bullet.deflected &&
         bullet.life > 0 &&

@@ -4,6 +4,7 @@ import { SLUG } from './guns.js';
 import { say } from './minds.js';
 import { rand } from './rng.js';
 import { p, world } from './state.js';
+import { mark } from './thrall.js';
 
 // Six shots, then a long reload. A thin line shows where the next one is going; it stops
 // following you a moment before the shot, so move late, slide under it, or cut it back.
@@ -36,8 +37,8 @@ export function gunfight(n, s, dt) {
     const from = muzzle(n);
     if (!s.sees && g.aim > LOCKED) return void (g.aim = 0);
     if (g.aim > LOCKED) {
-      n.face = Math.sign(p.x - n.x) || n.face;
-      g.angle = Math.atan2(p.y - 9 + p.vy * 0.04 - from.y, p.x + p.vx * 0.12 - from.x); // at the head: duck it
+      n.face = Math.sign(mark(n).x - n.x) || n.face;
+      g.angle = Math.atan2(mark(n).y - 9 + mark(n).vy * 0.04 - from.y, mark(n).x + mark(n).vx * 0.12 - from.x); // at the head: duck it
     }
     g.aim -= dt;
     if (g.aim <= 0) {

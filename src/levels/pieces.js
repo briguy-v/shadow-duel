@@ -46,6 +46,28 @@ export function placeContraption(l, o, at, end) {
       // Hangs from the first point down to the second. Hold ↑ in the air to take hold.
       l.hangers.push({ x, y: y - 6, hangs: Math.max(60, end.y - y + 12) });
       return true;
+    case 'seal-paw':
+    case 'seal-hand':
+    case 'seal-wing': {
+      // A plate only a beast, a person or a bat can work, and the gate it opens (its top; `size` tiles tall).
+      const id = l.seals.length + 1,
+        [gx, gy, tall] = [end.x - T / 2, end.y - T / 2, (o.size || 4) * T],
+        poly = [
+          { x: gx, y: gy },
+          { x: gx + T, y: gy },
+          { x: gx + T, y: gy + tall },
+          { x: gx, y: gy + tall },
+        ];
+      l.solids.push({ poly, seal: id });
+      l.seals.push({ kind: o.kind, x, y, id, gate: { x: gx + T / 2, y: gy + tall / 2 }, done: false });
+      return true;
+    }
+    case 'bramble': {
+      // Between two corners. Only something with fur gets through, or whoever is on its back.
+      const [x0, y0, x1, y1] = [x - T / 2, y - T / 2, end.x + T / 2, end.y + T / 2];
+      l.solids.push({ poly: [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }], bramble: true }); // prettier-ignore
+      return true;
+    }
     case 'draft':
       // Wind coming up between two corners. It lifts whoever is gliding.
       l.drafts.push({ x: x - 10, y: y - 10, w: end.x - x + 20, h: end.y - y + 20 });

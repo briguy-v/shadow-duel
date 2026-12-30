@@ -36,6 +36,7 @@ import {
   spendGuard,
   swinging,
 } from './sword.js';
+import { hurtThrall, led, mark, personPlan } from './thrall.js';
 
 // Bodies in motion: chasing, climbing, jet packs, thrown blades and landing blows.
 // What a fighter *wants* is decided in minds.js.
@@ -280,7 +281,8 @@ function landBlow(n, move, s) {
   if (move.near && Math.abs(victim.x - n.x) < move.near) return; // inside the point
   if (victim !== p) {
     n.moveHit = true;
-    damageEscort('enemy sword');
+    if (victim === world.escort) damageEscort('enemy sword');
+    else hurtThrall(victim, n);
     return;
   }
   if (slidingUnder(move)) {
@@ -440,8 +442,9 @@ function takeHits(n) {
 }
 // Two stars, a hand's breadth apart: one parry answers both, one step sideways neither.
 function hurlStars(n) {
-  const from = { x: n.x + n.face * 12, y: n.y - 9 },
-    angle = Math.atan2(p.y - 4 + p.vy * 0.12 - from.y, p.x + p.vx * 0.2 - from.x);
+  const at = mark(n),
+    from = { x: n.x + n.face * 12, y: n.y - 9 },
+    angle = Math.atan2(at.y - 4 + at.vy * 0.12 - from.y, at.x + at.vx * 0.2 - from.x);
   for (const spread of [-0.045, 0.045])
     world.bullets.push({
       ...from,
@@ -472,8 +475,9 @@ function shoot(n, s, dt) {
     startX = n.x + n.face * 11,
     startY = n.y - 8,
     gravity = 590;
-  const x = clamp(p.x + p.vx * flight * 0.35, 16, world.w - 16),
-    y = clamp(p.y + p.vy * flight * 0.18, 16, world.h - 16);
+  const at = mark(n),
+    x = clamp(at.x + at.vx * flight * 0.35, 16, world.w - 16),
+    y = clamp(at.y + at.vy * flight * 0.18, 16, world.h - 16);
   world.bullets.push({
     x: startX,
     y: startY,
@@ -506,14 +510,14 @@ export function updateNinjas(dt) {
     updateEnemyThrownSword(n, dt);
     let s = perceive(n, dt);
     if (n.charm > 0) {
-      s = { ...s, hostile: true, sees: false, range: 999 };
+      s = { ...s, hostile: !led(n), sees: false, range: 999 };
       n.sees = false;
       n.pending = 0;
     }
     if (n.pending > 0 && (n.pending -= dt) <= 0 && n.stun <= 0 && n.brokenT <= 0 && !n.move && !n.swordLost)
       beginMove(n, n.type === 'samurai' ? 'return' : 'stab', { quick: 0.8 });
     const facing = n.face;
-    const plan = n.charm > 0 ? allyPlan(n) : decide(n, s, dt),
+    const plan = n.charm > 0 ? (led(n) ? personPlan(n) : allyPlan(n)) : decide(n, s, dt),
       aim = plan.aim,
       preset = plan.dir;
     // Prefer a reachable platform edge, not a waypoint directly underneath its underside.
@@ -713,7 +717,7 @@ export function updateNinjas(dt) {
                 n.x > o.bounds.minX - 4 &&
                 n.x < o.bounds.maxX + 4 &&
                 oldFeet <= o.bounds.minY + 3 &&
-                !(plan.aim.y > n.y + 60 && s.hostile && !plan.cautious),
+                !(plan.aim.y > n.y + 60 && (s.hostile || led(n)) && !plan.cautious),
             )
           : [];
       const shapes = [...nearby(n.x, n.y), ...fall, ...world.movers, ...world.crumbles.filter((o) => o.life < 0.5)];

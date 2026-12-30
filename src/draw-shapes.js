@@ -1,6 +1,7 @@
 import { c } from './canvas.js';
 import { TAU, clamp } from './math.js';
-import { game, p, world } from './state.js';
+import { game, world } from './state.js';
+import { focus } from './thrall.js';
 import { view } from './view.js';
 
 export function boxShape(points, fill, stroke) {
@@ -41,9 +42,16 @@ export function cameraGoal() {
     tall = view.h - view.pad,
     axis = (at, start, size, view, lead) =>
       size <= view ? start + (size - view) / 2 : clamp(at - lead, start, start + size - view);
+  const at = focus();
   return {
-    x: axis(p.x, f.x, f.width, view.w, view.w * (world.endless ? 0.375 : 0.5) - (world.endless ? 0 : p.face * 40)),
-    y: axis(p.y, f.y, f.height + view.pad, view.h, tall * (world.endless ? 0.58 : world.dragon ? 0.7 : 0.55)),
+    x: axis(
+      at.x,
+      f.x,
+      f.width,
+      view.w,
+      view.w * (world.endless ? 0.375 : 0.5) - (world.endless ? 0 : (at.face || 1) * 40),
+    ),
+    y: axis(at.y, f.y, f.height + view.pad, view.h, tall * (world.endless ? 0.58 : world.dragon ? 0.7 : 0.55)),
   };
 }
 export function line(x1, y1, x2, y2, width, color) {

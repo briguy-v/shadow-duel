@@ -1,24 +1,35 @@
 import { pointInSolid } from './collision.js';
 import { sayTo } from './druid-foe.js';
-import { makeNoise, strainFighter, strikeFighter } from './duel.js';
+import { strainFighter, strikeFighter } from './duel.js';
 import { burst, shake } from './effects.js';
 import { busy, kitKey, loosen, ripple } from './heroes.js';
-import { dropString, kitGoes } from './kits.js';
+import { dropString } from './kits.js';
+import { distance } from './math.js';
 import { knockKeyLoose } from './missions.js';
 import { getOn, makeMount } from './mounts.js';
 import { ENEMY_MOVES, phaseOf, total } from './moves.js';
 import { MINDS } from './profiles.js';
-import { rand } from './rng.js';
 import { lineOpenForRope } from './rope.js';
 import { game, keys, p, world } from './state.js';
 import { award } from './style.js';
-import { slashObject, startSwordStrike } from './sword.js';
+import { startSwordStrike } from './sword.js';
+import {
+  asked,
+  batFlies,
+  freeThrall,
+  led,
+  personShot,
+  play,
+  stopPlaying,
+  takeThrall,
+  thrall,
+  updateThrall,
+} from './thrall.js';
 
-// The druid. Beasts do as he asks for good; people do for a while. A asks: whoever is nearest, or
-// if it is an animal within reach, for a ride.
-const ASK_AGAIN = 0.9,
-  PEOPLE = 11, // seconds
-  MOST = 3; // people at a time
+// The druid. One creature at a time does as he asks (thrall.js): tap A at it, and hold A to be it.
+// Tap A beside something with a back on it for a ride.
+const ASK_AGAIN = 0.5,
+  HOLD = 0.2; // A held this long is not a tap
 export const GREEN = '#6fce7a';
 export const hostiles = (from, reach) =>
   world.ninjas
@@ -27,59 +38,70 @@ export const hostiles = (from, reach) =>
     )
     .sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y));
 const touching = (o) => Math.hypot(o.x - p.x, o.y - p.y) < 46;
-export function askNature() {
+const seat = () => world.mounts.find((m) => !m.ridden && touching(m) && !(m.bolt > 0) && !m.leaving);
+export function askDown() {
   if (p.dead || p.staggerT > 0) return;
-  if (!p.mount) {
-    const beast = world.mounts.find((m) => !m.ridden && touching(m)),
-      dog = world.dogs.find((d) => d.alive && touching(d) && (d.friend || !d.latched));
-    if (beast && getOn(beast)) return;
-    if (dog) {
-      // A dog big enough to sit on is a wolf.
-      if (p.heldDog === dog) p.heldDog = null;
-      world.dogs.splice(world.dogs.indexOf(dog), 1);
-      const wolf = makeMount('wolf', dog.x, dog.y, { tame: true });
-      world.mounts.push(wolf);
-      getOn(wolf);
-      return;
-    }
-  }
-  if (game.sceneTime < (p.askAt || 0)) return;
-  const people = world.ninjas.filter((n) => n.alive && n.charm > 0).length;
+  p.askedAt = game.sceneTime;
+  // Something to ride, or somebody already his: a tap and a hold mean different things.
+  if (!p.mount && !seat() && !thrall()) askNature();
+}
+export function askUp() {
+  const held = game.sceneTime - (p.askedAt ?? -9),
+    tapped = p.askedAt >= 0 && held < HOLD && !p.playing;
+  p.askedAt = -1;
+  if (p.playing) return stopPlaying();
+  if (!tapped || p.dead || p.mount) return;
+  const beast = seat();
+  if (beast) {
+    if (thrall()?.o !== beast) freeThrall();
+    p.thrall = null;
+    getOn(beast);
+  } else if (thrall()) askNature();
+}
+// Any part of them will do.
+const inSight = (o) => lineOpenForRope(p, o) || lineOpenForRope({ x: p.x, y: p.y - 12 }, { x: o.x, y: o.y - 14 });
+export function askNature() {
+  if (p.dead || p.staggerT > 0 || p.mount || game.sceneTime < (p.askAt || 0)) return;
+  const now = thrall()?.o;
   const heard = [
-    ...world.dogs.filter((o) => o.alive && !o.friend),
-    ...world.bats.filter((o) => o.alive && !o.friend),
-    ...world.ninjas.filter(
-      (n) => n.alive && !(n.charm > 0) && !n.undying && !n.boss && !n.rival && !n.held && people < MOST,
-    ),
+    ...world.dogs.filter((o) => o.alive),
+    ...world.bats.filter((o) => o.alive),
+    ...world.mounts.filter((o) => !o.ridden && !o.leaving),
+    ...world.ninjas.filter((n) => n.alive && !n.undying && !n.boss && !n.rival && !n.held),
   ]
-    .filter((o) => (o.x - p.x) * p.face > -24 && Math.hypot(o.x - p.x, o.y - p.y) < 270 && lineOpenForRope(p, o))
-    .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+    .filter((o) => o !== now && (o.x - p.x) * p.face > -24 && distance(o, p) < 280 && inSight(o))
+    .sort((a, b) => distance(a, p) - distance(b, p))[0];
   p.forceT = 0.3;
   ripple(p.x + p.face * 14, p.y - 6, p.face, true, GREEN);
-  p.askAt = game.sceneTime + (heard ? ASK_AGAIN : 0.3);
+  p.askAt = game.sceneTime + (heard ? ASK_AGAIN : 0.25);
   if (!heard) return;
   world.charms = [...(world.charms || []), { from: p, to: heard, t: 0 }];
   burst(heard.x, heard.y - 8, GREEN, 12, 80);
   if (world.ninjas.includes(heard)) {
-    heard.charm = heard.hero ? PEOPLE * 0.6 : PEOPLE;
+    takeThrall(heard, 'person');
     knockKeyLoose(heard, p.face);
-    loosen(heard, 0.25);
-    heard.hp = Math.max(heard.hp, 2);
+    loosen(heard, 0.2);
     sayTo(heard, 'YES…');
-    award('MIND CONTROL', 70);
-    return;
+    award('MIND CONTROL', 60);
+  } else if (world.bats.includes(heard)) {
+    if (p.batCarrier === heard) {
+      heard.carrying = false;
+      p.batCarrier = null;
+    }
+    takeThrall(heard, 'bat');
+    award('ONE OF OURS', 40);
+  } else {
+    let beast = heard;
+    if (world.dogs.includes(heard)) {
+      // A dog big enough to sit on is a wolf.
+      if (p.heldDog === heard) p.heldDog = null;
+      world.dogs.splice(world.dogs.indexOf(heard), 1);
+      beast = makeMount('wolf', heard.x, heard.y, { wild: true, face: heard.face });
+      world.mounts.push(beast);
+    }
+    takeThrall(beast, 'mount');
+    award('ONE OF OURS', 40);
   }
-  if (world.dogs.includes(heard)) {
-    if (p.heldDog === heard) p.heldDog = null;
-    world.dogs.splice(world.dogs.indexOf(heard), 1);
-    world.mounts.push(makeMount('wolf', heard.x, heard.y, { tame: true, face: heard.face }));
-  }
-  heard.friend = true;
-  if (p.batCarrier === heard) {
-    heard.carrying = false;
-    p.batCarrier = null;
-  }
-  award('ONE OF OURS', 40);
 }
 
 // ---------------------------------------------------------------- those who listened
@@ -93,6 +115,7 @@ export function petBite(pet, foe) {
 }
 // A friendly bat: at somebody's throat, or over his shoulder.
 export function flyPet(b, dt) {
+  if (led(b)) return batFlies(b, dt);
   const foe = hostiles(b, 300)[0],
     x = foe ? foe.x : p.x - p.face * 26 + Math.sin(b.phase * 0.5) * 16,
     y = foe ? foe.y - 8 : p.y - 38 + Math.cos(b.phase * 0.7) * 8,
@@ -114,67 +137,49 @@ export function allyPlan(n) {
   return { aim: { x: at.x, y: at.y }, dir: Math.abs(gap) > near ? Math.sign(gap) : 0, facing: Math.sign(gap) || n.face, pace: 1.05 }; // prettier-ignore
 }
 export function allyFight(n, dt) {
-  n.charm -= dt;
   n.sees = n.token = false;
   n.hitCD = Math.max(0, (n.hitCD || 0) - dt);
-  if (n.charm <= 0) {
-    n.charm = 0;
-    n.move = null;
-    n.stun = Math.max(n.stun, 0.9);
-    sayTo(n, '?');
-    return;
-  }
-  const foe = hostiles(n, 58)[0];
+  const mine = led(n),
+    foe = hostiles(n, 58)[0];
+  if (mine && personShot(n)) return;
   if (!n.move) {
-    if (!foe || n.hitCD > 0 || n.stun > 0) return;
-    const mine = MINDS[n.type].moves.find((name) => !ENEMY_MOVES[name].links);
-    n.move = ENEMY_MOVES[mine || 'slash'];
+    if (n.hitCD > 0 || n.stun > 0 || !(mine ? asked(n, 'strikeAt') : foe)) return;
+    n.strikeAt = -9;
+    const known = MINDS[n.type].moves.find((name) => !ENEMY_MOVES[name].links);
+    n.move = ENEMY_MOVES[known || 'slash'];
     n.moveT = 0;
     n.struck = false;
-    n.face = Math.sign(foe.x - n.x) || n.face;
+    if (foe) n.face = Math.sign(foe.x - n.x) || n.face;
     return;
   }
   n.moveT += dt * 1.25;
   if (!n.struck && phaseOf(n.move, n.moveT).name === 'active') {
     n.struck = true;
     if (foe) {
-      const how = strikeFighter(foe, { from: n, posture: 46, damage: 1, knock: 130, lift: 0 });
+      const how = strikeFighter(foe, { from: n, posture: mine ? 70 : 46, damage: 1, knock: 130, lift: 0 });
       shake(2);
       if (how === 'killed') award('HIS OWN SIDE', 90);
-      // They do not take it lying down.
-      else if (rand() < 0.4 && --n.hp <= 0) return slashObject(n);
     }
   }
   if (n.moveT < total(n.move)) return;
   n.move = null;
-  n.hitCD = 0.55;
+  n.hitCD = mine ? 0.12 : 0.55;
 }
 
 // ---------------------------------------------------------------- the staff
+// He throws nothing and shoots nothing: it is all in the stick.
 export function staffUp(full) {
   if (!full) return kitKey(keys.has('ArrowDown') ? 'l' : keys.has('ArrowUp') ? 'u' : 'S');
   if (busy()) return;
   dropString();
-  if (startSwordStrike('conjure')) orb(true);
+  startSwordStrike('stafforbit');
 }
 export const staffSpell = () => kitKey(keys.has('ArrowUp') ? 'w' : keys.has('ArrowDown') ? 'x' : 'D');
-export function orb(big = false) {
-  const h = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0),
-    v = !big && !kitGoes('w') ? 0 : keys.has('ArrowUp') ? -0.6 : 0,
-    way = h || p.face,
-    x = p.x + way * 18,
-    y = p.y - 9;
-  p.face = way;
-  if (pointInSolid(x, y, 2)) return;
-  world.playerArrows.push({ x, y, lastX: x, lastY: y, vx: way * (big ? 330 : 420), vy: v * 300, gravity: 0, life: big ? 1.9 : 1.05, r: big ? 9 : 5, damage: big ? 2 : 1, posture: big ? 70 : 34, knock: big ? 220 : 90, orb: big ? 2 : 1, homes: big ? 5 : 3.2, through: big, angle: 0, hitTargets: new Set() }); // prettier-ignore
-  makeNoise(p.x, p.y, 140);
-}
 export const SPELLS = {
-  orb: () => orb(),
   // Up they go.
   updraft() {
     ripple(p.x, p.y, p.face, false, GREEN);
-    for (const n of hostiles(p, 135)) {
+    for (const n of hostiles(p, 110)) {
       if ((n.x - p.x) * p.face < -20 || !lineOpenForRope(p, n)) continue;
       loosen(n, 1);
       n.vy = -380 * (n.armored ? 0.6 : 1);
@@ -187,7 +192,7 @@ export const SPELLS = {
   // Out of the floor and round their ankles.
   roots() {
     world.roots = [];
-    for (const n of hostiles(p, 190)) {
+    for (const n of hostiles(p, 120)) {
       if (!n.onGround || Math.abs(n.y - p.y) > 60) continue;
       loosen(n, 1.9);
       n.vx = 0;
@@ -200,6 +205,13 @@ export const SPELLS = {
   },
 };
 export function updateDruid(dt) {
+  if (p.askedAt >= 0 && !p.playing && !p.mount && game.sceneTime - p.askedAt > HOLD) {
+    const beast = seat();
+    if (thrall()) play();
+    else if (beast) takeThrall(beast, 'mount');
+    else if (!(p.staggerT > 0)) askNature(); // still reaching, until something answers
+  }
+  updateThrall(dt);
   if (world.charms) world.charms = world.charms.filter((q) => (q.t += dt) < 0.4);
   if (world.roots) world.roots = world.roots.filter((q) => (q.t -= dt) > 0);
 }

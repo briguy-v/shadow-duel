@@ -100,7 +100,6 @@ const HINTS = {
     ['A', 'RELOAD'],
     ['↓ D', 'KICK'],
     ['→ ↑ AT A WALL', 'CLIMB'],
-    ['W', 'LASSO'],
   ],
   elf: [
     ['HOLD S', 'LONG SHOT'],
@@ -120,10 +119,11 @@ const HINTS = {
     ['DOUBLE TAP', 'BLINK'],
   ],
   druid: [
-    ['JUMP, JUMP, JUMP', 'FLY'],
-    ['A', 'MIND CONTROL'],
-    ['A, BY AN ANIMAL', 'RIDE IT'],
-    ['HOLD S', 'BIG LIGHT'],
+    ['TAP A', 'TAKE CONTROL'],
+    ['HOLD A', 'PLAY AS IT'],
+    ['TAP A, BY AN ANIMAL', 'RIDE IT'],
+    ['JUMP, JUMP', 'STAY UP'],
+    ['HOLD S', 'BIG SWING'],
     ['↓ D', 'ROOTS'],
   ],
   boxer: [

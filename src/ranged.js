@@ -3,7 +3,7 @@ import { DT } from './config.js';
 import { hostiles } from './druid.js';
 import { burst } from './effects.js';
 import { FIGHTERS } from './fighters.js';
-import { elfShot, keepsWeapon } from './heroes.js';
+import { arrowLands, elfShot, keepsWeapon } from './heroes.js';
 import { renderHUD } from './hud.js';
 import { clamp, distance, lerp } from './math.js';
 import { claimChainPayload, claimNinjaKeyDrop, openCrate } from './missions.js';
@@ -330,13 +330,16 @@ export function looseArrow(shot, charge = 0.6, ambush = false) {
     vy,
     life: 3.2,
     r: 4,
-    gravity: shot.split || shot.skips ? 130 : bowSpec().gravity,
+    gravity: shot.split || shot.skips || shot.vine || shot.gale || shot.hops ? 130 : bowSpec().gravity,
     angle: Math.atan2(vy, vx),
     damage: ambush ? 3 : shot.lob ? 2 : 1,
     ambush: ambush || shot.lob, // nobody guards the top of his head
     pin: shot.pin,
     through: shot.split,
     skips: shot.skips || 0,
+    vine: shot.vine,
+    gale: shot.gale,
+    hops: shot.hops || 0,
     hitTargets: new Set(),
   });
 }
@@ -694,6 +697,7 @@ export function updatePlayerArrows(dt) {
           break;
         }
         arrow.life = 0;
+        if (arrow.gale) arrowLands({ ...arrow, hops: 0 }, { x: ax, y: ay });
         if (arrow.slug) burst(ax, ay, '#b9b5bc', 3, 60);
         break;
       }
@@ -756,6 +760,7 @@ export function updatePlayerArrows(dt) {
           target.vx = 0;
           award('PINNED', 35);
         }
+        if (arrowLands(arrow, target)) break;
         // A killing arrow also retrieves that enemy's key from the same hit.
         for (const drop of world.ninjaKeyDrops || []) {
           if (!drop.collected && drop.source === target) claimNinjaKeyDrop(drop);
@@ -766,7 +771,7 @@ export function updatePlayerArrows(dt) {
         }
       }
     }
-    if (arrow.skipped) arrow.skipped = false;
+    if (arrow.skipped || arrow.echoed) arrow.skipped = arrow.echoed = false;
     else if (arrow.life > 0) {
       arrow.x = x;
       arrow.y = y;

@@ -8,6 +8,7 @@ import { clamp, distance } from './math.js';
 import { say } from './minds.js';
 import { MINDS } from './profiles.js';
 import { retreat } from './rival.js';
+import { rand } from './rng.js';
 import { sightClear } from './senses.js';
 import { game, p, world } from './state.js';
 import { award } from './style.js';
@@ -15,6 +16,7 @@ import { endMove, hurried, meetBlades, slashObject } from './sword.js';
 
 export const BROKEN_TIME = 1.5;
 const LOCK_LIMIT = 2.4;
+export const WEARS = 420; // what the Unbroken can take
 
 export const makeNoise = (x, y, r) => world.noises.push({ x, y, r, t: 0.1 });
 
@@ -67,7 +69,15 @@ export function strikeFighter(n, { from, posture, damage, knock = 0, lift = 0, p
     n.vx += away * knock * 0.25;
     sparks((n.x + from.x) / 2, n.y - 9, -away, 9, '#ffd76a');
     makeNoise(n.x, n.y, 240);
-    if (!n.says) say(n, '...', 0.7, '#a3222e');
+    // It does wear, though. Enough of them and the plate gives, and after that it is only a man.
+    n.worn = (n.worn || 0) + posture + damage * 8;
+    if (n.worn >= WEARS) {
+      Object.assign(n, { undying: false, hp: 1, maxPosture: 60 });
+      breakFighter(n);
+      n.brokenT = 3.2;
+      say(n, 'OH.', 1.6, '#a3222e');
+      award('IT BREAKS AFTER ALL', 150);
+    } else if (!n.says) say(n, n.worn > WEARS * 0.6 ? 'CRACK' : '...', 0.7, '#a3222e');
     return 'armour';
   }
   const line = from === p && p.move && !p.move.shot && fences(n) ? lineOf(p.move) : null,
@@ -87,12 +97,14 @@ export function strikeFighter(n, { from, posture, damage, knock = 0, lift = 0, p
     // Masters answer a blocked cut at once; others once they have read the rhythm.
     n.blocks = game.sceneTime - (n.blockedAt ?? -9) < 1.4 ? n.blocks + 1 : 1;
     n.blockedAt = game.sceneTime;
-    if (n.brokenT <= 0 && !p.onBeat && ((mind.tier >= 3 && n.rival !== 1) || n.blocks >= 2)) n.counter = true; // a true rhythm leaves no gap to answer
+    const sharp = mind.tier >= 3 && n.rival !== 1 && (n.rival || n.boss || rand() < 0.55);
+    if (n.brokenT <= 0 && !p.onBeat && (sharp || n.blocks >= 2)) n.counter = true; // a true rhythm leaves no gap to answer
     return 'blocked';
   }
   // Swinging into a counter already on its way does not stop it, unless in rhythm.
   if (n.move?.counter && !pierce && !(from === p && p.onBeat)) {
     sparks(n.x, n.y - 7, -away, 5);
+    if (!n.rival && !n.boss) strainFighter(n, posture); // it still costs him
     return 'armour';
   }
   n.vx = away * Math.max(knock, Math.abs(n.vx) * 0.4);
@@ -103,7 +115,7 @@ export function strikeFighter(n, { from, posture, damage, knock = 0, lift = 0, p
   // Plate turns every blow until its wearer is broken.
   if (n.invulnerable && n.brokenT <= 0) {
     burst(n.x, n.y - 10, '#c7cddd', 6, 60);
-    strainFighter(n, posture * 0.8);
+    strainFighter(n, posture);
     return 'armour';
   }
   return woundFighter(n, damage + (n.brokenT > 0 ? 1 : 0));

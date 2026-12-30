@@ -9,7 +9,7 @@ import { drawCord, drawHeldChain } from './draw-chain.js';
 import { drawContraptions, drawCovers, drawForms, drawPointers } from './draw-contraptions.js';
 import { drawBat, drawCourier, drawDervish, drawDog } from './draw-creatures.js';
 import { ENEMY_INK, OUTLINE, drawBody, drawFigure, drawNinja } from './draw-figure.js';
-import { drawMount, drawMounts, drawNature, drawOrb } from './draw-mounts.js';
+import { drawBarrier, drawMount, drawMounts, drawNature, drawOrb, drawTrick } from './draw-mounts.js';
 import { drawRhythm, drawStripBelow } from './draw-rhythm.js';
 import { boxShape, cameraGoal, drawStar, line, tracePoly, viewport } from './draw-shapes.js';
 import { drawStyle } from './draw-style.js';
@@ -165,6 +165,30 @@ export function drawEscort() {
   c.restore();
 }
 
+// A coin on its edge, turning. No two in step.
+function drawCoin(x, y) {
+  const turn = Math.cos(game.worldTime * 3.2 + x * 0.05 + y * 0.03),
+    w = Math.max(1.4, Math.abs(turn) * 7),
+    side = Math.sign(turn) || 1;
+  c.fillStyle = '#a8792a';
+  c.beginPath();
+  c.ellipse(x + side * 1.6, y, w, 7.2, 0, 0, TAU);
+  c.fill();
+  c.fillStyle = '#f4c93d';
+  c.beginPath();
+  c.ellipse(x, y, w, 7.2, 0, 0, TAU);
+  c.fill();
+  if (w < 3) return;
+  c.strokeStyle = '#c4932f';
+  c.lineWidth = 1.3;
+  c.beginPath();
+  c.ellipse(x, y, w * 0.66, 4.8, 0, 0, TAU);
+  c.stroke();
+  c.fillStyle = 'rgba(255,250,214,.95)';
+  c.beginPath();
+  c.ellipse(x - w * 0.36, y - 2.6, w * 0.2, 1.7, 0.5, 0, TAU);
+  c.fill();
+}
 export function drawWorld() {
   if (!view.phone) drawStripBelow();
   if (!p) return;
@@ -185,6 +209,10 @@ export function drawWorld() {
   drawProps();
   for (const s of world.solids) {
     if (s.look) continue; // drawn whole, below
+    if (s.seal || s.bramble) {
+      drawBarrier(s);
+      continue;
+    }
     const fill = s.gateStage || s.pullGate !== undefined ? '#cba747' : s.material === 'slick' ? '#98adb8' : stone;
     tracePoly(s.poly);
     c.fillStyle = fill;
@@ -251,16 +279,7 @@ export function drawWorld() {
     c.restore();
   }
   for (const target of world.bowTargets || []) drawMark(target);
-  for (const g of world.gold) {
-    if (g.got) continue;
-    c.fillStyle = '#f7d94a';
-    c.fillRect(g.x - 5, g.y - 5, 10, 10);
-    c.strokeStyle = '#aa913a';
-    c.lineWidth = 1.3;
-    c.strokeRect(g.x - 5, g.y - 5, 10, 10);
-    c.fillStyle = '#fff3aa';
-    c.fillRect(g.x - 3, g.y - 3, 3, 3);
-  }
+  for (const g of world.gold) if (!g.got) drawCoin(g.x, g.y);
   if (world.mainGold && !world.mainGold.got) {
     const g = world.mainGold;
     c.fillStyle = '#f2bc23';
@@ -996,6 +1015,7 @@ export function drawPlayerArrowProjectiles() {
     const ang = Math.atan2(a.vy, a.vx),
       dx = Math.cos(ang),
       dy = Math.sin(ang);
+    if (a.vine || a.gale || (a.hops !== undefined && a.hops > 0)) drawTrick(a, dx, dy);
     if (a.pierce) {
       line(a.x - dx * 27, a.y - dy * 27, a.x + dx * 10, a.y + dy * 10, 5, 'rgba(14,159,137,.5)');
     }

@@ -6,8 +6,8 @@ const KEY = 'shadowduel_fighter';
 export const FIGHTERS = {
   shadow: {
     name: 'NINJA',
-    about: 'Sword combos, parries, a thrown blade and a rope: W.',
-    keys: 'A PARRY · S SWORD, WITH ↑ HIGH, WITH ↓ LOW · A + D BOOT · D THROW SWORD · W ROPE',
+    about: 'Sword combos, parries, a thrown blade and rhythm.',
+    keys: 'A PARRY · S SWORD, WITH ↑ HIGH, WITH ↓ LOW · A + D BOOT · D THROW SWORD',
     a: 'GUARD',
     d: 'THROW',
     e: 'DUAL',
@@ -15,8 +15,8 @@ export const FIGHTERS = {
   gunslinger: {
     name: 'COWBOY',
     about:
-      'Six shots, then A to reload. Out of bullets, S is the butt of the gun and his boot. He climbs walls, or jumps off them, and there is a small horse that never stands still. W throws his lasso, and he can shoot from it.',
-    keys: 'S SHOOT, HOLD TO FAN · ARROWS AIM · A RELOAD · D HIT WITH THE GUN · ↓ + D KICK · E GUARD · ↑ AGAINST A WALL CLIMBS · W LASSO',
+      'Six shots, then A to reload. Out of bullets, S is the butt of the gun and his boot. He climbs walls, or jumps off them, and there is a small horse that never stands still.',
+    keys: 'S SHOOT, HOLD TO FAN · ARROWS AIM · A RELOAD · D HIT WITH THE GUN · ↓ + D KICK · E GUARD · ↑ AGAINST A WALL CLIMBS',
     a: 'RELOAD',
     d: 'GUN BUTT',
     e: 'GUARD',
@@ -51,10 +51,10 @@ export const FIGHTERS = {
   druid: {
     name: 'DRUID',
     about:
-      'Flaps his wings to fly: jump, again and again. A bends an animal to his will, or a person for a while, and A again beside an animal is a ride. Now and then, a small dragon.',
-    keys: 'JUMP, AGAIN AND AGAIN: FLY · S STAFF · HOLD S A BIG SEED OF LIGHT · D A SMALL ONE · ↑ + D UPDRAFT · ↓ + D ROOTS · A MIND CONTROL, OR RIDE · ↓ GET OFF · E GUARD',
+      'A staff, and wings that hold him up but take him no higher. Tap A and one creature is his, beast or person, for a few seconds. Hold A and he is it.',
+    keys: 'TAP A TAKE CONTROL · HOLD A PLAY AS IT · TAP A BESIDE AN ANIMAL TO RIDE · JUMP, AGAIN AND AGAIN: STAY UP · S AND D STAFF · HOLD S BIG SWING · ↑ + D UPDRAFT · ↓ + D ROOTS · E GUARD',
     a: 'CHARM',
-    d: 'LIGHT',
+    d: 'THRUST',
     e: 'GUARD',
   },
   boxer: {
@@ -81,7 +81,6 @@ const BLADE = [
   ['A', 'GUARD, PARRY'],
   ['A + D', 'BOOT'],
 ];
-const ROPE = ['W', 'ROPE'];
 export const HANDS = [
   ...MOVE,
   ['S', 'PUNCH'],
@@ -95,7 +94,7 @@ export const HANDS = [
   ['A + D', 'SWEEP'],
 ];
 export const CONTROLS = {
-  shadow: [...MOVE, ...BLADE, ['D', 'THROW SWORD'], ROPE],
+  shadow: [...MOVE, ...BLADE, ['D', 'THROW SWORD']],
   gunslinger: [
     ...MOVE,
     ['S + ARROWS', 'SHOOT'],
@@ -109,7 +108,6 @@ export const CONTROLS = {
     ['JUMP AT A WALL', 'JUMP OFF IT'],
     ['RIDING: ← →', 'TURN'],
     ['RIDING: ↓', 'GET OFF'],
-    ['W', 'LASSO'],
   ],
   sickle: [
     ...MOVE,
@@ -149,16 +147,17 @@ export const CONTROLS = {
   ],
   druid: [
     ...MOVE,
-    ['JUMP, JUMP, JUMP', 'FLY'],
+    ['JUMP, JUMP, JUMP', 'STAY IN THE AIR'],
     ['HOLD JUMP', 'COME DOWN SLOWLY'],
     ['S', 'STAFF'],
     ['↑ S / ↓ S', 'UPROOT, SWEEP'],
-    ['HOLD S', 'BIG LIGHT'],
-    ['D', 'LIGHT'],
+    ['HOLD S', 'BIG SWING'],
+    ['D', 'THRUST'],
     ['↑ D', 'UPDRAFT'],
     ['↓ D', 'ROOTS'],
-    ['A', 'CONTROL ANIMALS, PEOPLE'],
-    ['A, BESIDE AN ANIMAL', 'RIDE IT'],
+    ['TAP A', 'CONTROL ONE CREATURE'],
+    ['HOLD A', 'PLAY AS IT'],
+    ['TAP A BESIDE AN ANIMAL', 'RIDE'],
     ['↓, RIDING', 'GET OFF'],
     ['E', 'GUARD, PARRY'],
   ],

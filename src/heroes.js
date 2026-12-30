@@ -1,6 +1,6 @@
 import { pointInSolid } from './collision.js';
 import { gust } from './contraptions.js';
-import { SPELLS, askNature, updateDruid } from './druid.js';
+import { SPELLS, askDown, askUp, hostiles, updateDruid } from './druid.js';
 import { makeNoise, strainFighter, woundFighter } from './duel.js';
 import { burst, shake } from './effects.js';
 import { GUNS, freshGun, sendBullets } from './guns.js';
@@ -149,8 +149,9 @@ function playKit(token) {
     if (!startSwordStrike('conjure')) return false;
     p.forceT = 0.3;
     SPELLS[does]();
-  } else if (does === 'vault') {
-    vaultOver(true);
+  } else if (TRICKS[does]) {
+    if (!startSwordStrike('conjure')) return false;
+    looseArrow(TRICKS[does](p.face), 0.7);
   } else if (does === 'fanfire') {
     if (!shoot(0.06)) return false;
     gun().burst = 2;
@@ -182,7 +183,6 @@ export function elfShot(loose, dir, charge) {
   if (!next) dropString();
   else takeStep(next, 0.28);
   const way = Math.sign(dir.x) || p.face;
-  if (next?.does === 'vault') return vaultOver(loose);
   if (next?.does === 'slideshot') {
     // Along the floor, at the shins.
     p.vx = way * 330;
@@ -190,31 +190,57 @@ export function elfShot(loose, dir, charge) {
     p.slideDir = way;
     return loose({ x: way, y: 0.06, low: true, pin: true });
   }
-  if (next?.does === 'lob') return loose(lobAt(way));
-  if (next?.does === 'pin') return loose({ x: way, y: -0.02, pin: true });
-  if (next?.does === 'split') return loose({ x: way, y: -0.03, split: true });
-  if (next?.does === 'skip') return loose({ x: way, y: 0.1, skips: 3 });
-  loose();
-  if (next?.does !== 'backshot') return;
-  // Away from them and up, still shooting.
-  p.vx = -way * 230;
-  p.vy = Math.min(p.vy, -225);
-  p.onGround = false;
-  p.coyote = 0;
-  p.transformGrace = Math.max(p.transformGrace, 0.12);
+  const trick = TRICKS[next?.does];
+  return trick ? loose(trick(way)) : loose();
 }
-// Over whoever is in front of him, and the arrow goes back the way he came.
-function vaultOver(loose) {
-  const way = p.face;
-  p.vx = way * 300;
-  p.vy = Math.min(p.vy, -330);
-  p.onGround = false;
-  p.coyote = 0;
-  p.jumpActive = false;
-  p.flipT = 0.46;
-  p.flipDir = 1;
-  p.transformGrace = Math.max(p.transformGrace, 0.3);
-  p.vaultShot = loose && { at: game.sceneTime + 0.3, way: -way };
+// Arrows with something on the end of them, by what the string calls for:
+//   lob    comes down on a head     pin    holds them where they stand
+//   split  goes through everybody   skip   comes off the walls
+//   vine   brings them back to him  gale   a gust where it lands, and everybody near it goes over
+//   echo   and on to the next of them, and the next
+const TRICKS = {
+  lob: (way) => lobAt(way),
+  pin: (way) => ({ x: way, y: -0.02, pin: true }),
+  split: (way) => ({ x: way, y: -0.03, split: true }),
+  skip: (way) => ({ x: way, y: 0.1, skips: 3 }),
+  vine: (way) => ({ x: way, y: -0.03, vine: true }),
+  gale: (way) => ({ x: way, y: -0.03, gale: true }),
+  echo: (way) => ({ x: way, y: -0.03, hops: 3 }),
+};
+// What a trick arrow does to whoever it finds.
+export function arrowLands(a, n) {
+  const person = n.stun !== undefined && !n.undying;
+  if (a.vine && person && n.alive) {
+    loosen(n, 0.75);
+    n.vx = Math.sign(p.x - n.x) * clamp(Math.abs(p.x - n.x) * 2.6, 160, 480);
+    n.vy = -190;
+    n.onGround = false;
+    award('REELED IN', 35);
+  }
+  if (a.gale) {
+    ripple(n.x, n.y, Math.sign(a.vx) || 1, false, '#bfe3cf');
+    for (const o of world.ninjas) {
+      const far = Math.hypot(o.x - n.x, o.y - n.y);
+      if (!o.alive || o.undying || o.charm > 0 || far > 105) continue;
+      loosen(o, 0.8);
+      o.vx = (Math.sign(o.x - p.x) || 1) * (420 - far * 2);
+      o.vy = -230;
+      o.onGround = false;
+      strainFighter(o, 30);
+    }
+    shake(4);
+  }
+  if (a.hops > 0) {
+    // Straight on to somebody it has not met yet.
+    const next = hostiles(n, 240).find((o) => !a.hitTargets.has(o) && lineOpenForRope(n, o));
+    if (!next) return false;
+    a.hops--;
+    const far = Math.hypot(next.x - n.x, next.y - n.y) || 1;
+    Object.assign(a, { x: n.x, y: n.y - 5, vx: ((next.x - n.x) / far) * 620, vy: ((next.y - n.y) / far) * 620, gravity: 0, life: 0.6, echoed: true }); // prettier-ignore
+    burst(n.x, n.y - 5, '#d9efc9', 6, 90);
+    return true;
+  }
+  return false;
 }
 // Up, and down on the first of them that way: 1.1 seconds later, wherever he is standing now.
 function lobAt(way) {
@@ -240,6 +266,8 @@ export const watched = () =>
 const SINK = 58;
 export function glide(dt) {
   if (p.who === 'druid') {
+    if (p.onGround || p.mount || p.rope) p.wingTop = null;
+    else if (p.wingTop != null && p.y <= p.wingTop && p.vy < 0) p.vy = 0;
     // Wings held out: he comes down like a leaf.
     if (game.jumpHeld && !p.mount && p.vy > 92 && !(p.staggerT > 0)) {
       p.vy = Math.max(92, p.vy - 2400 * dt);
@@ -411,7 +439,7 @@ const SPINS = {
 export const HOPS = {
   psion: { jump: 1.17, float: 0.8, drop: 1.5 },
   elf: { jump: 1.15, reach: 1.36, drop: 1.4 },
-  druid: { jump: 1.04, reach: 1.18, drop: 1.7 },
+  druid: { jump: 1.2, reach: 1.18, drop: 1.7 },
 };
 export const ripple = (x, y, face, pull, color = '#ff5a68') =>
   (world.ripples ??= []).push({ x, y, face, pull, color, t: 0 });
@@ -429,10 +457,11 @@ export function ownDown() {
   if (p.who === 'sickle') throwRope();
   if (p.who === 'elf') sneak();
   if (p.who === 'psion') mindDown();
-  if (p.who === 'druid') askNature();
+  if (p.who === 'druid') askDown();
 }
 export function ownUp() {
   if (p.who === 'elf') p.sneaking = false;
+  if (p.who === 'druid') return askUp();
   mindUp();
 }
 // A tap pushes; held, it takes hold of someone.
@@ -749,11 +778,6 @@ export function updateHero(dt) {
   if (p.who === 'druid') updateDruid(dt);
   updateFlung(dt);
   updateKit();
-  if (p.vaultShot && game.sceneTime >= p.vaultShot.at) {
-    p.face = p.vaultShot.way;
-    p.vaultShot = null;
-    looseArrow({ x: p.face, y: 0.12, split: true }, 0.75);
-  }
   if (!keepsWeapon() || !p.move) return;
   // What the ninja would throw a sword at.
   const runner = world.courier,

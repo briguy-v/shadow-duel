@@ -17,7 +17,7 @@ import { retreat } from './rival.js';
 import { rand } from './rng.js';
 import { lineOpenForRope } from './rope.js';
 import { game, keys, p, unseen, world } from './state.js';
-import { award } from './style.js';
+import { award, awardKill, finishing } from './style.js';
 import { PERFECT_PARRY, slashObject } from './sword.js';
 
 const hand = (name, data) => ({
@@ -54,6 +54,18 @@ export const HAND_MOVES = table([
   ['gazelle', { windup: 0.08, active: 0.2, recover: 0.2, reach: 28, push: 190, lift: 120, damage: 4, drop: true, through: true, leap: 175, trail: true }], // prettier-ignore
   ['backfist', { windup: 0.1, active: 0.1, recover: 0.17, reach: 30, step: 90, push: 120, stun: 0.9, damage: 3, spin: 1, through: true, trail: true }], // prettier-ignore
   ['haymaker', { windup: 0.15, active: 0.11, recover: 0.26, reach: 30, step: 190, push: 240, lift: 150, damage: 5, drop: true, through: true, loose: true, trail: true }], // prettier-ignore
+  // The old names for things. Up under the chin with the point of the elbow; down on the crown with it;
+  // both fists together; the heel that comes round at the ankles; the knee that jumps.
+  ['upelbow', { windup: 0.05, active: 0.09, recover: 0.13, reach: 23, step: 110, push: 30, lift: 190, stun: 0.9, damage: 3, through: true, pop: true, trail: true }], // prettier-ignore
+  ['sokti', { windup: 0.1, active: 0.1, recover: 0.2, reach: 25, step: 130, push: 40, damage: 4, drop: true, through: true, slam: true, trail: true }], // prettier-ignore
+  ['hanuman', { windup: 0.1, active: 0.12, recover: 0.26, reach: 27, step: 170, push: 150, lift: 340, damage: 5, drop: true, through: true, loose: true, trail: true }], // prettier-ignore
+  ['crocodile', { windup: 0.13, active: 0.13, recover: 0.22, reach: 32, step: 90, push: 130, lift: 110, damage: 4, spin: 1, drop: true, through: true, trail: true }], // prettier-ignore
+  ['switchkick', { windup: 0.07, active: 0.09, recover: 0.13, reach: 30, step: 110, push: 70, stun: 0.8, damage: 3, through: true, trail: true }], // prettier-ignore
+  ['question', { windup: 0.15, active: 0.12, recover: 0.24, reach: 30, step: 110, push: 230, lift: 140, damage: 5, drop: true, through: true, trail: true }], // prettier-ignore
+  ['jumpknee', { windup: 0.07, active: 0.26, recover: 0.16, reach: 25, push: 160, lift: 210, damage: 4, drop: true, through: true, leap: 195, trail: true }], // prettier-ignore
+  ['twinknee', { windup: 0.05, active: 0.09, recover: 0.11, reach: 21, step: 150, push: 25, lift: 90, stun: 0.9, damage: 2, through: true, pop: true }], // prettier-ignore
+  // One foot on their thigh, and over the top.
+  ['erawan', { windup: 0.1, active: 0.34, recover: 0.2, reach: 27, push: 60, damage: 5, drop: true, through: true, leap: 235, slam: true, trail: true }], // prettier-ignore
   // Off the floor. The light ones hold him up there; the last one brings everybody down.
   ['airjab', { windup: 0.035, active: 0.09, recover: 0.08, reach: 27, push: 25, stun: 0.6, float: 95, trail: true }],
   ['aircross', { windup: 0.045, active: 0.1, recover: 0.09, reach: 30, push: 30, lift: 90, stun: 0.8, damage: 2, through: true, pop: true, float: 125, trail: true }], // prettier-ignore
@@ -123,48 +135,63 @@ export const STRINGS = {
   S: 'jab',
   SS: 'reverse',
   SSS: 'hook',
-  SSSS: 'uppercut',
-  SSSSS: 'gazelle',
-  SSSSD: 'headkick',
-  SSSD: 'scorpion',
+  SSSS: 'upelbow',
+  SSSSS: 'hanuman',
+  SSSSD: 'question',
+  SSSD: 'switchkick',
+  SSSDS: 'upelbow',
+  SSSDSS: 'sokti',
+  SSSDD: 'crocodile',
   SSD: 'bodyhook',
   SSDS: 'overhand',
   SSDD: 'knee',
-  SSDDS: 'elbow',
-  SSDDSS: 'spinelbow',
-  SSDDD: 'axekick',
+  SSDDS: 'upelbow',
+  SSDDSS: 'erawan',
+  SSDDD: 'twinknee',
+  SSDDDS: 'spinelbow',
+  SSDDDD: 'jumpknee',
   SD: 'lowkick',
   SDS: 'reverse',
   SDSS: 'shovel',
   SDSSS: 'haymaker',
-  SDSSD: 'headkick',
-  SDSD: 'backkick',
+  SDSSD: 'question',
+  SDSD: 'switchkick',
+  SDSDS: 'elbow',
+  SDSDSS: 'erawan',
+  SDSDD: 'jumpknee',
   SDD: 'backkick',
   SDDS: 'superman',
-  SDDD: 'scorpion',
+  SDDD: 'crocodile',
   D: 'kick',
-  DD: 'backkick',
-  DDD: 'axekick',
-  DDS: 'superman',
+  DD: 'switchkick',
+  DDD: 'question',
+  DDS: 'elbow',
+  DDSS: 'spinelbow',
+  DDSD: 'twinknee',
+  DDSDS: 'sokti',
+  DDSDD: 'jumpknee',
   DS: 'reverse',
   DSS: 'checkhook',
   DSSS: 'backfist',
   DSSSS: 'haymaker',
   DSSD: 'headkick',
   DSD: 'knee',
-  DSDS: 'elbow',
-  DSDSS: 'shovel',
-  DSDD: 'scorpion',
-  SDSDS: 'superman',
-  DSDSSD: 'headkick',
-  DSDSSS: 'hook',
-  DSDSSSD: 'lowkick',
-  DSDSSSDS: 'overhand',
+  DSDS: 'upelbow',
+  DSDSS: 'sokti',
+  DSDD: 'twinknee',
+  DSDDD: 'jumpknee',
+  DSDDS: 'erawan',
+  DSDSD: 'switchkick',
+  DSDSDS: 'spinelbow',
+  DSDSDSD: 'crocodile',
+  DSDSDSDS: 'hanuman',
   // With an arrow: u is ↑ + S, k is ↑ + D, l is ↓ + S, w is ↓ + D.
   Sw: 'legsweep',
   Dk: 'flipkick',
   SSu: 'riser',
   SDw: 'legsweep',
+  DDk: 'flipkick',
+  DDw: 'crocodile',
   // From a jump, a string of their own: a for whatever is thrown in the air.
   aS: 'airjab',
   aSS: 'aircross',
@@ -191,19 +218,25 @@ export const STRINGS = {
   lS: 'reverse',
   lSS: 'shovel',
   lSSS: 'gazelle',
-  lSD: 'headkick',
+  lSD: 'question',
   ll: 'bodyhook',
   llS: 'checkhook',
-  llSS: 'haymaker',
+  llSS: 'hanuman',
   llu: 'riser',
   lD: 'lowkick',
-  lDS: 'backfist',
+  lDS: 'upelbow',
+  lDSS: 'erawan',
+  lDD: 'switchkick',
+  lDDS: 'spinelbow',
+  lDDD: 'jumpknee',
   Sl: 'bodyhook',
   Slu: 'riser',
   SlS: 'overhand',
   SlD: 'knee',
   SlDS: 'spinelbow',
-  SlDD: 'headkick',
+  SlDD: 'twinknee',
+  SlDDD: 'jumpknee',
+  SlDDS: 'sokti',
   SSw: 'legsweep',
   SSSu: 'riser',
   SDSu: 'riser',
@@ -211,10 +244,37 @@ export const STRINGS = {
   DSw: 'legsweep',
   DSSk: 'flipkick',
   DSDu: 'riser',
-  DSDSSw: 'legsweep',
+  DSDSSw: 'crocodile',
 };
 // The ones a trainer would shout.
 export const CALLS = {
+  SSSS: ['ONE, TWO, THREE, CHIN', 100],
+  SSSSS: ['HANUMAN PRESENTS THE RING', 230],
+  SSSSD: ['WAS THAT A QUESTION', 190],
+  SSSDSS: ['THE GIANT BOWS', 240],
+  SSSDD: ['CROCODILE SWEEPS ITS TAIL', 190],
+  SSDDSS: ['CLIMB THE MOUNTAIN', 260],
+  SSDDDS: ['BAMBOO THICKET', 230],
+  SSDDDD: ['MONKEY OVER THE WALL', 240],
+  SDSSD: ['DUTCH DRILL', 190],
+  SDSDSS: ['ELEPHANT STAIRS', 270],
+  SDSDD: ['FLOATING MARKET', 220],
+  SDDD: ['LOW TIDE', 150],
+  DDD: ['SAY IT AGAIN', 110],
+  DDSS: ['WET SEASON', 160],
+  DDSDS: ['BREAKING COCONUTS', 220],
+  DDSDD: ['TEMPLE STEPS', 230],
+  DDw: ['RIVER TAKES THE BRIDGE', 130],
+  DSDSS: ['PHONE BOOTH', 190],
+  DSDDD: ['KNEE, KNEE, SKY', 220],
+  DSDDS: ['STEP ON THE LOTUS', 230],
+  DSDSDSD: ['SEVENTH ROUND', 270],
+  DSDSDSDS: ['EIGHT LIMBS', 360],
+  lDSS: ['FROM THE CELLAR', 240],
+  lDDS: ['REVOLVING RESTAURANT', 210],
+  lDDD: ['BASEMENT TO BALCONY', 220],
+  SlDDD: ['LIVER, KNEE, KNEE, MOON', 250],
+  SlDDS: ['SIT, STAY', 230],
   aSSSS: ['ELBOW FROM THE TOP ROPE', 220],
   aSSSD: ['WINDMILL', 200],
   aSSuS: ['UP, UP AND DOWN', 230],
@@ -229,10 +289,8 @@ export const CALLS = {
   lSD: ['BASEMENT TO PENTHOUSE', 170],
   llSS: ['TWO FOR THE BODY', 200],
   llu: ['ELEVATOR', 140],
-  lDS: ['TURN AROUND', 140],
   DSSS: ['REVOLVING DOOR', 150],
   DSSSS: ['GOODNIGHT, EVERYBODY', 230],
-  SlDD: ['LOW ROAD, HIGH ROAD', 150],
   SSw: ['LOOK UP, FALL DOWN', 90],
   SSSu: ['THREE AND OUT', 130],
   SDSu: ['SHIN, CHIN, SKY', 130],
@@ -248,20 +306,20 @@ export const CALLS = {
   Slu: ['LIVER, THEN CHIN', 110],
   SlS: ['OVER THE TOP', 100],
   SlDS: ['CLOSE QUARTERS', 130],
-  SDSDS: ['LAST TRAIN', 170],
-  DSDSSD: ['UP THE STAIRS', 200],
-  DSDSSSDS: ['EIGHT LIMBS', 320],
-  SSSS: ['1 · 2 · 3 · 6', 90],
-  SSSSS: ['FIVE PIECE, TO GO', 180],
-  SSSSD: ['HANDS HIGH, SHIN HIGHER', 160],
-  SDSSD: ['DUTCH DRILL', 170],
   SDSSS: ['SHIN, CHIN, WINDOW', 170],
-  SSDDSS: ['BODY, KNEE, ELBOW, ELBOW', 190],
   SSDS: ['DIG AND DROP', 120],
-  DSDSS: ['PHONE BOOTH', 160],
   DSSD: ['KICK OUT, KICK IN', 140],
 };
 export const LABELS = {
+  upelbow: 'UP ELBOW',
+  sokti: 'ELBOW DOWN',
+  hanuman: 'BOTH FISTS',
+  crocodile: 'CROCODILE TAIL',
+  switchkick: 'SWITCH KICK',
+  question: 'QUESTION KICK',
+  jumpknee: 'JUMPING KNEE',
+  twinknee: 'KNEE, KNEE',
+  erawan: 'STEP UP ELBOW',
   bodyjab: 'BODY JAB',
   shovel: 'SHOVEL HOOK',
   checkhook: 'CHECK HOOK',
@@ -299,7 +357,16 @@ export const LABELS = {
 };
 const DOWN = 1.4;
 const LINGERS = 0.38; // how long a string waits for its next strike
-const TRICKS = {
+const TRICK_POINTS = {
+  upelbow: ['UP ELBOW', 80],
+  sokti: ['ELBOW DOWN', 100],
+  hanuman: ['BOTH FISTS', 140],
+  crocodile: ['CROCODILE TAIL', 120],
+  switchkick: ['SWITCH KICK', 60],
+  question: ['QUESTION MARK KICK', 120],
+  jumpknee: ['KHAO LOI', 120],
+  twinknee: ['KNEE, KNEE', 60],
+  erawan: ['OVER THE TOP', 150],
   shovel: ['SHOVEL HOOK', 60],
   checkhook: ['CHECK HOOK', 60],
   gazelle: ['LEAPING HOOK', 110],
@@ -352,7 +419,15 @@ export function begin(name, path = '', power = 0) {
   const m = HAND_MOVES[name],
     last = p.hand;
   if (!p.turned) p.face = heading() || p.face;
-  p.hand = { move: m, t: 0, hit: [], target: null, queued: '', path, pace: 1 };
+  p.hand = {
+    move: m,
+    t: 0,
+    hit: [],
+    target: null,
+    queued: '',
+    path,
+    pace: path.length > 1 ? BRISK + Math.min(4, path.length - 2) * 0.04 : 1.05,
+  };
   // Each strike is thrown from where the last one finished, not from a standstill.
   if (last && !last.target && phaseOf(last.move, last.t).name === 'recover')
     p.hand.from = { name: last.move.name, k: phaseOf(last.move, last.t).k };
@@ -360,8 +435,10 @@ export function begin(name, path = '', power = 0) {
   p.guardT = 0;
   p.dirTapAt = -1;
   p.handPath = path;
-  p.handUntil = game.sceneTime + total(m) + LINGERS;
-  if (path) markPress(path.at(-1), path.length === 1 || path.length === 2 && path[0] === 'a', total(m), LINGERS); // prettier-ignore
+  const lasts = total(m) / p.hand.pace;
+  p.handUntil = game.sceneTime + lasts + LINGERS;
+  if (path) markPress(path.at(-1), path.length === 1 || path.length === 2 && path[0] === 'a', lasts, LINGERS); // prettier-ignore
+  if (CALLS[path]) finishing(CALLS[path][0], lasts + 0.35);
   if (p.rope) return;
   if (m.leap && p.onGround) {
     p.vy = -m.leap;
@@ -431,7 +508,8 @@ const livePath = () => (game.sceneTime < p.handUntil && p.handPath) || '';
 // The string so far with this added, if that leads anywhere.
 const onward = (token, path = livePath()) => (STRINGS[path + token] ? path + token : '');
 // A strike that carries a string on comes at full speed. One on its own takes a little longer.
-const ALONE = 0.76;
+const ALONE = 0.9,
+  BRISK = 1.2;
 function strike(button, aim = aiming()) {
   const before = livePath();
   throwOne(button, aim);
@@ -728,7 +806,7 @@ export function calm(n) {
   n.lastSeen = { x: p.x, y: p.y };
 }
 // The boxer finishes people with his hands: so many times down, and they stay down.
-const COUNT = [1, 2, 2, 3];
+const COUNT = [1, 2, 2, 2];
 function outCold(n) {
   if (p.who !== 'boxer' || n === world.abbot || n.undying) return false;
   if (n.boss || n.clone) {
@@ -740,6 +818,7 @@ function outCold(n) {
   if (n.knocks < COUNT[MINDS[n.type].tier] + (n.armored ? 1 : 0)) return false;
   slashObject(n);
   award('OUT COLD', 120);
+  awardKill(n, ['KNOCKOUT', 40]);
   return true;
 }
 export function drop(n, lift) {
@@ -893,7 +972,7 @@ export function landHand(n) {
   }
   if (!m.light) shake(3);
   if (CALLS[p.hand.path] && STRINGS[p.hand.path] === m.name) award(...CALLS[p.hand.path]);
-  else if (TRICKS[m.name]) award(...TRICKS[m.name]);
+  else if (TRICK_POINTS[m.name]) award(...TRICK_POINTS[m.name]);
   if (m.float && !p.onGround) {
     p.vy = -m.float;
     p.fallApexY = p.y;

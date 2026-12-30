@@ -66,6 +66,7 @@ export default [
   // 62. Ramps, loose boulders and tired walls.
   {
     name: 'LOOSE STONE',
+    ropes: true,
     theme: 'mine',
     time: 270,
     mission: { kind: 'bowTargets' },
@@ -1268,6 +1269,7 @@ export default [
   // 78. Long downs to run and slide over.
   {
     name: 'GREEN SEA',
+    ropes: true,
     theme: 'forest',
     time: 270,
     mission: { kind: 'relic' },

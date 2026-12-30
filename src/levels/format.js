@@ -510,6 +510,7 @@ export function compile(doc) {
     wheels: [],
     rings: [],
     hangers: [],
+    seals: [],
     drafts: [],
     mounts: [],
     covers: [],

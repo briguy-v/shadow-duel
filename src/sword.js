@@ -43,6 +43,7 @@ const CHARGE_AFTER = 0.26,
   OFF_BEAT = 0.2, // extra cooldown for a swing that missed the rhythm
   GUARD_REGEN = 34;
 
+const TEMPO = 1.16; // how much faster than their written times blows are struck
 const DRAWN_ANGLE = -2.16; // where a held blade waits, as drawn in draw-figure.js
 export const armed = () =>
   p && !p.dead && game.state === 'playing' && !unseen() && bladed() && !p.swordLost && !game.lock;
@@ -137,7 +138,10 @@ export function startSwordStrike(name, { onBeat = false, perfect = false, drawn 
     ? 2
     : (keepsWeapon() && p.specials.dual.active > 0 ? 1.6 : 1) * (move.links ? 1 + 0.4 * p.whirl : 1);
   if (move.links) gatherSpeed(move);
-  p.slashDuration = total(move) / (TUNING.swingSpeed / 100) / pace;
+  // Everything is brisk, and each step of a string is brisker than the last.
+  p.flow = game.sceneTime < (p.flowUntil || 0) ? Math.min(4, (p.flow || 0) + 1) : 0;
+  p.slashDuration = total(move) / (TUNING.swingSpeed / 100) / pace / (TEMPO + p.flow * 0.05);
+  p.flowUntil = game.sceneTime + p.slashDuration + 0.45;
   // A blade already drawn back by the press has most of its wind-up behind it.
   const ready = drawn ? Math.min((game.sceneTime - p.swordHoldAt) / total(move), (0.6 * move.windup) / total(move)) : 0;
   p.slash = p.slashDuration * (1 - ready);

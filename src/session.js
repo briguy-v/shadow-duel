@@ -23,7 +23,8 @@ import { livesNow } from './settings.js';
 import { SLOWED, absorbShieldHit } from './specials.js';
 import { SPEEDRUN } from './speedrun.js';
 import { game, jumpKeys, keys, p, setPlayer, setWorld, world } from './state.js';
-import { freshStyle, gradeRoom, updateStyle } from './style.js';
+import { freshStyle, gradeRoom, setStyleGoal, updateStyle } from './style.js';
+import { standStill } from './thrall.js';
 
 export function fresh(i, resetDeaths = false, seed = SPEEDRUN.seedFor(i) ?? Math.floor(Math.random() * 2 ** 31)) {
   if (!game.replaying) endRecording('restart');
@@ -82,6 +83,7 @@ export function fresh(i, resetDeaths = false, seed = SPEEDRUN.seedFor(i) ?? Math
     alert: { x: world.spawn.x, y: world.spawn.y, ttl: 0, source: null },
   });
   world.style.foes = world.ninjas.filter((n) => !n.undying).length;
+  setStyleGoal();
   enterRoom();
   Object.assign(game, { hitStop: 0, slowT: 0, shake: 0, lock: null, nextLock: 0, marks: [] });
   const eye = cameraGoal();
@@ -311,10 +313,12 @@ export function tick(dt) {
   const theirs = p.specials.slow.active > 0 && !p.dead ? dt * SLOWED : dt;
   game.worldTime += theirs;
   updateMovers(theirs);
+  const wake = standStill();
   if (!updateLock(dt)) updatePlayer(dt);
   p.hurtT = Math.max(0, (p.hurtT || 0) - dt);
   noteFooting();
   if (!p.dead) updateHero(dt);
+  wake?.();
   if (!p.dead) updateMounts(dt);
   updatePortals(dt, theirs);
   updateObjects(theirs, dt);

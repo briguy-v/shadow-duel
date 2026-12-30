@@ -303,6 +303,7 @@ export default [
   // 45. Ramps, loose boulders and tired walls.
   {
     name: 'ROCKFALL',
+    ropes: true,
     theme: 'mine',
     time: 265,
     mission: { kind: 'relic' },

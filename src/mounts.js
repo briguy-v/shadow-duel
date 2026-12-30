@@ -6,6 +6,7 @@ import { burst, shake } from './effects.js';
 import { clamp } from './math.js';
 import { game, keys, p, world } from './state.js';
 import { award, awardKill } from './style.js';
+import { beastRuns, led } from './thrall.js';
 
 // Things to ride. A horse for the cowboy, who only has to touch it; and for the druid, who asks
 // first (A), wolves, stags, horses, and now and then a small dragon.
@@ -38,6 +39,7 @@ export function getOn(m) {
 export function hopOff(vy = -210) {
   const m = p.mount;
   if (!m) return null;
+  if (p.who === 'druid') m.tame = m.friend = false;
   Object.assign(m, { ridden: false, x: p.x, y: p.y, vx: p.vx * 0.6, vy: 0, off: 0.9 });
   p.mount = null;
   p.y -= 6;
@@ -57,11 +59,17 @@ export function thrownOff() {
   shake(5);
   award('THROWN', 0);
 }
+// His own wings keep him up; they do not take him any higher than where he first opened them.
+// Anything taller wants a stag, a dragon or somebody else's legs.
 export function flap(strength = 1) {
+  if (!p.mount) {
+    if (p.vy < -45) return false; // still on the way up
+    p.wingTop ??= p.y;
+  }
   if (game.sceneTime - (p.flappedAt ?? -9) < 0.13) return false;
   p.flappedAt = game.sceneTime;
   p.flapT = 0.3;
-  p.vy = Math.max(-345, Math.min(p.vy, 60) - 235 * strength);
+  p.vy = p.mount ? Math.max(-345, Math.min(p.vy, 60) - 235 * strength) : -clamp((p.y - p.wingTop) * 7, 0, 260);
   p.jumpActive = false;
   p.fallApexY = p.y;
   burst(p.x, p.y + 4, '#e9e6ee', 2, 40);
@@ -136,6 +144,10 @@ function roam(o, dt) {
     if (o.y < -60 || Math.abs(o.x - p.x) > 1400) o.alive = false;
     return;
   }
+  if (led(o)) {
+    beastRuns(o, dt);
+    return settle(o, dt);
+  }
   const foe = o.tame && o.kind === 'wolf' && !(o.bolt > 0) && hostiles(o, 230)[0],
     gap = p.x - o.x,
     follow = o.tame && !foe && Math.abs(gap) > 64 && Math.abs(gap) < 700,
@@ -145,6 +157,9 @@ function roam(o, dt) {
   o.vx = way ? clamp(o.vx + way * 900 * dt, -top, top) : o.vx * Math.exp(-7 * dt);
   if (way && o.onGround && (pointInSolid(o.x + way * 20, o.y, 5) || (follow && p.y < o.y - 70 && Math.abs(gap) < 160))) o.vy = -430; // prettier-ignore
   if (foe) petBite(o, foe);
+  settle(o, dt);
+}
+function settle(o, dt) {
   o.step += Math.abs(o.vx) * dt;
   o.vy = clamp(o.vy + PHYS.gravityRelease * PHYS.gravityCoefficient * dt, -520, 700);
   const feet = o.y + o.r;
@@ -153,6 +168,7 @@ function roam(o, dt) {
   o.onGround = false;
   const ledges = o.vy >= 0 ? world.oneways.filter((q) => o.x > q.bounds.minX - 4 && o.x < q.bounds.maxX + 4 && feet <= q.bounds.minY + 4) : []; // prettier-ignore
   for (const s of [...nearby(o.x, o.y), ...ledges, ...world.movers]) {
+    if (s.bramble) continue; // they know the way through
     const hit = circlePoly(o.x, o.y, o.r, s.poly, s.bounds);
     if (!hit) continue;
     const into = o.vx * hit.normal.x + o.vy * hit.normal.y;

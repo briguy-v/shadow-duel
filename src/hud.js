@@ -105,7 +105,7 @@ function renderKeys() {
     list = p.swordLost && !bow ? HANDS : CONTROLS[p.who],
     extra = [
       ...(bow ? [['BOW: HOLD S', 'DRAW'], ['D', 'DROP BOW']] : []), // prettier-ignore
-      ...(world.ropes && !list.some(([key]) => key === 'W') ? [['W', 'ROPE']] : []),
+      ...(hasRope() && p.who !== 'sickle' && !list.some(([key]) => key === 'W') ? [['W', 'ROPE']] : []),
       ...(gating() ? [['F', 'GATE']] : p.rangedMode === 'chain' ? [['F', 'CHAIN']] : []),
       ...(p.specials.queue.pending.length ? [['Q', p.specials.queue.pending[0].toUpperCase()]] : []),
     ],
@@ -128,7 +128,7 @@ export function renderHUD() {
   write(el('timerInfo'), world.sandbox || world.endless ? '∞' : `ROOM ${Math.max(0, Math.ceil(game.time))}s`);
   renderRun();
   renderReplay();
-  write(el('goldInfo'), '◆ ' + game.bank);
+  write(el('goldInfo'), '● ' + game.bank);
   write(el('livesInfo'), game.maxLives > 1 || game.lives > 1 ? hearts(game.lives, game.maxLives) : '');
   write(el('deathInfo'), '× ' + game.deaths);
   write(el('ownLabel'), p.swordLost ? 'GUARD' : FIGHTERS[p.who].a);

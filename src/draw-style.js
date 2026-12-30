@@ -5,8 +5,26 @@ import { heatLetter } from './style.js';
 import { view } from './view.js';
 
 // The style meter in the top corner, and the grade as a room ends.
-const INKS = { D: '#6c6776', C: '#4b6f86', B: '#3f7a80', A: '#b07d10', S: '#b3303c' };
+const INKS = { '★': '#b07d10', D: '#6c6776', C: '#4b6f86', B: '#3f7a80', A: '#b07d10', S: '#b3303c' };
 
+// How far along the other way out is.
+function drawGoal(s, field) {
+  const w = 132,
+    x = field.x + field.width - 34 - w,
+    y = field.y + (view.phone ? 58 : 26),
+    k = Math.min(1, s.points / s.goal);
+  c.fillStyle = 'rgba(28,25,34,.62)';
+  c.beginPath();
+  c.roundRect(x - 8, y - 8, w + 16, 27, 7);
+  c.fill();
+  c.fillStyle = 'rgba(255,255,255,.18)';
+  c.fillRect(x, y + 10, w, 4);
+  c.fillStyle = s.won ? '#8fe0b8' : '#f4c93d';
+  c.fillRect(x, y + 10, w * k, 4);
+  c.font = '800 11px ui-monospace,monospace';
+  c.textAlign = 'left';
+  c.fillText(s.won ? '★ WON ON STYLE' : `★ STYLE ${s.points}/${s.goal}`, x, y + 5);
+}
 export function drawStyle() {
   const s = world.style,
     field = viewport();
@@ -43,6 +61,7 @@ export function drawStyle() {
     c.fillStyle = '#36333d';
     c.fillText('ANY KEY · AGAIN     R · WATCH THAT RUN', field.x + field.width / 2, field.y + 210);
   }
+  if (s.goal && !p.dead) drawGoal(s, field);
   const show = Math.min(1, s.heat / 6);
   if (show > 0 || s.popups.length) {
     const right = field.x + field.width - 34,

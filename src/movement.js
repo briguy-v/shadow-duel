@@ -14,7 +14,7 @@ import { flap, ride, steer } from './mounts.js';
 import { passPlayer } from './portals.js';
 import { updateDeathRagdoll } from './ragdoll.js';
 import { updateAltWeapons } from './ranged.js';
-import { grabRope, ropeEndpoint, ropeSpent, throwRope, updateRope } from './rope.js';
+import { grabRope, leaveRope, ropeEndpoint, ropeSpent, throwRope, updateRope } from './rope.js';
 import { die } from './session.js';
 import { updateSpecials } from './specials.js';
 import { game, keys, p, unseen, world } from './state.js';
@@ -141,7 +141,7 @@ export function resolveCollisions() {
     groundObject = null,
     groundNormal = { x: 0, y: -1 },
     wallNormal = null;
-  const shapes = [...nearby(p.x, p.y)];
+  const shapes = p.mount ? [...nearby(p.x, p.y)].filter((s) => !s.bramble) : [...nearby(p.x, p.y)];
   for (const m of world.movers)
     if (Math.abs(m.bounds.center.x - p.x) < 170 && Math.abs(m.bounds.center.y - p.y) < 100) shapes.push(m);
   for (const b of world.boulders) if (b.alive && distance(b, p) < 90) shapes.push(b);
@@ -670,12 +670,10 @@ export function updatePlayer(dt) {
       p.slideAttack = false;
     }
     if (p.rope) {
-      p.rope = null;
-      p.vy -= 90 * (unseen() ? STEALTH_JUMP_SCALE : 1);
-      p.jumpActive = true;
-      p.jumpAge = 0.1;
+      leaveRope(horizontal);
       jumped = true;
     } else if (p.onGround || p.coyote > 0) {
+      p.wingTop = null;
       // Off a rising slope, the climb goes into the jump.
       const climb = p.onGround ? Math.min(0, p.vy) * 0.55 : 0;
       p.vy =
