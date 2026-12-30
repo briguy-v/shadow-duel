@@ -7,6 +7,7 @@ import { closeOverlay, overlay, showOverlay } from './hud.js';
 import { aimUp } from './karate.js';
 import { spawnLab } from './lab.js';
 import { LAB } from './levels/index.js';
+import { hopOff } from './mounts.js';
 import { beginSlide, dropThroughPlatform, registerDashTap } from './movement.js';
 import { altWeaponDown, altWeaponUp, bowDrawDown, bowDrawUp, cancelAltWeapon } from './ranged.js';
 import { forget, noteInput, replay, shelf, stopWatching, toggleKeep, watchRun } from './replays.js';
@@ -28,7 +29,8 @@ const COMMANDS = {
   // A key goes down for the first time.
   press(key) {
     keys.add(key);
-    if (key === 'ArrowDown' && !p.rope) {
+    if (key === 'ArrowDown' && p.mount && p.onGround) hopOff();
+    else if (key === 'ArrowDown' && !p.rope) {
       p.downAt = game.sceneTime;
       if (p.swordHeld && askPlunge()) return;
       if (feint()) return;
@@ -122,11 +124,7 @@ const COMMANDS = {
   },
 };
 const perform = (command, detail) => {
-  if (!p.reviving) return COMMANDS[command](detail);
-  // Between lives, keys are only remembered.
-  if (command === 'press') keys.add(detail);
-  if (command === 'release') keys.delete(detail);
-  if (command === 'letGo') keys.clear();
+  return COMMANDS[command](detail);
 };
 replay.perform = perform;
 export function send(command, detail) {
@@ -180,12 +178,7 @@ export function handleKeyDown(e) {
     e.preventDefault();
     return;
   }
-  if (
-    key === 'KeyR' &&
-    !e.repeat &&
-    !p.reviving &&
-    (p.dead ? p.deadT <= 0.4 : game.offer || game.state !== 'playing')
-  ) {
+  if (key === 'KeyR' && !e.repeat && (p.dead ? p.deadT <= 0.4 : game.offer || game.state !== 'playing')) {
     e.preventDefault();
     if (game.offer && !p.dead) watchRun(game.offer.id);
     else watchLast();
@@ -198,10 +191,10 @@ export function handleKeyDown(e) {
   if (pauses || key === 'KeyT') {
     if (e.repeat) return;
     if (pauses) pause();
-    else if (game.state === 'playing' && (!p.dead || p.reviving || p.deadT <= 0)) fresh(game.levelIndex);
+    else if (game.state === 'playing' && (!p.dead || p.deadT <= 0)) fresh(game.levelIndex);
     return;
   }
-  if (p.dead && !p.reviving) {
+  if (p.dead) {
     if (game.state !== 'playing') return; // a menu is open
     // One full second of death cannot be skipped. After it the same key that starts
     // the next try also does its own job.
@@ -231,7 +224,7 @@ for (const button of document.querySelectorAll('[data-action],[data-control],[da
   button.addEventListener(
     'pointerdown',
     (e) => {
-      if (p?.dead && !p.reviving && !MENUS.has(button.dataset.action)) {
+      if (p?.dead && !MENUS.has(button.dataset.action)) {
         e.preventDefault();
         e.stopImmediatePropagation();
         deadRestartButtons.add(button);

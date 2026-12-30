@@ -113,6 +113,49 @@ export const KITS = {
     DDDS: step('split', 'STRAIGHT THROUGH', ['SILVER LEAF', 200]),
     DDl: step('slideshot', 'SLIDE SHOT', ['UNDERGROWTH', 150]),
   },
+  druid: {
+    S: step('staffswing', 'STAFF'),
+    SS: step('staffback', 'AND BACK'),
+    SSS: step('staffspin', 'ROUND'),
+    SSSS: step('staffslam', 'DOWN', ['TIMBER', 120]),
+    SSSD: step('orb', 'SEED OF LIGHT', ['SOW THE WIND', 140]),
+    SSSu: step('staffrise', 'UPROOT', ['UPROOTED', 140]),
+    SSD: step('orb', 'SEED OF LIGHT'),
+    SSDS: step('staffpoke', 'THRUST', ['SPARK AND STONE', 140]),
+    SSDD: step('orb', 'SEED OF LIGHT', ['TWO SEEDS', 130]),
+    SSu: step('staffrise', 'UPROOT'),
+    SSuS: step('staffspin', 'ROUND', ['WINDFALL', 160]),
+    SSuD: step('orb', 'SEED OF LIGHT', ['LIGHTNING TREE', 170]),
+    SSx: step('roots', 'ROOTS', ['TAKE ROOT', 150]),
+    Sl: step('staffsweep', 'SWEEP'),
+    SlS: step('staffslam', 'DOWN', ['TREAD SOFTLY', 150]),
+    SlD: step('orb', 'SEED OF LIGHT', ['UNDER AND THROUGH', 140]),
+    SD: step('orb', 'SEED OF LIGHT'),
+    SDS: step('staffspin', 'ROUND', ['DANDELION CLOCK', 140]),
+    SDD: step('orb', 'SEED OF LIGHT', ['SPRING CAME', 120]),
+    Sw: step('updraft', 'UPDRAFT'),
+    SwS: step('staffrise', 'UPROOT', ['LEAVES IN A STORM', 180]),
+    D: step('orb', 'SEED OF LIGHT'),
+    DS: step('staffpoke', 'THRUST'),
+    DSS: step('staffspin', 'ROUND', ['OLD GROWTH', 150]),
+    DSD: step('orb', 'SEED OF LIGHT', ['LIGHT, STICK, LIGHT', 160]),
+    DD: step('orb', 'SEED OF LIGHT'),
+    DDD: step('orb', 'SEED OF LIGHT', ['FIREFLIES', 120]),
+    DDS: step('staffslam', 'DOWN', ['HARVEST', 150]),
+    w: step('updraft', 'UPDRAFT'),
+    wS: step('staffrise', 'UPROOT', ['HIGHER', 110]),
+    wD: step('orb', 'SEED OF LIGHT', ['SKYLARK', 120]),
+    x: step('roots', 'ROOTS'),
+    xS: step('staffslam', 'DOWN', ['STAND STILL', 130]),
+    xSS: step('staffspin', 'ROUND', ['CLEAR THE UNDERGROWTH', 190]),
+    xD: step('orb', 'SEED OF LIGHT', ['EASY PICKING', 130]),
+    u: step('staffrise', 'UPROOT'),
+    uS: step('staffspin', 'ROUND'),
+    uSS: step('staffslam', 'DOWN', ['ACORN, OAK, AXE', 180]),
+    l: step('staffsweep', 'SWEEP'),
+    lS: step('staffback', 'AND BACK'),
+    lSD: step('orb', 'SEED OF LIGHT', ['MULCH', 150]),
+  },
   // The blade keeps its own rhythm; these are what his mind adds to it.
   psion: {
     S: step('blade', 'BLADE'),
@@ -135,7 +178,7 @@ export const KITS = {
     PPE: step('nova', 'NOVA', ['TIDE OUT', 180]),
   },
 };
-const LINGER = 0.45; // how long a string waits for its next key once a move is over
+const LINGER = 0.54; // how long a string waits for its next key once a move is over
 
 export const kitPath = () => (game.sceneTime < p.kitUntil && p.kitPath) || '';
 // What this key would do now, without doing it.

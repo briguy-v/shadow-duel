@@ -15,7 +15,7 @@ export const FIGHTERS = {
   gunslinger: {
     name: 'COWBOY',
     about:
-      'Six shots, then A to reload. Out of bullets, S is the butt of the gun and his boot. He climbs walls, slowly. W throws his lasso, and he can shoot from it.',
+      'Six shots, then A to reload. Out of bullets, S is the butt of the gun and his boot. He climbs walls, or jumps off them, and there is a small horse that never stands still. W throws his lasso, and he can shoot from it.',
     keys: 'S SHOOT, HOLD TO FAN · ARROWS AIM · A RELOAD · D HIT WITH THE GUN · ↓ + D KICK · E GUARD · ↑ AGAINST A WALL CLIMBS · W LASSO',
     a: 'RELOAD',
     d: 'GUN BUTT',
@@ -23,7 +23,8 @@ export const FIGHTERS = {
   },
   sickle: {
     name: 'CHAIN SCYTHE',
-    about: 'A chain that builds up speed. It is his rope too: A. Hold jump and he spins it overhead like a propeller.',
+    about:
+      'A chain that builds up speed. It holds on gold, and he swings from it: A. Hold jump and he spins it overhead like a propeller.',
     keys: 'S WHIP · ↑ + S THROW · ↓ + S CIRCLE · HOLD S WIND UP · D DRAG THEM IN · ↑ + D ZIP TO THEM · A SWING FROM THE CHAIN · HOLD JUMP PROPELLER · E GUARD',
     a: 'CHAIN',
     d: 'DRAG IN',
@@ -32,7 +33,7 @@ export const FIGHTERS = {
   psion: {
     name: 'STAR PSYCHIC',
     about:
-      'Red blade, huge jumps, and he hangs in the air as long as you hold them. Blinks any way, and off walls. Hold A to lift someone.',
+      'Red blade, huge jumps, and he hangs in the air as long as you hold them. Blinks any way. Hold A to lift someone.',
     keys: 'S BLADE · A PUSH · ↓ + A PULL · HOLD A LIFT · D THROW · E GUARD · HOLD JUMP HOVER · DOUBLE TAP ANY ARROW TO BLINK',
     a: 'PUSH',
     d: 'THROW',
@@ -45,6 +46,15 @@ export const FIGHTERS = {
     keys: 'S BOW, HOLD TO DRAW · ARROWS AIM · HOLD A SNEAK · D STAB · E GUARD · HOLD JUMP TO GLIDE, S SHOOTS LEFT OR RIGHT',
     a: 'SNEAK',
     d: 'KNIFE',
+    e: 'GUARD',
+  },
+  druid: {
+    name: 'DRUID',
+    about:
+      'Flaps his wings to fly: jump, again and again. A bends an animal to his will, or a person for a while, and A again beside an animal is a ride. Now and then, a small dragon.',
+    keys: 'JUMP, AGAIN AND AGAIN: FLY · S STAFF · HOLD S A BIG SEED OF LIGHT · D A SMALL ONE · ↑ + D UPDRAFT · ↓ + D ROOTS · A MIND CONTROL, OR RIDE · ↓ GET OFF · E GUARD',
+    a: 'CHARM',
+    d: 'LIGHT',
     e: 'GUARD',
   },
   boxer: {
@@ -96,12 +106,15 @@ export const CONTROLS = {
     ['↓ D', 'KICK'],
     ['E', 'GUARD, PARRY'],
     ['→ ↑ AT A WALL', 'CLIMB'],
+    ['JUMP AT A WALL', 'JUMP OFF IT'],
+    ['RIDING: ← →', 'TURN'],
+    ['RIDING: ↓', 'GET OFF'],
     ['W', 'LASSO'],
   ],
   sickle: [
     ...MOVE,
     ['HOLD JUMP', 'PROPELLER'],
-    ['A', 'SWING FROM THE CHAIN'],
+    ['A', 'SWING FROM GOLD'],
     ['S', 'WHIP'],
     ['↑ S', 'THROW'],
     ['↓ S', 'CIRCLE'],
@@ -115,7 +128,7 @@ export const CONTROLS = {
     ...MOVE.filter(([, does]) => does !== 'DASH'),
     ['HOLD JUMP', 'HOVER'],
     ['ANY ARROW ×2', 'BLINK'],
-    ['JUMP AT A WALL', 'BLINK OFF IT'],
+    ['JUMP AT A WALL', 'KICK OFF, HARD'],
     ...BLADE.slice(0, 4),
     ['A', 'PUSH'],
     ['↓ A', 'PULL'],
@@ -132,6 +145,21 @@ export const CONTROLS = {
     ['HOLD A', 'SNEAK'],
     ['A + D', 'SILENT KILL'],
     ['D', 'STAB, NOW AND THEN'],
+    ['E', 'GUARD, PARRY'],
+  ],
+  druid: [
+    ...MOVE,
+    ['JUMP, JUMP, JUMP', 'FLY'],
+    ['HOLD JUMP', 'COME DOWN SLOWLY'],
+    ['S', 'STAFF'],
+    ['↑ S / ↓ S', 'UPROOT, SWEEP'],
+    ['HOLD S', 'BIG LIGHT'],
+    ['D', 'LIGHT'],
+    ['↑ D', 'UPDRAFT'],
+    ['↓ D', 'ROOTS'],
+    ['A', 'CONTROL ANIMALS, PEOPLE'],
+    ['A, BESIDE AN ANIMAL', 'RIDE IT'],
+    ['↓, RIDING', 'GET OFF'],
     ['E', 'GUARD, PARRY'],
   ],
   boxer: [...HANDS, ['JUMP, S / D', 'AIR COMBOS']],

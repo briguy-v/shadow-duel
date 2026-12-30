@@ -1,6 +1,7 @@
 // A hollow tower around one great bell. Spiral up the galleries and clear the roost.
 export default {
   name: 'THE BELFRY',
+  theme: 'clockwork',
   tip: 'A raises your guard. Raise it just before a blow lands to parry, then S to riposte.',
   time: 200,
   mission: { kind: 'batHunt' },

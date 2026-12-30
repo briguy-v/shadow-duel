@@ -7,7 +7,7 @@ import { handHits } from './karate.js';
 import { plank } from './levels/pieces.js';
 import { TAU, clamp, distance } from './math.js';
 import { die } from './session.js';
-import { p, world } from './state.js';
+import { game, p, world } from './state.js';
 import { award } from './style.js';
 import { damageArmoredEnemy, slashHits, slashObject } from './sword.js';
 
@@ -207,7 +207,10 @@ export function settleContraptions() {
 
 // ---------------------------------------------------------------- the hook
 // The ring, boulder or beast a cast would catch: near the line of aim and in clear sight.
-export function hookable(from, aim, range, clear) {
+// Rising air comes in gusts: how hard this one is blowing just now, 0.2 to 1.
+export const gust = (i, t = game.sceneTime) =>
+  Math.max(0.2, 0.6 + 0.32 * Math.sin(t * (0.9 + (i % 4) * 0.23) + i * 2.1) + 0.14 * Math.sin(t * 2.9 + i));
+export function hookable(from, aim, range, clear, slack = 0.86) {
   let best = null;
   for (const o of [...world.rings, ...world.boulders, ...(world.boss?.hooks || [])]) {
     if (o.alive === false || o.done) continue;
@@ -216,7 +219,7 @@ export function hookable(from, aim, range, clear) {
       len = Math.hypot(dx, dy);
     if (len < 26 || len > range + 25) continue;
     const dot = (dx * aim.x + dy * aim.y) / len;
-    if (dot < 0.86 || !clear(from, { x: o.x - (dx / len) * o.r * 1.4, y: o.y - (dy / len) * o.r * 1.4 })) continue;
+    if (dot < slack || !clear(from, { x: o.x - (dx / len) * o.r * 1.4, y: o.y - (dy / len) * o.r * 1.4 })) continue;
     const score = len * 0.35 + (1 - dot) * 900;
     if (!best || score < best.score) best = { o, score };
   }

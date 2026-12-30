@@ -1,6 +1,7 @@
 // Climb inside, floor by floor, then descend the broken outer face.
 export default {
   name: 'BROKEN WATCHTOWER',
+  theme: 'castle',
   tip: 'A blow that glints is real. One that does not is a fake.',
   time: 185,
   mission: { kind: 'hunt' },

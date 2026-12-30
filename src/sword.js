@@ -2,6 +2,7 @@
 // Enemy decisions live in minds.js; posture and wounds for both sides live in duel.js.
 import { explodeBird } from './beasts.js';
 import { COMBAT, PHYS, TUNING } from './config.js';
+import { staffUp } from './druid.js';
 import { fallenBody, makeNoise, openToFeint, strikeFighter } from './duel.js';
 import { burst, shake, slowMotion, sparks } from './effects.js';
 import {
@@ -336,6 +337,10 @@ export function swordButtonDown() {
     startHand('S');
     return;
   }
+  if (p.mount?.kind === 'dragon') {
+    p.mount.fire = true;
+    return;
+  }
   if (p.who === 'gunslinger') return triggerDown();
   if (p.swordHeld) return;
   if ((keys.has('ArrowDown') || game.sceneTime - p.downAt < 0.12) && askPlunge()) return;
@@ -357,6 +362,10 @@ export function swordButtonUp(cancel = false) {
     return releaseHand(cancel);
   }
   p.handHeldAt = -1;
+  if (p.mount?.fire) {
+    p.mount.fire = false;
+    return;
+  }
   if (p.who === 'gunslinger') return triggerUp();
   const swing = p.swordHeld && !cancel && !p.rushed && !p.dead && game.state === 'playing' && !game.lock,
     full = p.charge >= 1;
@@ -364,6 +373,7 @@ export function swordButtonUp(cancel = false) {
   p.charge = 0;
   if (!swing) return;
   if (p.who === 'sickle') chainUp(full);
+  else if (p.who === 'druid') staffUp(full);
   else if (full) startSwordStrike(keys.has('ArrowUp') ? 'rise' : 'heavy', { drawn: true });
   else releaseSwing();
 }

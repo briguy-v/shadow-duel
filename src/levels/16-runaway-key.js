@@ -1,6 +1,7 @@
 // Corner the courier on the ground floor, then carry the key up the pagoda.
 export default {
   name: 'THE RUNAWAY KEY',
+  theme: 'town',
   time: 200,
   mission: { kind: 'courier' },
   tracks: [['eye', 10, 30, 29, 30]],

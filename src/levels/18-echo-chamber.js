@@ -1,6 +1,7 @@
 // Rooms within rooms. In from below, around, and down into the heart.
 export default {
   name: 'ECHO CHAMBER',
+  theme: 'cavern',
   tip: 'Plate stops every cut until you break the wearer. Empty the yellow bar first.',
   time: 225,
   mission: { kind: 'hunt' },

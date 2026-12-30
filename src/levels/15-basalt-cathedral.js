@@ -1,6 +1,7 @@
 // A pointed vault over an open nave. The relic hangs in the rose window.
 export default {
   name: 'BASALT CATHEDRAL',
+  theme: 'cavern',
   tip: 'A red blade cannot be blocked. Parry it on time or get out of the way.',
   time: 215,
   mission: { kind: 'relic' },

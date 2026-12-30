@@ -16,7 +16,6 @@ import { game, p, world } from './state.js';
 import { award } from './style.js';
 import { answerBlow, spendGuard } from './sword.js';
 
-const GRIT = 5; // blows he can take from the Abbot
 // `name` is the pose. low: jump it. high: duck or slide under it. next: runs straight on.
 const blow = (name, data) => ({
   name,
@@ -51,7 +50,7 @@ const KNOWS = [
 const LINES = [null, 'AGAIN. PROPERLY.', 'NOW I STOP TEACHING.'];
 
 export function prepareAbbot(b, at) {
-  Object.assign(b, { hp: 66, maxHP: 66, notches: [22, 44], grit: GRIT, maxGrit: GRIT });
+  Object.assign(b, { hp: 66, maxHP: 66, notches: [22, 44] });
   world.abbot = {
     x: at.x,
     y: at.y,
@@ -102,7 +101,7 @@ function hurt(a, amount) {
   // A stage ends: he breaks off, bows, and comes back with more.
   b.hp = floor;
   b.stage++;
-  b.grit = Math.min(b.maxGrit, b.grit + 1);
+  game.lives = Math.min(game.maxLives, game.lives + 1);
   a.shout = 1.5;
   a.open = 0;
   a.hand = null;

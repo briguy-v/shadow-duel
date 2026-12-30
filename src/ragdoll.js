@@ -150,6 +150,9 @@ export function drawDeathRagdoll() {
     c.quadraticCurveTo(11, 0, 0, 13);
     c.stroke();
     line(0, -13, 0, 13, 0.9, '#817471');
+  } else if (p.who === 'druid') {
+    out(30, 2.8, '#6b4a2d', -18);
+    out(34, 5, '#8fe39a', 30);
   } else out(KATANA.playerLength, 2.4, '#050506');
   c.restore();
 }

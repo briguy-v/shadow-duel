@@ -3,6 +3,7 @@
 // Its only lethal counter is a rising katana cut while sliding under the torso.
 import { circlePoly, nearby, pointInSolid } from './collision.js';
 import { COMBAT, PHYS } from './config.js';
+import { flyPet } from './druid.js';
 import { burst } from './effects.js';
 import { handHits, shoveBeast, swatsBats } from './karate.js';
 import { clamp, distance } from './math.js';
@@ -138,6 +139,10 @@ export function updateBats(dt) {
       continue;
     }
     b.phase += dt * 6;
+    if (b.friend) {
+      flyPet(b, dt);
+      continue;
+    }
     const range = distance(p, b),
       active = !p.dead && !hidden() && range < 300;
     const canSee = active && sightClear(b, p);

@@ -168,6 +168,19 @@ export const MINDS = {
     moves: ['slash', 'lunge', 'ankle', 'return'],
     chain: 'return',
   }),
+  // A staff up close. The rest of him is in druid-foe.js.
+  druid: mind(2, {
+    reflex: 0.5,
+    posture: 70,
+    hp: 2,
+    speed: 190,
+    guard: 0.4,
+    evade: 0.5,
+    rest: 1.1,
+    range: 78,
+    spacing: [110, 190],
+    moves: ['slash', 'ankle', 'lunge'],
+  }),
   // What he does with the bow is in bowman.js.
   elf: mind(2, { ranged: true, posture: 45, hp: 2, evade: 0.85, speed: 214, moves: [] }),
   // Light hands push you about. The one that ends it, he has to wind up for.

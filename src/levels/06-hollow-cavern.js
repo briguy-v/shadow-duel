@@ -1,6 +1,7 @@
 // Terraces climb a cave shaft; each one looks across the void at its target.
 export default {
   name: 'THE HOLLOW CAVERN',
+  theme: 'cavern',
   tip: 'Assassins want your back. Keep turning to face them.',
   time: 205,
   mission: { kind: 'bowTargets' },

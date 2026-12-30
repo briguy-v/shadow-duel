@@ -3,6 +3,7 @@ export default [
   // 41. Rooms within rooms.
   {
     name: 'NESTED HALLS',
+    theme: 'castle',
     time: 205,
     mission: { kind: 'hunt' },
     tracks: [['eye', 13, 26, 22, 26]],
@@ -65,6 +66,7 @@ export default [
   // 42. Great beams fallen across each other.
   {
     name: 'FALLEN TIMBER',
+    theme: 'rooftops',
     time: 265,
     mission: { kind: 'bowTargets' },
     weapon: 'bow',
@@ -156,6 +158,7 @@ export default [
   // 43. Columns over a floor nobody wants to land on.
   {
     name: 'IRON REEDS',
+    theme: 'swamp',
     time: 205,
     mission: { kind: 'hunt' },
     map: String.raw`
@@ -217,6 +220,7 @@ export default [
   // 44. Naves on round arches, one above another.
   {
     name: 'THE LONG CHOIR',
+    theme: 'temple',
     tip: 'A tower shield has no back and no lid.',
     time: 255,
     mission: { kind: 'batHunt' },
@@ -299,6 +303,7 @@ export default [
   // 45. Ramps, loose boulders and tired walls.
   {
     name: 'ROCKFALL',
+    theme: 'mine',
     time: 265,
     mission: { kind: 'relic' },
     tracks: [['seesaw', 47, 42, 53, 42]],
@@ -372,6 +377,7 @@ export default [
   // 46. No way across without the hook.
   {
     name: 'THE ICE CHIMNEY',
+    theme: 'snow',
     ropes: true,
     tip: 'Ice gives no grip, to feet or hook. Go up by the rings: hold ↑ to climb the rope.',
     time: 200,
@@ -468,6 +474,7 @@ export default [
   // 47. Curled walls and a tower between them.
   {
     name: 'CURLED CANYON',
+    theme: 'canyon',
     ropes: true,
     tip: 'W throws the hook. Swing, let go at the top, and you keep the speed.',
     time: 265,
@@ -555,6 +562,7 @@ export default [
   // 48. Two great wedges that nearly meet.
   {
     name: 'SAND CLOCK',
+    theme: 'desert',
     tip: 'Six shots, then he has to reload. The line shows where the next one goes: duck under it.',
     time: 205,
     mission: { kind: 'hunt' },
@@ -617,6 +625,7 @@ export default [
   // 49. Broken floors, ramps and overhangs.
   {
     name: 'DRIPSTONE',
+    theme: 'cavern',
     time: 235,
     mission: { kind: 'keys' },
     tracks: [
@@ -682,6 +691,7 @@ export default [
   // 50. No way across without the hook.
   {
     name: 'ON A LEASH',
+    theme: 'circus',
     ropes: true,
     tip: 'Give the boulder a push. That wall has seen better days.',
     time: 240,
@@ -753,6 +763,7 @@ export default [
   // 51. Stone seats round a stage, under a shell.
   {
     name: 'AN EMPTY HOUSE',
+    theme: 'dojo',
     time: 265,
     mission: { kind: 'hunt' },
     tracks: [['seesaw', 43, 41, 49, 41]],
@@ -822,6 +833,7 @@ export default [
   // 52. Rows of arches with a road on each.
   {
     name: "THE KEEPER'S ARCH",
+    theme: 'castle',
     tip: 'A perfect release sends the arrow straight through.',
     time: 215,
     mission: { kind: 'bowTargets' },
@@ -885,6 +897,7 @@ export default [
   // 53. Bowl within bowl.
   {
     name: 'BOWL WITHIN BOWL',
+    theme: 'circus',
     tip: 'Two blades, three cuts. Move after the third.',
     time: 265,
     mission: { kind: 'relic' },
@@ -964,6 +977,7 @@ export default [
   // 54. Floors joined at alternating ends.
   {
     name: 'FROST BALCONIES',
+    theme: 'snow',
     time: 205,
     mission: { kind: 'courier' },
     map: String.raw`
@@ -1025,6 +1039,7 @@ export default [
   // 55. Round stones, some of them turning.
   {
     name: 'THE ORRERY',
+    theme: 'clockwork',
     time: 265,
     mission: { kind: 'hunt' },
     forms: [
@@ -1118,6 +1133,7 @@ export default [
   // 56. Spires of different heights, bridged.
   {
     name: 'HERON TOWERS',
+    theme: 'storm',
     time: 235,
     mission: { kind: 'keys' },
     tracks: [
@@ -1184,6 +1200,7 @@ export default [
   // 57. One gulf, crossed at several heights. Not every bridge lasts.
   {
     name: 'THE ROPEWALK',
+    theme: 'harbor',
     tip: 'You cannot kill this one. Do not try. Be elsewhere.',
     time: 255,
     mission: { kind: 'batHunt' },
@@ -1260,6 +1277,7 @@ export default [
   // 58. Two great wheels between cliffs.
   {
     name: 'THE TWO WHEELS',
+    theme: 'clockwork',
     time: 265,
     mission: { kind: 'relic' },
     tracks: [
@@ -1342,6 +1360,7 @@ export default [
   // 59. No way across without the hook.
   {
     name: 'THREE STONES TURNING',
+    theme: 'clockwork',
     ropes: true,
     tip: 'Stand still on a turning stone and it will choose for you.',
     time: 190,
@@ -1415,6 +1434,7 @@ export default [
   // 60. A boss.
   {
     name: 'THE OPEN HAND',
+    theme: 'cavern',
     tip: 'He covers his head or his body: the arc shows which. Hit the other, or hold A and press S to grab him.',
     time: 300,
     mission: { kind: 'boss', boss: 'abbot' },

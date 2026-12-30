@@ -1,5 +1,6 @@
 import { circlePoly, nearby, pointInSolid } from './collision.js';
 import { DT } from './config.js';
+import { hostiles } from './druid.js';
 import { burst } from './effects.js';
 import { FIGHTERS } from './fighters.js';
 import { elfShot, keepsWeapon } from './heroes.js';
@@ -661,6 +662,17 @@ export function updatePlayerArrows(dt) {
     arrow.lastX = arrow.x;
     arrow.lastY = arrow.y;
     arrow.life -= dt;
+    if (arrow.homes) {
+      // It leans towards whoever is nearest in front of it.
+      const mark = hostiles(arrow, 230).find((n) => (n.x - arrow.x) * arrow.vx > 0 && !arrow.hitTargets.has(n));
+      if (mark) {
+        const speed = Math.hypot(arrow.vx, arrow.vy),
+          far = Math.hypot(mark.x - arrow.x, mark.y - 5 - arrow.y) || 1,
+          k = Math.min(1, arrow.homes * dt);
+        arrow.vx += (((mark.x - arrow.x) / far) * speed - arrow.vx) * k;
+        arrow.vy += (((mark.y - 5 - arrow.y) / far) * speed - arrow.vy) * k;
+      }
+    }
     if (!arrow.pierce) arrow.vy += arrow.gravity * dt;
     const x = arrow.x + arrow.vx * dt,
       y = arrow.y + arrow.vy * dt;
@@ -729,7 +741,12 @@ export function updatePlayerArrows(dt) {
         ...(world.king?.alive ? [world.king] : []),
       ];
       const target = targets.find(
-        (o) => o.alive && !arrow.hitTargets?.has(o) && Math.hypot(ax - o.x, ay - o.y) < (o.r || 9) + 3,
+        (o) =>
+          o.alive &&
+          !o.friend &&
+          !(o.charm > 0) &&
+          !arrow.hitTargets?.has(o) &&
+          Math.hypot(ax - o.x, ay - o.y) < (o.r || 9) + 3,
       );
       if (target && !arrow.hitTargets?.has(target)) {
         arrow.hitTargets?.add(target);

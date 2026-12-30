@@ -1,6 +1,7 @@
 // No floor worth touching. Swing, or trust the crumbling stones.
 export default {
   name: 'SWINGING GORGE',
+  theme: 'canyon',
   time: 80,
   mission: { kind: 'escape' },
   tracks: [['saw', 22, 24, 22, 33]],

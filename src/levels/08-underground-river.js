@@ -1,6 +1,7 @@
 // Out beneath the crushers, back along the gallery. The way out is where you came in.
 export default {
   name: 'UNDERGROUND RIVER',
+  theme: 'swamp',
   time: 185,
   mission: { kind: 'relic' },
   map: String.raw`

@@ -35,6 +35,12 @@ export function updateObjects(dt, mine = dt) {
   updateBowPickups(dt);
   updatePressurePuzzle(dt);
   updateDojos(dt);
+  for (const t of world.bowTargets) {
+    if (!t.from || t.hit) continue;
+    const k = 0.5 - 0.5 * Math.cos(game.worldTime * t.pace);
+    t.x = t.from.x + (t.to.x - t.from.x) * k;
+    t.y = t.from.y + (t.to.y - t.from.y) * k;
+  }
   for (const box of world.crates) {
     if (!box.alive) continue;
     if (slashHits(box, 9) || handHits(box)) openCrate(box);

@@ -1,14 +1,15 @@
 import { makePlayer } from './actors.js';
-import { prepareBoss, survives } from './boss.js';
+import { prepareBoss } from './boss.js';
 import { pointInSolid, rebuildGrid } from './collision.js';
 import { settleContraptions } from './contraptions.js';
 import { cameraGoal } from './draw-shapes.js';
 import { updateLock } from './duel.js';
-import { burst } from './effects.js';
+import { burst, shake } from './effects.js';
 import { ENDLESS, NIGHT, finishEndless, makeEndless, metres, updateEndless } from './endless.js';
 import { updateHero } from './heroes.js';
 import { closeOverlay, renderHUD, showOverlay } from './hud.js';
 import { LAB, ROOMS } from './levels/index.js';
+import { thrownOff, updateMounts } from './mounts.js';
 import { updateMovers, updatePlayer } from './movement.js';
 import { updateObjects } from './objects.js';
 import { updatePortals } from './portals.js';
@@ -22,7 +23,7 @@ import { livesNow } from './settings.js';
 import { SLOWED, absorbShieldHit } from './specials.js';
 import { SPEEDRUN } from './speedrun.js';
 import { game, jumpKeys, keys, p, setPlayer, setWorld, world } from './state.js';
-import { award, freshStyle, gradeRoom, updateStyle } from './style.js';
+import { freshStyle, gradeRoom, updateStyle } from './style.js';
 
 export function fresh(i, resetDeaths = false, seed = SPEEDRUN.seedFor(i) ?? Math.floor(Math.random() * 2 ** 31)) {
   if (!game.replaying) endRecording('restart');
@@ -33,7 +34,10 @@ export function fresh(i, resetDeaths = false, seed = SPEEDRUN.seedFor(i) ?? Math
   // Some rooms are made for one fighter, and are played as them.
   game.playing = (!game.replaying && world.who) || game.who;
   setPlayer(makePlayer(world.spawn));
-  game.lives = game.maxLives = endless || world.sandbox ? 1 : game.replaying ? game.replayLives : livesNow();
+  game.lives =
+    game.maxLives =
+    game.baseLives =
+      endless || world.sandbox ? 1 : game.replaying ? game.replayLives : livesNow();
   game.sceneTime = game.worldTime = 0;
   game.tickNo = 0;
   game.time = world.initialTime || 105;
@@ -90,6 +94,8 @@ export function fresh(i, resetDeaths = false, seed = SPEEDRUN.seedFor(i) ?? Math
     m.offset = { x: 0, y: 0 };
   }
   rebuildGrid();
+  // Curved ground does not sit on whole tiles: anyone sunk into it is stood on top of it.
+  for (const n of world.ninjas) for (let k = 0; k < 40 && pointInSolid(n.x, n.y + 5, 6); k++) n.y -= 2;
   // Spawn-facing is terrain-aware: ninjas and samurai should face down an
   // available lane rather than staring at a nearby wall. Their patrol uses
   // that same direction so they begin threatening the player naturally.
@@ -134,7 +140,8 @@ export function fresh(i, resetDeaths = false, seed = SPEEDRUN.seedFor(i) ?? Math
   // Some rooms are for hands only. Nobody dies of one mistake in those either.
   if (world.startingWeapon === 'fists' || p.who === 'boxer') {
     Object.assign(p, { swordsHeld: 0, swordLost: true, swordHeld: false, dualEquipped: false });
-    world.bare = { grit: 3, maxGrit: 3 };
+    world.bare = true;
+    extraHearts(2); // nobody dies of one mistake with his bare hands
   }
   SPEEDRUN.begin();
   SPEEDRUN.refresh();
@@ -155,7 +162,6 @@ export function die(reason = 'hazard', force = false) {
   )
     return;
   if (!force && absorbShieldHit(reason)) return;
-  if (survives(reason)) return;
   // Only the current dead state suppresses repeat hits; previous runs must not block new deaths.
   if (!force && p.shield > 0) {
     p.shield--;
@@ -163,6 +169,7 @@ export function die(reason = 'hazard', force = false) {
     burst(p.x, p.y, '#a2d8d2', 12, 110);
     return;
   }
+  if (game.lives > 1 && !LAST.has(reason)) return loseHeart(reason);
   game.lastDeath = {
     reason,
     level: game.levelIndex + 1,
@@ -183,13 +190,6 @@ export function die(reason = 'hazard', force = false) {
   p.rope = null;
   p.heldDog = null;
   initDeathRagdoll(p);
-  // Another life: he gets up where he last stood, and the room is as he left it.
-  if (game.lives > 1 && reason !== 'timer' && reason !== 'escort lost') {
-    p.reviving = true;
-    p.deadT = 0.95;
-    renderHUD();
-    return;
-  }
   game.lives = 0;
   if (!game.replaying) {
     game.deaths++;
@@ -198,27 +198,47 @@ export function die(reason = 'hazard', force = false) {
   }
   renderHUD();
 }
-const KEPT = ['specials', 'gun', 'gatesOwned', 'chainOwned', 'doubleJump', 'swordsHeld', 'swordLost', 'rangedMode', 'weaponMode', 'keysFound', 'stageKeys', 'safe']; // prettier-ignore
-function revive() {
-  const at = p.safe || world.spawn,
-    kept = Object.fromEntries(KEPT.filter((key) => key in p).map((key) => [key, p[key]]));
-  for (const key of ['ragdoll', 'reviving', 'strip', 'beat', 'grasp', 'chain', 'hand', 'move', 'vaultShot'])
-    delete p[key];
-  for (const n of world.ninjas) n.held = false;
-  Object.assign(p, makePlayer(at), kept, { dualEquipped: false, inv: 2, transformGrace: 0.4 });
-  p.specials.dual.active = 0;
-  p.gun &&= { ...p.gun, held: -1, burst: 0 };
-  if (p.swordsHeld > 1) p.swordsHeld = 1;
-  if (p.who === 'elf' && !p.swordLost) Object.assign(p, { rangedMode: 'bow', weaponMode: 'bow' });
+// Nothing takes a second try after these.
+const LAST = new Set(['timer', 'escort lost']);
+// One of several: it knocks him about, and he fights on from where he is.
+function loseHeart(reason) {
+  if (p.mount && reason !== 'impact') return thrownOff();
   game.lives--;
-  game.time = Math.max(game.time, 20);
-  game.jumpHeld = jumpKeys();
-  for (const fight of [world.bare, world.boss, world.duel]) if (fight?.maxGrit) fight.grit = fight.maxGrit;
-  burst(p.x, p.y, '#e0566a', 18, 120);
-  award(game.lives > 1 ? `${game.lives} LIVES LEFT` : 'LAST LIFE', 0);
+  const near = [...world.ninjas, ...world.dogs, ...world.bats, world.dragon?.head, world.abbot, world.king]
+      .filter((o) => o?.alive !== false && o && !o.friend && Math.hypot(o.x - p.x, o.y - p.y) < 120)
+      .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0],
+    side = near ? Math.sign(p.x - near.x) || -p.face : -p.face;
+  if (p.batCarrier) {
+    Object.assign(p.batCarrier, { carrying: false, grabCooldown: 2.5, grabAge: 0 });
+    p.batCarrier = null;
+  }
+  if (p.heldDog) {
+    Object.assign(p.heldDog, { latched: false, latchT: 0, dazed: 1.4 });
+    p.heldDog = null;
+  }
+  if (p.grasp) p.grasp.n.held = false;
+  if (p.hand?.target) p.hand.target.held = false;
+  p.grasp = p.hand = null;
+  if (reason === 'out of bounds') Object.assign(p, p.safe || world.spawn);
+  else p.vx = side * 220;
+  p.vy = reason === 'mine' ? -350 : reason === 'impact' ? -130 : -185;
+  p.onGround = false;
+  p.fallApexY = p.y;
+  p.vitality = 100;
+  p.staggerT = 0.24;
+  p.inv = 1.5;
+  p.hurtT = 1;
+  burst(p.x, p.y - 6, '#e0566a', 16, 140);
+  shake(6);
+  game.hitStop = Math.max(game.hitStop, 0.07);
   renderHUD();
 }
-// Somewhere he was standing safely, for when he has to start from it again.
+// At least this many more than a room starts with, for the length of a long fight.
+export function extraHearts(more) {
+  game.lives = Math.max(game.lives, game.baseLives + more);
+  game.maxLives = Math.max(game.maxLives, game.lives);
+}
+// Somewhere he was standing safely, for when he falls out of the world.
 function noteFooting() {
   const g = p.groundObject;
   if (!p.onGround || p.dead || p.staggerT > 0 || !g || g.delta || g.life !== undefined || p.groundNormal.y > -0.9)
@@ -292,9 +312,10 @@ export function tick(dt) {
   game.worldTime += theirs;
   updateMovers(theirs);
   if (!updateLock(dt)) updatePlayer(dt);
-  if (p.reviving && p.deadT <= 0) revive();
+  p.hurtT = Math.max(0, (p.hurtT || 0) - dt);
   noteFooting();
   if (!p.dead) updateHero(dt);
+  if (!p.dead) updateMounts(dt);
   updatePortals(dt, theirs);
   updateObjects(theirs, dt);
   updateStyle(dt);

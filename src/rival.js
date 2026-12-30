@@ -5,6 +5,7 @@ import { LAB, ROOMS } from './levels/index.js';
 import { distance } from './math.js';
 import { say } from './minds.js';
 import { MAIN, addTime, bookOf, bookStart } from './run.js';
+import { extraHearts } from './session.js';
 import { game, hidden, p, world } from './state.js';
 import { award } from './style.js';
 
@@ -127,7 +128,8 @@ export function updateRival(dt) {
   world.rivalWait = 0.6;
   if (!spot) return;
   world.rivalMet = true;
-  world.duel = { grit: 3, maxGrit: 3 };
+  world.duel = true;
+  if (!world.sandbox) extraHearts(1);
   smoke(spot.x, spot.y);
   world.ninjas.push(
     prepareRival(makeNinja(spot.x, spot.y, MIRROR[p.who] || p.who, { face: Math.sign(p.x - spot.x) || 1 })),

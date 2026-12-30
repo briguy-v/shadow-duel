@@ -1,6 +1,7 @@
 // A wide arena beneath a stone eye. Balconies to breathe, floor to fight.
 export default {
   name: 'THE CYCLOPS COURT',
+  theme: 'volcano',
   time: 250,
   mission: { kind: 'boss' },
   map: String.raw`

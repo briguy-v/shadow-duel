@@ -3,6 +3,7 @@ export default [
   // 21. Floors joined at alternating ends.
   {
     name: 'THE LONG TERRACE',
+    theme: 'garden',
     tip: 'A raises your guard. Just in time, it is a parry.',
     time: 200,
     mission: { kind: 'hunt' },
@@ -66,6 +67,7 @@ export default [
   // 22. Long downs to run and slide over.
   {
     name: 'THE ROLLING DOWNS',
+    theme: 'forest',
     tip: '↓ while running slides. Down a slope, the hill does the work.',
     time: 260,
     mission: { kind: 'bowTargets' },
@@ -138,6 +140,7 @@ export default [
   // 23. Spires of different heights, bridged.
   {
     name: 'SPIRE OF WREN',
+    theme: 'storm',
     tip: 'Gold on a ledge usually marks the way up.',
     time: 200,
     mission: { kind: 'hunt' },
@@ -200,6 +203,7 @@ export default [
   // 24. One sloping road, doubling back on itself.
   {
     name: 'THE SLIDING ROAD',
+    theme: 'train',
     tip: 'A spear cannot touch you once you are inside its point.',
     time: 250,
     mission: { kind: 'batHunt' },
@@ -290,6 +294,7 @@ export default [
   // 25. Great beams fallen across each other.
   {
     name: 'SPLINTERS',
+    theme: 'forest',
     ropes: true,
     time: 260,
     mission: { kind: 'relic' },
@@ -384,6 +389,7 @@ export default [
   // 26. No way across without the hook.
   {
     name: 'THE FIRST RING',
+    theme: 'temple',
     ropes: true,
     tip: '↑ and → with W hooks a gold ring. Swing, and jump off at the top.',
     time: 170,
@@ -447,6 +453,7 @@ export default [
   // 27. Naves on round arches, one above another.
   {
     name: 'THREE NAVES',
+    theme: 'temple',
     tip: 'Your nemesis remembers the attack you lean on.',
     time: 260,
     mission: { kind: 'relic' },
@@ -530,6 +537,7 @@ export default [
   // 28. Columns over a floor nobody wants to land on.
   {
     name: 'SEVEN PILLARS',
+    theme: 'temple',
     time: 200,
     mission: { kind: 'hunt' },
     map: String.raw`
@@ -591,6 +599,7 @@ export default [
   // 29. One gulf, crossed at several heights. Not every bridge lasts.
   {
     name: 'BROKEN CROSSING',
+    theme: 'canyon',
     tip: 'Raise your guard as the stars arrive and they go back where they came from.',
     time: 230,
     mission: { kind: 'keys' },
@@ -657,6 +666,7 @@ export default [
   // 30. No way across without the hook.
   {
     name: 'THE HANGING LINE',
+    theme: 'mine',
     ropes: true,
     tip: 'Hang from a ring on a wire and it carries you.',
     time: 170,
@@ -726,6 +736,7 @@ export default [
   // 31. Ramps, loose boulders and tired walls.
   {
     name: 'THE OLD QUARRY',
+    theme: 'mine',
     tip: 'A boulder does not care who it rolls over.',
     time: 260,
     mission: { kind: 'hunt' },
@@ -806,6 +817,7 @@ export default [
   // 32. One corridor winding in on itself.
   {
     name: 'SNAIL TEMPLE',
+    theme: 'temple',
     time: 210,
     mission: { kind: 'bowTargets' },
     weapon: 'bow',
@@ -868,6 +880,7 @@ export default [
   // 33. Curled walls and a tower between them.
   {
     name: 'THE STANDING TOWER',
+    theme: 'castle',
     time: 260,
     mission: { kind: 'relic' },
     forms: [
@@ -960,6 +973,7 @@ export default [
   // 34. Broken floors, ramps and overhangs.
   {
     name: 'LOW LANTERNS',
+    theme: 'swamp',
     tip: 'Bare hands knock a key loose without killing.',
     time: 200,
     mission: { kind: 'courier' },
@@ -1022,6 +1036,7 @@ export default [
   // 35. Stone seats round a stage, under a shell.
   {
     name: 'THE SHELL STAGE',
+    theme: 'harbor',
     time: 260,
     mission: { kind: 'hunt' },
     tracks: [['seesaw', 40, 41, 46, 41]],
@@ -1091,6 +1106,7 @@ export default [
   // 36. Gardens hung from the roof.
   {
     name: 'HANGING ROOST',
+    theme: 'castle',
     tip: 'A scythe on a chain. Duck it when it flies, jump it when it circles, and go in while it comes home.',
     time: 230,
     mission: { kind: 'keys' },
@@ -1158,6 +1174,7 @@ export default [
   // 37. Bowl within bowl.
   {
     name: 'THE TEA SERVICE',
+    theme: 'dojo',
     time: 250,
     mission: { kind: 'batHunt' },
     forms: [
@@ -1241,6 +1258,7 @@ export default [
   // 38. Round stones, some of them turning.
   {
     name: 'STONES THAT TURN',
+    theme: 'clockwork',
     tip: 'Some of these stones turn. Jump with the turn and it throws you.',
     time: 260,
     mission: { kind: 'relic' },
@@ -1321,6 +1339,7 @@ export default [
   // 39. No way across without the hook.
   {
     name: 'THREE HANDLES',
+    theme: 'temple',
     ropes: true,
     tip: 'Hook a brass handle, then walk away from it. It opens a gate.',
     time: 230,
@@ -1396,6 +1415,7 @@ export default [
   // 40. A boss.
   {
     name: 'TWO GATES',
+    theme: 'garden',
     tip: 'Beat one and his brother will wake him. Beat both.',
     time: 300,
     mission: { kind: 'boss', boss: 'twins' },

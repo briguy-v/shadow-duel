@@ -21,7 +21,7 @@ export function drawDog(dog) {
     speed = held ? 0 : Math.min(1, Math.abs(dog.vx) / 268),
     airborne = !held && Math.abs(dog.vy) > 90 && !dog.onGround,
     // Strides are tied to ground covered, so the paws never skate.
-    beat = airborne ? 0.9 : (dog.x / lerp(34, 74, speed)) * TAU * dog.face,
+    beat = airborne ? 0.9 : ((dog.stepX ?? dog.x * dog.face) / lerp(34, 74, speed)) * TAU,
     tug = held ? Math.sin(game.sceneTime * 26) : 0,
     // At a gallop the spine folds and opens; standing, it only breathes.
     flex = airborne ? -1 : Math.sin(beat) * speed,

@@ -2,6 +2,8 @@ import { bowman } from './bowman.js';
 import { clinch } from './clinch.js';
 import { circlePoly, nearby, pointInSolid } from './collision.js';
 import { PHYS } from './config.js';
+import { druidFoe } from './druid-foe.js';
+import { allyFight, allyPlan } from './druid.js';
 import { clash, makeNoise, strainFighter, strikeFighter, updateBodies, woundFighter } from './duel.js';
 import { burst, shake, slashMark, slowMotion } from './effects.js';
 import { gunfight } from './gunslinger.js';
@@ -454,6 +456,7 @@ function hurlStars(n) {
 function shoot(n, s, dt) {
   if (n.type === 'gunslinger') return gunfight(n, s, dt);
   if (n.type === 'elf') return bowman(n, s, dt);
+  if (n.type === 'druid') return druidFoe(n, s, dt);
   if (
     !MINDS[n.type].ranged ||
     n.arrowCD > 0 ||
@@ -501,11 +504,16 @@ export function updateNinjas(dt) {
     n.held = false;
     pace(n, dt);
     updateEnemyThrownSword(n, dt);
-    const s = perceive(n, dt);
+    let s = perceive(n, dt);
+    if (n.charm > 0) {
+      s = { ...s, hostile: true, sees: false, range: 999 };
+      n.sees = false;
+      n.pending = 0;
+    }
     if (n.pending > 0 && (n.pending -= dt) <= 0 && n.stun <= 0 && n.brokenT <= 0 && !n.move && !n.swordLost)
       beginMove(n, n.type === 'samurai' ? 'return' : 'stab', { quick: 0.8 });
     const facing = n.face;
-    const plan = decide(n, s, dt),
+    const plan = n.charm > 0 ? allyPlan(n) : decide(n, s, dt),
       aim = plan.aim,
       preset = plan.dir;
     // Prefer a reachable platform edge, not a waypoint directly underneath its underside.
@@ -737,6 +745,10 @@ export function updateNinjas(dt) {
     }
     hazards(n);
     if (!n.alive) continue;
+    if (n.charm > 0) {
+      allyFight(n, dt);
+      continue;
+    }
     takeHits(n);
     if (!n.alive) continue;
     fight(n, s, dt);

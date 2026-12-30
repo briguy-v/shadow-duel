@@ -1,4 +1,6 @@
 import { pointInSolid } from './collision.js';
+import { gust } from './contraptions.js';
+import { SPELLS, askNature, updateDruid } from './druid.js';
 import { makeNoise, strainFighter, woundFighter } from './duel.js';
 import { burst, shake } from './effects.js';
 import { GUNS, freshGun, sendBullets } from './guns.js';
@@ -18,7 +20,7 @@ import { hitCourier } from './thrown-sword.js';
 // sword cut (moves.js), so whatever a blade can hit, break or open, they can too.
 const FAN_AFTER = 0.3;
 // The cowboy, the scythe and the elf never let go of what they carry.
-export const keepsWeapon = (who = p.who) => who === 'gunslinger' || who === 'sickle' || who === 'elf';
+export const keepsWeapon = (who = p.who) => ['gunslinger', 'sickle', 'elf', 'druid'].includes(who);
 const frenzy = () => p.specials.dual.active > 0; // what a pair of swords is worth to them
 
 // ---------------------------------------------------------------- cowboy
@@ -127,8 +129,9 @@ function updateGun(dt) {
 
 // ---------------------------------------------------------------- strings (kits.js)
 const STAB_REST = 1.4;
-const EARLY = 0.24; // a key tapped this soon before he is free still counts
-const busy = () => p.move && !(phaseOf(p.move, moveTime()).name === 'recover' && phaseOf(p.move, moveTime()).k > 0.2);
+const EARLY = 0.29; // a key tapped this soon before he is free still counts
+export const busy = () =>
+  p.move && !(phaseOf(p.move, moveTime()).name === 'recover' && phaseOf(p.move, moveTime()).k > 0.2);
 export function kitKey(token) {
   p.kitQueue = busy() ? { token, at: game.sceneTime } : null;
   if (!p.kitQueue) playKit(token);
@@ -142,7 +145,11 @@ function playKit(token) {
     shots = PLAYER_MOVES[does]?.shot || does === 'fanfire';
   // Whatever is under way has clearly followed through, so the next may begin.
   if (p.move) p.slashCD = 0;
-  if (does === 'vault') {
+  if (SPELLS[does]) {
+    if (!startSwordStrike('conjure')) return false;
+    p.forceT = 0.3;
+    SPELLS[does]();
+  } else if (does === 'vault') {
     vaultOver(true);
   } else if (does === 'fanfire') {
     if (!shoot(0.06)) return false;
@@ -232,16 +239,30 @@ export const watched = () =>
 // wind that comes up through some rooms lifts it. He can shoot from it, to one side or the other.
 const SINK = 58;
 export function glide(dt) {
+  if (p.who === 'druid') {
+    // Wings held out: he comes down like a leaf.
+    if (game.jumpHeld && !p.mount && p.vy > 92 && !(p.staggerT > 0)) {
+      p.vy = Math.max(92, p.vy - 2400 * dt);
+      p.fallApexY = p.y;
+    }
+    return;
+  }
   if (HOVERS[p.who]) return hover(dt);
   const holding = p.who === 'elf' && game.jumpHeld && !p.onGround && !p.rope && !p.wallGrip && !p.move && !unseen();
   if (!holding || p.staggerT > 0) p.glideRest = 0.16;
   p.glideRest = Math.max(0, (p.glideRest || 0) - dt);
-  const wind = world.drafts.some((d) => p.x > d.x && p.x < d.x + d.w && p.y > d.y && p.y < d.y + d.h);
+  const blows =
+      p.who === 'elf'
+        ? world.drafts.findIndex((d) => p.x > d.x && p.x < d.x + d.w && p.y > d.y && p.y < d.y + d.h)
+        : -1,
+    wind = blows >= 0 && !p.rope ? gust(blows) : 0;
+  // It has hold of him a little even with the cloak shut.
+  if (wind) p.vy -= 520 * wind * dt;
   p.gliding = holding && !(p.glideRest > 0) && (p.vy > 0 || wind);
   if (!p.gliding) return;
   p.jumpActive = false;
   p.fallApexY = p.y;
-  if (wind) p.vy = Math.max(-215, p.vy - 1500 * dt);
+  if (wind) p.vy += clamp(-(60 + 250 * wind) - p.vy, -1700 * wind * dt - 200 * dt, 700 * dt);
   else if (p.vy > SINK) p.vy = Math.max(SINK, p.vy - 2600 * dt);
 }
 
@@ -255,10 +276,11 @@ const HOVERS = {
 export const hoverLeft = () => clamp(1 - (p.hovered || 0) / HOVERS[p.who].lasts, 0, 1);
 function hover(dt) {
   const { lasts, sink, lift } = HOVERS[p.who];
-  if (p.rope || p.wallGrip) p.hovered = Math.max(0, (p.hovered || 0) - dt * 3);
+  if (p.who === 'psion' && p.wallGrip) p.hovered = Math.max(0, (p.hovered || 0) - dt * 3);
   const held = game.jumpHeld && !p.onGround && !p.rope && !p.wallGrip && !unseen() && p.staggerT <= 0,
     was = p.hovering;
   p.hovering = held && !p.move && (p.hovered || 0) < lasts && (was || p.vy > -30);
+  if (was && !p.hovering && p.who === 'sickle') p.hovered = lasts; // once to a jump
   if (!p.hovering) return;
   p.hovered = (p.hovered || 0) + dt;
   p.jumpActive = false;
@@ -389,6 +411,7 @@ const SPINS = {
 export const HOPS = {
   psion: { jump: 1.17, float: 0.8, drop: 1.5 },
   elf: { jump: 1.15, reach: 1.36, drop: 1.4 },
+  druid: { jump: 1.04, reach: 1.18, drop: 1.7 },
 };
 export const ripple = (x, y, face, pull, color = '#ff5a68') =>
   (world.ripples ??= []).push({ x, y, face, pull, color, t: 0 });
@@ -406,6 +429,7 @@ export function ownDown() {
   if (p.who === 'sickle') throwRope();
   if (p.who === 'elf') sneak();
   if (p.who === 'psion') mindDown();
+  if (p.who === 'druid') askNature();
 }
 export function ownUp() {
   if (p.who === 'elf') p.sneaking = false;
@@ -679,22 +703,6 @@ export function blink(across, rise = 0) {
   p.lastDashDir = 0;
   return true;
 }
-// Off a wall there is no kick. He is simply further from it, and still going.
-export function blinkOff(away) {
-  const x = p.x,
-    y = p.y;
-  let to = null;
-  for (let d = 12; d <= 64; d += 4) {
-    const at = { x: x + away * d, y: y - d * 0.5 };
-    if (pointInSolid(at.x, at.y, 9)) break;
-    to = at;
-  }
-  if (!to) return;
-  smoke(x, y);
-  Object.assign(p, to);
-  smoke(p.x, p.y);
-  p.transformGrace = Math.max(p.transformGrace, 0.1);
-}
 export function smoke(x, y) {
   burst(x, y, '#1d1824', 16, 95);
   burst(x, y - 4, '#5b1f33', 9, 60);
@@ -738,6 +746,7 @@ export function updateHero(dt) {
   if (p.onGround) p.hovered = 0;
   if (p.onGround) p.hovering = false;
   if (p.who === 'psion') updateMind(dt);
+  if (p.who === 'druid') updateDruid(dt);
   updateFlung(dt);
   updateKit();
   if (p.vaultShot && game.sceneTime >= p.vaultShot.at) {

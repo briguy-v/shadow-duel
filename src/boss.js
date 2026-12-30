@@ -8,7 +8,7 @@ import { prepareDragon, updateDragon } from './dragon.js';
 import { burst, shake, slowMotion } from './effects.js';
 import { say } from './minds.js';
 import { prepareRival } from './rival.js';
-import { die } from './session.js';
+import { die, extraHearts } from './session.js';
 import { game, p, world } from './state.js';
 import { award } from './style.js';
 
@@ -22,7 +22,7 @@ export function prepareBoss() {
   if (!kind) return;
   const at = world.bossAt || { x: world.playfield.x + world.playfield.width * 0.62, y: p.y };
   world.boss = { kind, name: NAMES[kind], alive: true, hp: 1, maxHP: 1, notches: [], shown: 0, hooks: [], stage: 1 };
-  world.boss.grit = world.boss.maxGrit = 3;
+  extraHearts(world.abbot ? 4 : 2); // these fights are long
   const b = world.boss;
   if (kind === 'twins') {
     for (const [type, dx, line] of [
@@ -231,27 +231,6 @@ function updateWaves(dt) {
 }
 
 // ---------------------------------------------------------------- being hit
-// These fights are long, so nobody dies of one mistake: three hits, or five against fists.
-const FINAL = ['timer', 'out of bounds', 'impact', 'escort lost'];
-export function survives(reason) {
-  // The rival is a long fight too.
-  const b = world.boss?.alive ? world.boss : world.bare || world.duel;
-  if (!b || FINAL.includes(reason)) return false;
-  const near = world.dragon?.head || world.abbot || world.ninjas.find((n) => n.alive && n.moveHit) || p;
-  return --b.grit > 0 && !!knockBack(near);
-}
-function knockBack(from, push = 260) {
-  p.vx = (Math.sign(p.x - from.x) || -p.face) * push;
-  p.vy = -170;
-  p.onGround = false;
-  p.staggerT = 0.34;
-  p.inv = 1.1;
-  p.hand = p.rope = null;
-  burst(p.x, p.y - 6, '#f4f2f6', 12, 120);
-  shake(6);
-  game.hitStop = Math.max(game.hitStop, 0.07);
-  return true;
-}
 // Returns whether it landed.
 export function bossBlow(reason) {
   if (p.dead || p.inv > 0 || p.transformGrace > 0 || p.spawnGrace > 0) return false;

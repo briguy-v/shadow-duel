@@ -2,6 +2,7 @@
 export default {
   ropes: true, // there is no crossing it without one
   name: 'IVY CITADEL',
+  theme: 'castle',
   tip: 'Take it slowly: only one of them will attack at a time.',
   time: 175,
   mission: { kind: 'hunt' },

@@ -1,12 +1,12 @@
 import { c } from './canvas.js';
+import { gust } from './contraptions.js';
 import { drawCord } from './draw-chain.js';
 import { line, tracePoly, viewport } from './draw-shapes.js';
 import { TAU, clamp } from './math.js';
 import { game, p, world } from './state.js';
+import { stoneFill, theme } from './theme.js';
 
-const STONE = '#777580',
-  LIT = '#a9a7b3',
-  WOOD = '#6b5f5c',
+const WOOD = '#6b5f5c',
   METAL = '#5d6470',
   BRASS = '#d3a83c';
 
@@ -45,7 +45,79 @@ export function drawCovers() {
     }
   }
 }
+// A thin curve to stand on: a bough, a bank of cloud, a tiled eave, a stretched canvas, or a rope bridge.
+const RAILS = {
+  forest: 'bough',
+  garden: 'bough',
+  snow: 'bough',
+  swamp: 'bough',
+  sky: 'cloud',
+  temple: 'eave',
+  dojo: 'eave',
+  circus: 'canvas',
+  harbor: 'spar',
+};
+function drawRail(pts) {
+  const first = pts[0],
+    last = pts[pts.length - 1],
+    mid = pts[pts.length >> 1],
+    humped = mid.y < (first.y + last.y) / 2 - 5,
+    stroke = (dy, width, ink) => {
+      path(pts.map((v) => ({ x: v.x, y: v.y + dy })));
+      c.lineWidth = width;
+      c.strokeStyle = ink;
+      c.stroke();
+    };
+  let kind = RAILS[world.theme] || 'rope';
+  if (kind === 'bough' && humped) kind = world.theme === 'swamp' ? 'cap' : 'crown';
+  c.lineCap = c.lineJoin = 'round';
+  if (kind === 'bough') {
+    stroke(4, 8, '#4f3826');
+    stroke(2, 3, '#80603f');
+    for (let i = 1; i < pts.length; i += 3) {
+      c.fillStyle = i % 2 ? '#4f8a4d' : '#6fa65c';
+      c.beginPath();
+      c.ellipse(pts[i].x, pts[i].y + 9 + (i % 3), 8, 4.5, i % 2 ? 0.5 : -0.5, 0, TAU);
+      c.fill();
+    }
+  } else if (kind === 'crown') stroke(3, 5, 'rgba(47,84,48,.75)');
+  else if (kind === 'cap') stroke(2, 3, 'rgba(255,240,230,.55)');
+  else if (kind === 'cloud') {
+    c.fillStyle = 'rgba(255,255,255,.96)';
+    for (let i = 0; i < pts.length; i++) {
+      const edge = Math.min(i, pts.length - 1 - i),
+        r = 8 + Math.min(edge, 4) * 2.2 + (i % 2) * 2;
+      c.beginPath();
+      c.arc(pts[i].x, pts[i].y + r - 1, r, 0, TAU);
+      c.fill();
+    }
+    stroke(1, 2, '#ffffff');
+  } else if (kind === 'eave') {
+    stroke(5, 11, '#5c3a30');
+    stroke(1.5, 4, '#a4503f');
+    for (let i = 1; i < pts.length - 1; i++) line(pts[i].x, pts[i].y + 3, pts[i].x, pts[i].y + 10, 2, '#3f2822');
+  } else if (kind === 'canvas') {
+    stroke(3, 6, '#f1e3cf');
+    c.lineCap = 'butt';
+    for (let i = 1; i < pts.length; i += 2) line(pts[i - 1].x, pts[i - 1].y + 3, pts[i].x, pts[i].y + 3, 6, '#c2504c');
+  } else if (kind === 'spar') {
+    stroke(3, 6, '#6b4a30');
+    stroke(1.5, 2, '#a67a4c');
+  } else {
+    stroke(3, 6, '#7b7b88');
+    c.lineCap = 'butt';
+    for (let i = 1; i < pts.length - 1; i++) line(pts[i].x, pts[i].y, pts[i].x, pts[i].y + 6, 1.2, '#cfced6');
+    for (const v of [first, last]) {
+      c.fillStyle = WOOD;
+      c.fillRect(v.x - 3, v.y - 5, 6, 13);
+    }
+  }
+  c.lineCap = 'butt';
+  c.lineJoin = 'miter';
+}
 export function drawForms() {
+  const STONE = stoneFill(),
+    LIT = theme().lit;
   for (const look of world.looks) {
     if (look.disc) {
       const { x, y, R } = look.disc;
@@ -80,18 +152,7 @@ export function drawForms() {
       continue;
     }
     if (look.rail) {
-      const pts = look.rail;
-      c.lineCap = 'round';
-      path(pts.map((v) => ({ x: v.x, y: v.y + 3 })));
-      c.strokeStyle = '#7b7b88';
-      c.lineWidth = 6;
-      c.stroke();
-      c.lineCap = 'butt';
-      for (let i = 1; i < pts.length - 1; i++) line(pts[i].x, pts[i].y, pts[i].x, pts[i].y + 6, 1.2, '#cfced6');
-      for (const v of [pts[0], pts[pts.length - 1]]) {
-        c.fillStyle = WOOD;
-        c.fillRect(v.x - 3, v.y - 5, 6, 13);
-      }
+      drawRail(look.rail);
       continue;
     }
     tracePoly(look.outline);
@@ -147,7 +208,8 @@ export function drawContraptions() {
     }
     c.restore();
   }
-  for (const d of world.drafts) {
+  for (const [n, d] of world.drafts.entries()) {
+    const blow = gust(n);
     // Streaks going up, and grit with them.
     c.fillStyle = 'rgba(111,163,175,.07)';
     c.fillRect(d.x, d.y, d.w, d.h);
@@ -156,7 +218,14 @@ export function drawContraptions() {
       const at = 1 - ((game.worldTime * (0.32 + ((i * 7) % 5) * 0.05) + i * 0.37) % 1),
         x = d.x + ((i + 0.5) / lanes) * d.w + Math.sin(game.worldTime * 1.6 + i) * 3,
         y = d.y + at * d.h;
-      line(x, y, x + Math.sin(y * 0.03) * 3, Math.min(d.y + d.h, y + 30), 1.6, 'rgba(90,150,165,.45)');
+      line(
+        x,
+        y,
+        x + Math.sin(y * 0.03) * 3,
+        Math.min(d.y + d.h, y + 12 + 44 * blow),
+        1 + blow,
+        `rgba(90,150,165,${0.18 + 0.4 * blow})`,
+      );
     }
   }
   for (const q of world.hangers) {
@@ -168,7 +237,14 @@ export function drawContraptions() {
   }
   for (const ring of world.rings) {
     if (ring.to) line(ring.from.x, ring.from.y - 9, ring.to.x, ring.to.y - 9, 1.6, '#8b8995');
-    else if (!ring.home) line(ring.x, ring.y - 9, ring.x, ring.y - 18, 3, METAL);
+    else if (!ring.home)
+      for (let i = 0; i < 6; i++) {
+        c.strokeStyle = i % 2 ? '#a77a1f' : '#e3b341';
+        c.lineWidth = 1.8;
+        c.beginPath();
+        c.ellipse(ring.x, ring.y - 12 - i * 7, i % 2 ? 1.6 : 3, 4.6, 0, 0, TAU);
+        c.stroke();
+      }
     else line(ring.home.x, ring.home.y - 26, ring.x, ring.y - 8, 2, METAL);
     c.strokeStyle = ring.done ? '#61998d' : ring.home ? '#b8862a' : BRASS;
     c.lineWidth = 3.6;

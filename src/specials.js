@@ -1,5 +1,6 @@
 import { pointInSolid } from './collision.js';
 import { PHYS, STEALTH_SPEED_SCALE } from './config.js';
+import { staffSpell } from './druid.js';
 import { burst } from './effects.js';
 import { chainPull, keepsWeapon, kitKey, takeGun } from './heroes.js';
 import { startHand } from './karate.js';
@@ -213,6 +214,7 @@ export function specialUse(id) {
     if (p.weaponMode !== 'katana') return;
     if (p.swordLost) return startHand('D');
     if (p.who === 'sickle') return chainPull();
+    if (p.who === 'druid') return staffSpell();
     if (keepsWeapon()) return kitKey('D');
     if (p.swordsHeld <= 0 || p.slash > 0 || p.slashCD > 0 || game.sceneTime < (p.lastSwordThrowAt ?? -1) + 0.14) return;
     // Use the same facing-or-held-arrows direction as every other attack.

@@ -1,6 +1,7 @@
 // One road over the rubble. Keep the guide behind you and the archers busy.
 export default {
   name: 'THE FALLEN KEEP',
+  theme: 'castle',
   time: 225,
   mission: { kind: 'protect' },
   map: String.raw`

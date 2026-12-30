@@ -68,6 +68,15 @@ export const PLAYER_MOVES = table([
   ['wrecker', { family: 'cast', shape: 'lash', links: 88, hook: true, over: true, windup: 0.12, active: 0.2, recover: 0.2, lean: -0.3, spin: 1, flat: true }], // prettier-ignore
   ['skiprope', { family: 'chain', shape: 'whirl', links: 74, around: true, climbs: 150, windup: 0.05, active: 0.36, recover: 0.14, posture: 40, knock: 40, lift: 190 }], // prettier-ignore
   ['propeller', { family: 'chain', shape: 'whirl', links: 60, around: true, windup: 0.1, active: 0.55, recover: 0.2, posture: 80, damage: 2, knock: 190, finish: true, spin: 2, flat: true }], // prettier-ignore
+  // The druid's staff: long, slow to start, and it goes a long way round. `conjure` is only the gesture.
+  ['staffswing', { family: 'butt', butt: true, windup: 0.08, active: 0.13, recover: 0.13, from: -2.4, to: 0.9, thrust: 5, step: 60, posture: 24, knock: 110, lean: 0.25 }], // prettier-ignore
+  ['staffback', { family: 'butt', butt: true, windup: 0.06, active: 0.12, recover: 0.14, from: 1.5, to: -1.8, thrust: 6, step: 70, posture: 26, knock: 100, lean: 0.1 }], // prettier-ignore
+  ['staffspin', { family: 'butt', butt: true, windup: 0.07, active: 0.32, recover: 0.16, from: -3.4, to: 6.4, thrust: 7, step: 120, posture: 44, knock: 190, flat: true, around: true, spin: 1 }], // prettier-ignore
+  ['staffslam', { family: 'butt', butt: true, windup: 0.16, active: 0.11, recover: 0.26, from: -2.9, to: 1.1, thrust: 8, step: 130, posture: 85, damage: 2, knock: 170, lean: 0.5, finish: true }], // prettier-ignore
+  ['staffrise', { family: 'butt', butt: true, windup: 0.08, active: 0.14, recover: 0.17, from: 1.7, to: -1.9, thrust: 7, step: 60, posture: 40, knock: 40, lift: 310, lean: -0.1 }], // prettier-ignore
+  ['staffpoke', { straight: true, windup: 0.05, active: 0.1, recover: 0.14, from: -0.05, to: 0.05, thrust: 14, step: 190, posture: 36, knock: 210, lean: 0.35 }], // prettier-ignore
+  ['staffsweep', { family: 'butt', butt: true, windup: 0.08, active: 0.15, recover: 0.17, from: 2.6, to: 0.2, thrust: 7, step: 100, posture: 70, damage: 2, knock: 60, lift: 170, flat: true, low: 10, finish: true }], // prettier-ignore
+  ['conjure', { family: 'shot', shot: true, windup: 0.04, active: 0.08, recover: 0.16, posture: 0, damage: 0, lean: -0.12 }], // prettier-ignore
   // With the bow itself: across the ear, and round the ankles.
   ['bowcrack', { family: 'butt', butt: true, windup: 0.07, active: 0.1, recover: 0.15, from: -2.3, to: 0.8, thrust: 5, step: 80, posture: 40, knock: 170, lean: 0.3 }], // prettier-ignore
   ['bowtrip', { family: 'butt', butt: true, windup: 0.07, active: 0.13, recover: 0.17, from: 2.6, to: 0.3, thrust: 6, step: 110, posture: 70, damage: 2, knock: 60, lift: 170, flat: true, low: 10, finish: true }], // prettier-ignore
@@ -697,11 +706,20 @@ export function phaseOf(m, t) {
 
 export const GUARD_ANGLE = -1.05;
 // Fighters with a type are enemies; the player carries the shorter blade.
-export const REACH = { spearman: 1.85, unbroken: 1.4, berserker: 0.85, bulwark: 0.8, psion: 1.3, boxer: 0.62 }; // against a katana
+export const REACH = {
+  spearman: 1.85,
+  unbroken: 1.4,
+  berserker: 0.85,
+  bulwark: 0.8,
+  psion: 1.3,
+  boxer: 0.62,
+  druid: 1.3,
+}; // against a katana
 const reachOf = (a) =>
   (a.type
     ? KATANA.length * (REACH[a.type] || 1)
-    : KATANA.playerLength * (a.who === 'psion' ? 1.4 : a.who === 'gunslinger' ? 0.75 : a.who === 'elf' ? 0.8 : 1)) *
+    : KATANA.playerLength *
+      (a.who === 'psion' ? 1.4 : a.who === 'gunslinger' ? 0.75 : a.who === 'elf' ? 0.8 : a.who === 'druid' ? 1.3 : 1)) *
   KATANA.attackMultiplier;
 const outCubic = (k) => 1 - (1 - k) ** 3;
 // Draws back a touch past the mark, like a real wind-up.

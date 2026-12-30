@@ -1,6 +1,7 @@
 // Up two floors to the cell, then bring the prisoner back the way you came.
 export default {
   name: 'CASTLE RESCUE',
+  theme: 'castle',
   time: 240,
   mission: { kind: 'escort' },
   map: String.raw`

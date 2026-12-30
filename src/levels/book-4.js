@@ -3,6 +3,7 @@ export default [
   // 61. Two great wedges that nearly meet.
   {
     name: 'THE PINCH',
+    theme: 'canyon',
     time: 210,
     mission: { kind: 'hunt' },
     tracks: [['eye', 12, 43, 21, 43]],
@@ -65,6 +66,7 @@ export default [
   // 62. Ramps, loose boulders and tired walls.
   {
     name: 'LOOSE STONE',
+    theme: 'mine',
     time: 270,
     mission: { kind: 'bowTargets' },
     weapon: 'bow',
@@ -137,6 +139,7 @@ export default [
   // 63. Giant stairs, corner to corner.
   {
     name: 'CORNER TO CORNER',
+    theme: 'canyon',
     tip: 'Parry the first cut. The second is the one they are proud of.',
     time: 210,
     mission: { kind: 'hunt' },
@@ -200,6 +203,7 @@ export default [
   // 64. Curled walls and a tower between them.
   {
     name: "THE TITAN'S CUP",
+    theme: 'volcano',
     time: 260,
     mission: { kind: 'batHunt' },
     forms: [
@@ -288,6 +292,7 @@ export default [
   // 65. Stone seats round a stage, under a shell.
   {
     name: 'SEATS OF STONE',
+    theme: 'desert',
     tip: 'Smoke is where he will be. A raised hand is a push or a pull: raise your guard and it only slides you.',
     time: 270,
     mission: { kind: 'relic' },
@@ -358,6 +363,7 @@ export default [
   // 66. No way across without the hook.
   {
     name: 'THE KEEL',
+    theme: 'harbor',
     ropes: true,
     tip: 'The low road goes under. The high road does not exist.',
     time: 210,
@@ -444,6 +450,7 @@ export default [
   // 67. Bowl within bowl.
   {
     name: 'THE WIDE BASIN',
+    theme: 'harbor',
     time: 270,
     mission: { kind: 'relic' },
     forms: [
@@ -517,6 +524,7 @@ export default [
   // 68. Broken floors, ramps and overhangs.
   {
     name: 'ROOTS',
+    theme: 'swamp',
     time: 210,
     mission: { kind: 'hunt' },
     tracks: [['saw', 15, 7, 15, 13]],
@@ -579,6 +587,7 @@ export default [
   // 69. Tiers and overhanging roofs.
   {
     name: 'STORM PAGODA',
+    theme: 'storm',
     time: 240,
     mission: { kind: 'keys' },
     tracks: [
@@ -645,6 +654,7 @@ export default [
   // 70. No way across without the hook.
   {
     name: 'WIRE AND WEIGHT',
+    theme: 'mine',
     ropes: true,
     tip: 'The handle in the air opens the gate at the end of the second wire.',
     time: 220,
@@ -728,6 +738,7 @@ export default [
   // 71. Round stones, some of them turning.
   {
     name: 'TEN MOONS',
+    theme: 'space',
     time: 270,
     mission: { kind: 'hunt' },
     forms: [
@@ -813,6 +824,7 @@ export default [
   // 72. A stepped pyramid with a hollow heart.
   {
     name: 'CROWN OF STEPS',
+    theme: 'temple',
     time: 220,
     mission: { kind: 'bowTargets' },
     weapon: 'bow',
@@ -876,6 +888,7 @@ export default [
   // 73. One gulf, crossed at several heights. Not every bridge lasts.
   {
     name: 'FOUR TOWERS',
+    theme: 'castle',
     time: 270,
     mission: { kind: 'relic' },
     forms: [
@@ -953,6 +966,7 @@ export default [
   // 74. A shaft between cliffs, with rooms cut into the rock.
   {
     name: 'MOONWELL',
+    theme: 'cavern',
     tip: 'Throw them by the arm as they strike: A, with no sword in hand.',
     time: 210,
     mission: { kind: 'courier' },
@@ -1016,6 +1030,7 @@ export default [
   // 75. Two great wheels between cliffs.
   {
     name: 'WHEEL OF NIGHTS',
+    theme: 'clockwork',
     time: 270,
     mission: { kind: 'hunt' },
     tracks: [
@@ -1110,6 +1125,7 @@ export default [
   // 76. Rooms within rooms.
   {
     name: 'BOX OF WINTERS',
+    theme: 'snow',
     time: 240,
     mission: { kind: 'keys' },
     tracks: [
@@ -1177,6 +1193,7 @@ export default [
   // 77. The bones of something very long.
   {
     name: 'BACK OF THE BEAST',
+    theme: 'volcano',
     time: 260,
     mission: { kind: 'batHunt' },
     forms: [
@@ -1251,6 +1268,7 @@ export default [
   // 78. Long downs to run and slide over.
   {
     name: 'GREEN SEA',
+    theme: 'forest',
     time: 270,
     mission: { kind: 'relic' },
     forms: [
@@ -1321,6 +1339,7 @@ export default [
   // 79. No way across without the hook.
   {
     name: 'FROM VAULT TO VAULT',
+    theme: 'cavern',
     ropes: true,
     tip: 'Long rope, long swing. Shorten it at the bottom and you go faster.',
     time: 190,
@@ -1393,6 +1412,7 @@ export default [
   // 80. A boss.
   {
     name: 'THE SKY WELL',
+    theme: 'sky',
     ropes: true,
     tip: 'W hooks its gold plates. Hang on, and cut them.',
     time: 360,

@@ -4,6 +4,7 @@ import { hookable } from './contraptions.js';
 import { burst } from './effects.js';
 import { clamp, distance, lerp } from './math.js';
 import { Momentum } from './momentum.js';
+import { hopOff } from './mounts.js';
 import { resolveCollisions } from './movement.js';
 import { game, keys, p, unseen, world } from './state.js';
 
@@ -100,13 +101,18 @@ export function throwRope() {
     return;
   }
   if (p.dualEquipped || !hasRope()) return;
+  if (p.mount) hopOff();
   if (p.heldDog) return;
   const grounded = p.onGround;
   p.ropePending = 0;
   const aim = ropeAim(),
     sx = p.x,
     sy = p.y - 8;
-  const catcher = hookable({ x: sx, y: sy }, aim, ROPE_MAX_RANGE, lineOpenForRope);
+  const from = { x: sx, y: sy },
+    reach = (way, slack) => hookable(from, way, ROPE_MAX_RANGE, lineOpenForRope, slack),
+    catcher =
+      reach(aim) ||
+      (p.who === 'sickle' && (reach({ x: p.face * 0.7, y: -0.71 }, 0.62) || reach({ x: 0, y: -1 }, 0.62)));
   if (catcher) {
     game.jumpRequest = false;
     p.jumpBufferT = 0; // Up was for aiming, not for letting go
@@ -122,6 +128,11 @@ export function throwRope() {
     };
     p.ropeCast = null;
     burst(catcher.x, catcher.y, '#ece8db', 5, 50);
+    return;
+  }
+  // The scythe's chain only holds on gold.
+  if (p.who === 'sickle' && !world.ropes) {
+    if (grounded) p.ropePending = 0.17;
     return;
   }
   // A rope never launches into empty air: first prove a valid nearby hook exists.

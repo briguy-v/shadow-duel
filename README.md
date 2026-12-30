@@ -1,6 +1,6 @@
 # Shadow / Duel
 
-Shadow / 20 rebuilt around its swordplay: 280 rooms and six fighters, with enemies who guard, feint, flank, panic and learn. Plain HTML, CSS and JavaScript modules; no dependencies, no build step.
+Shadow / 20 rebuilt around its swordplay: 310 rooms and seven fighters, with enemies who guard, feint, flank, panic and learn. Plain HTML, CSS and JavaScript modules; no dependencies, no build step.
 
 **Play:** https://briguy-v.github.io/shadow-duel/
 
@@ -26,7 +26,7 @@ Shadow / 20 rebuilt around its swordplay: 280 rooms and six fighters, with enemi
 
 Each fighter has a campaign of thirty rooms: an hour, deaths included, with its own saved place and its own best time. The first hundred rooms belong to nobody in particular and come in five books of twenty, forty minutes each; they are hidden until **LEVELS → EVERY ROOM IN THE GAME** is switched on. The strip above the board counts the time down and races you against your best finished run and the world record. `BOOKS` and `RUN_LIMIT` are in `src/run.js`.
 
-**Lives** (`src/settings.js`): three, two or one a room, for easy, medium and hard. With one to spare he gets up where he last stood safely and the room stays as it was (`revive()` in `src/session.js`).
+**Lives** (`src/settings.js`): three, two or one a room, for easy, medium and hard. They are the hearts over his head. A blow that would kill him takes one, knocks him back and leaves him untouchable for a moment, and the fight goes on (`loseHeart()` in `src/session.js`); he only dies with the last.
 
 There is no server, so the world record lives in `src/world-record.js`. While that is empty the game shows a par time instead, and says so.
 
@@ -42,7 +42,10 @@ That only works while nothing outside `COMMANDS` in `src/input.js` changes a fig
 
 ### Rooms
 
-Rooms 1-20 have a file each, and `src/levels/book-2.js` to `book-5.js` hold twenty each. After them come the campaigns, thirty rooms to a file: `campaign-shadow.js`, `-gunslinger`, `-sickle`, `-psion`, `-elf` and `-boxer`, in the order `src/levels/campaigns.js` lists them. All use the same text format. A room with a `who` is always played as that fighter. Rooms with `ropes: true` cannot be crossed without a rope, so there everyone carries one.
+Rooms 1-20 have a file each, and `src/levels/book-2.js` to `book-5.js` hold twenty each. After them come the campaigns, thirty rooms to a file: `campaign-shadow.js`, `-gunslinger`, `-sickle`, `-psion`, `-elf`, `-boxer` and `-druid`, in the order `src/levels/campaigns.js` lists them. All use the same text format. A room with a `who` is always played as that fighter. Rooms with `ropes: true` cannot be crossed without a rope, so there everyone carries one.
+
+A room can name a `theme` (`src/theme.js`: forest, harbor, train, circus and twenty more), which paints its stone, its sky and what is behind it, and list `decor`:
+`[kind, column, row, width, height]` for sails, roofs, trunks, lava and so on. None of that can be touched; the ground is always the map, `forms` and `tracks`. A `mark` track is a target that moves.
 
 ### Endless
 
@@ -68,22 +71,29 @@ is for larger screens only.
 
 ### Playing as someone else
 
-The button with your fighter's name (or the pause menu) offers six, each with thirty rooms of his own. The other five are in them
-as enemies (`w u q l E f` in a room map), harder to put down than anyone else of their kind. The list is `src/fighters.js`; what each does with the keys is `src/heroes.js`. A chain is an entry in `src/moves.js` like any cut, so it works on every
+The button with your fighter's name (or the pause menu) offers seven, each with thirty rooms of his own. The other six are in them
+as enemies (`w u q l E f z` in a room map), harder to put down than anyone else of their kind. The list is `src/fighters.js`; what each does with the keys is `src/heroes.js`. A chain is an entry in `src/moves.js` like any cut, so it works on every
 enemy, crate, button and boss; bullets and arrows fly on their own (`world.playerArrows`). Saved runs remember who was playing.
 Each has his own best times.
 
 | | S | D | A | E | Also |
 | --- | --- | --- | --- | --- | --- |
 | Ninja | The rhythm combos | Throw the sword | Guard | Dual | **W** rope |
-| Cowboy | Shoot where the arrows point; hold to fan. Empty: the butt of the gun, and a boot | Gun butt; **↓** boot | Reload | Guard | Shotguns and tommy guns in some rooms (`src/guns.js`). No wall jumps: towards a wall and **↑** climbs it. **W** lasso, and he can shoot from it |
-| Chain scythe | Whip, up, circle; **↑** throw; **↓** circle; hold to wind up | Drag them in; **↑** zip to them; **↓** gather | Swing from the chain | Guard | Hold jump: propeller. Strikes that follow on gather speed |
-| Star psychic | Spinning cuts | Throw; it returns | Push; **↓** pull; hold to lift, again to hurl | Guard | Hold jump to hover. Double tap any arrow to blink; jumping at a wall blinks off it |
+| Cowboy | Shoot where the arrows point; hold to fan. Empty: the butt of the gun, and a boot | Gun butt; **↓** boot | Reload | Guard | Shotguns and tommy guns in some rooms (`src/guns.js`). He jumps off walls; towards a wall and **↑** climbs it. **W** lasso, and he can shoot from it |
+| Chain scythe | Whip, up, circle; **↑** throw; **↓** circle; hold to wind up | Drag them in; **↑** zip to them; **↓** gather | Swing from the chain, from gold and nothing else | Guard | Hold jump: propeller, once a jump. Strikes that follow on gather speed |
+| Star psychic | Spinning cuts | Throw; it returns | Push; **↓** pull; hold to lift, again to hurl | Guard | Hold jump to hover. Double tap any arrow to blink; he goes off a wall harder than anyone |
 | Elf | Shoot where the arrows point; the longer the draw the further it goes | A short stab, now and then | Hold: nobody sees him. **D** from there kills, silently if nobody is looking | Guard | Hold jump to glide, and **S** shoots left or right |
+| Druid | Staff; hold for a big seed of light | A small light; **↑** updraft; **↓** roots that hold them | At an animal: it is his. Beside his animal: get on. At a person: eleven seconds on his side | Guard | Jump again and again to fly; hold it to glide |
 | Boxer | Hands | Feet | Block, or take hold | | Three hits a life, combos in the air, and he knocks people out |
 
 The strings for the cowboy, the chain, the elf and the psychic are one table, `src/kits.js`. The
 strip under the board (`src/draw-rhythm.js`) is the same for everybody: what was pressed and when, the window for the next key, and what it would do.
+
+### Things to ride
+
+A horse (`3` in a map, cowboy rooms mostly), a stag (`4`), a small dragon (`5`) and any dog the druid has charmed. Walk into the
+horse to get on. She never stops: **←** **→** turn her, **↑** is an enormous jump, **↑** against a wall sends her back off it, **↓** gets off. The dragon
+flies and breathes fire (**S**) and leaves after a while. Being hit costs the ride, not a heart. The code is `src/mounts.js` and `src/druid.js`.
 
 ### Bare hands
 
@@ -195,7 +205,7 @@ From room 24 on, some guards are specialists:
 | Chain and scythe | Throws it straight out, brings it over the top, or whirls it round his feet | Duck the throw, parry the overhead, jump the whirl. Go in while it comes home |
 | Gunslinger | Six shots along a thin red line, sometimes three at once, then a two second reload | Duck or slide under the line, or parry the bullet back. Go in on the click |
 | Star psychic | Spins, pushes you away, pulls you in, throws a blade that returns, and blinks to a new side as he attacks | Smoke shows where he will be, a raised hand what he will do. Guard to brace, parry the blade back, parry the dive from either side |
-| The other five | A ninja, a cowboy, a chain scythe, a star psychic, an elf or a boxer, with a name over his head. The elf shoots along a thin green line and is hard to see between arrows. The boxer's light punches only rock you, but the fourth in a row, or the big one, ends it | What works on you |
+| The other six | A ninja, a cowboy, a chain scythe, a star psychic, an elf, a boxer or a druid, with a name over his head. The elf shoots along a thin green line and is hard to see between arrows. The boxer's light punches only rock you, but the fourth in a row, or the big one, ends it | What works on you |
 | Berserker | Two blades, three cuts in a row, no guard. Faster once hurt | Move or parry, then strike after the third |
 | The Unbroken | Slow, and nothing in the game can hurt it. Once it has seen you it keeps coming | Walk away, throw it, shove it, or send it through a gate. It never carries a key |
 

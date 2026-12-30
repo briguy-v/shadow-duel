@@ -109,7 +109,7 @@ const HINTS = {
     ['HOLD JUMP, FALLING', 'GLIDE, AND S SHOOTS'],
   ],
   sickle: [
-    ['A', 'SWING FROM THE CHAIN'],
+    ['A, UNDER GOLD', 'SWING'],
     ['HOLD JUMP', 'PROPELLER'],
     ['HOLD S', 'HEAVY THROW'],
     ['↑ D', 'ZIP IN'],
@@ -117,7 +117,14 @@ const HINTS = {
   psion: [
     ['HOLD A', 'LIFT SOMEONE'],
     ['HOLD JUMP', 'HOVER'],
-    ['JUMP AT A WALL', 'BLINK OFF IT'],
+    ['DOUBLE TAP', 'BLINK'],
+  ],
+  druid: [
+    ['JUMP, JUMP, JUMP', 'FLY'],
+    ['A', 'MIND CONTROL'],
+    ['A, BY AN ANIMAL', 'RIDE IT'],
+    ['HOLD S', 'BIG LIGHT'],
+    ['↓ D', 'ROOTS'],
   ],
   boxer: [
     ['HOLD S', 'BIG UPPERCUT'],
@@ -347,7 +354,7 @@ function drawPresses(left, y) {
   c.clip();
   line(at(slip), y, at(slip + SPAN), y, 2, '#6c6776');
   if (next && now < s.shut) {
-    const inside = Math.abs(now - s.due) <= 0.05;
+    const inside = Math.abs(now - s.due) <= 0.06;
     c.fillStyle = inside ? GOLD : now >= s.open ? 'rgba(111,195,196,.75)' : 'rgba(111,195,196,.45)';
     c.fillRect(at(s.open - s.from), y - 11, at(s.shut - s.from) - at(s.open - s.from), 22);
     line(at(s.due - s.from), y - 13, at(s.due - s.from), y + 13, 1.5, '#ffffff');

@@ -12,7 +12,8 @@
  *            a  archer    j  jetpack   S  samurai   K  knight   O  cyclops
  *            L  spearman  Z  berserker  G  tower shield  h  star thrower
  *            Y  chain and scythe   M  gunslinger   V  star psychic
- * The six      w ninja, u cowboy, q chain scythe, l star psychic, E elf, f boxer: somebody else's hero
+ * The six      w ninja, u cowboy, q chain scythe, l star psychic E elf, f boxer, z druid: somebody else's hero
+ * To ride       3 horse, 4 stag, 5 small dragon
  *            U  the Unbroken: cannot be killed, so never needed for a key
  *            d  dog        b  bat       v  dervish   T  turret    R  rocket   F  dojo
  * Hazards    x  mine       X  crusher
@@ -96,6 +97,10 @@ const GLYPHS = {
   g: 'ring',
   e: 'boulder',
   W: 'bossAt',
+  3: 'horse',
+  4: 'stag',
+  5: 'dragon',
+  z: 'heroDruid',
   w: 'heroShadow',
   u: 'heroGunslinger',
   q: 'heroSickle',
@@ -127,6 +132,7 @@ const HEROES = {
   heroPsion: 'psion',
   heroElf: 'elf',
   heroBoxer: 'boxer',
+  heroDruid: 'druid',
 };
 const CRATES = {
   vaultKey: 'key',
@@ -196,7 +202,21 @@ export function parseTiles(doc) {
   return tiles;
 }
 // Turn an authored room into the {tiles, objects} document the compiler and editor share.
-export function readRoom({ name, map, tracks = [], forms, time, mission, weapon, tip, who, ropes, rival }) {
+export function readRoom({
+  name,
+  map,
+  tracks = [],
+  forms,
+  time,
+  mission,
+  weapon,
+  tip,
+  who,
+  ropes,
+  rival,
+  theme,
+  decor,
+}) {
   const rows = map.trim().split('\n'),
     objects = [];
   if (rows.length < ROWS || rows[0].length < COLS || rows.some((r) => r.length !== rows[0].length))
@@ -226,6 +246,8 @@ export function readRoom({ name, map, tracks = [], forms, time, mission, weapon,
     who,
     ropes,
     rival,
+    theme,
+    decor,
   };
 }
 
@@ -324,6 +346,22 @@ export function placeObject(l, o, mission) {
     at = pos(o.c, o.r),
     { x, y } = at;
   const end = pos(Number.isFinite(o.toC) ? o.toC : o.c + 5, Number.isFinite(o.toR) ? o.toR : o.r);
+  if (['horse', 'stag', 'dragon'].includes(kind))
+    return l.mounts.push({
+      kind,
+      x,
+      y,
+      vx: 0,
+      vy: 0,
+      r: 11,
+      face: 1,
+      onGround: false,
+      tame: false,
+      bolt: 0,
+      step: 0,
+      flapT: 0,
+      alive: true,
+    });
   if (HEROES[kind]) return l.ninjas.push(makeHero(x, y, HEROES[kind], { requiredKey: mission.kind === 'hunt' }));
   if (FIGHTERS.has(kind))
     return l.ninjas.push(makeNinja(x, y, kind, { requiredKey: mission.kind === 'hunt' && kind !== 'unbroken' }));
@@ -356,7 +394,7 @@ export function placeObject(l, o, mission) {
       l.bowPickups.push({ ...at, vx: 0, vy: 0, settled: true, collected: false });
       break;
     case 'bowTarget':
-      l.bowTargets.push({ ...at, hit: false });
+      l.bowTargets.push({ ...at, hit: false, ...(o.toC !== undefined && { from: at, to: end }) });
       break;
     case 'mine':
       l.mines.push({ ...at, active: true });
@@ -430,6 +468,8 @@ export function compile(doc) {
     mission,
     sandbox: !!doc.sandbox,
     who: doc.who || null, // the one fighter it is made for, if there is one
+    theme: doc.theme || null, // what it is made of and what is behind it (theme.js)
+    decor: (doc.decor || []).map(([kind, c, r, w = 1, h = 1, more]) => [kind, OFFSET + c * SIZE, r * SIZE, w * SIZE, h * SIZE, more]), // prettier-ignore
     rival: !!doc.rival, // somebody very like you turns up (rival.js)
     ropes: !!doc.ropes, // cannot be crossed without one, so everybody is given one
     tip: doc.tip || '',
@@ -471,6 +511,7 @@ export function compile(doc) {
     rings: [],
     hangers: [],
     drafts: [],
+    mounts: [],
     covers: [],
     boulders: [],
     looks: [],
@@ -513,7 +554,8 @@ export function validate(doc) {
   if (doc.mission?.kind === 'batHunt' && !objs.some((o) => o.kind === 'bat')) errors.push('Bat swarm room needs bats');
   if (
     doc.mission?.kind === 'bowTargets' &&
-    (!(doc.startingWeapon === 'bow' || get('bow') || ['gunslinger', 'elf'].includes(doc.who)) || !get('bowTarget'))
+    (!(doc.startingWeapon === 'bow' || get('bow') || ['gunslinger', 'elf'].includes(doc.who)) ||
+      !(get('bowTarget') || get('mark')))
   )
     errors.push('Bow challenge requires a starting bow or pickup and at least one arrow-only target');
   const escort = ['escort', 'protect'].includes(doc.mission?.kind);

@@ -253,13 +253,41 @@ export function drawBossBar() {
   c.restore();
 }
 // What he has left, in rooms where one mistake is not the end.
-export function drawGrit() {
-  const b = world.boss?.alive ? world.boss : world.bare || world.duel;
-  if (!b || p.dead) return;
-  for (let i = 0; i < b.maxGrit; i++) {
-    c.fillStyle = i < b.grit ? '#111117' : 'rgba(25,22,31,.2)';
-    c.beginPath();
-    c.arc(p.x - (b.maxGrit - 1) * 4 + i * 8, p.y - 32, 2.8, 0, TAU);
+// How many hits he has left, over his head. A lost one jumps off, breaks and falls.
+function heart(x, y, r) {
+  c.beginPath();
+  c.moveTo(x, y + r);
+  c.bezierCurveTo(x - r * 1.9, y - r * 0.2, x - r * 0.9, y - r * 1.5, x, y - r * 0.45);
+  c.bezierCurveTo(x + r * 0.9, y - r * 1.5, x + r * 1.9, y - r * 0.2, x, y + r);
+}
+export function drawHearts() {
+  if (p.dead || game.maxLives < 2 || world.sandbox) return;
+  const top = p.y - (p.mount ? 52 : 36),
+    gap = 10,
+    at = (i) => p.x + (i - (game.maxLives - 1) / 2) * gap,
+    since = 1 - (p.hurtT || 0);
+  c.save();
+  c.lineWidth = 1;
+  for (let i = 0; i < game.maxLives; i++) {
+    heart(at(i), top, 4);
+    c.fillStyle = i < game.lives ? '#d8324a' : 'rgba(60,50,66,.2)';
     c.fill();
+    c.strokeStyle = i < game.lives ? '#7c1526' : 'rgba(60,50,66,.35)';
+    c.stroke();
   }
+  if (p.hurtT > 0)
+    for (const side of [-1, 1]) {
+      const x = at(game.lives) + side * since * 14,
+        y = top - Math.sin(Math.min(1, since * 1.6) * Math.PI) * 20 + since * since * 34;
+      c.save();
+      c.globalAlpha = Math.min(1, p.hurtT * 2);
+      c.beginPath();
+      c.rect(side < 0 ? x - 12 : x, y - 12, 12, 24);
+      c.clip();
+      heart(x, y, 6);
+      c.fillStyle = '#e0465c';
+      c.fill();
+      c.restore();
+    }
+  c.restore();
 }

@@ -66,7 +66,7 @@ const word = (w) => {
 const east = () => p.x + (world.endless ? world.endless.ox * 20 : 0),
   south = () => p.y + (world.endless ? world.endless.oy * 20 : 0);
 export function sampleShadow() {
-  if (!rec || game.tickNo % STEP || (p.dead && !p.reviving)) return;
+  if (!rec || game.tickNo % STEP || p.dead) return;
   const act = p.move || p.hand?.move;
   rec.trace.push(
     Math.round(east()),

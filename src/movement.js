@@ -6,10 +6,11 @@ import { circlePoly, nearby, polygonInfo } from './collision.js';
 import { COMBAT, DASH, DT, PHYS, SLIDE, STEALTH_JUMP_SCALE, STEALTH_SPEED_SCALE, TUNING } from './config.js';
 import { carryRound, moveContraption, thump } from './contraptions.js';
 import { burst } from './effects.js';
-import { HOPS, blink, blinkOff, glide } from './heroes.js';
+import { HOPS, blink, glide } from './heroes.js';
 import { updateHands } from './karate.js';
 import { TAU, clamp, distance, lerp } from './math.js';
 import { Momentum } from './momentum.js';
+import { flap, ride, steer } from './mounts.js';
 import { passPlayer } from './portals.js';
 import { updateDeathRagdoll } from './ragdoll.js';
 import { updateAltWeapons } from './ranged.js';
@@ -20,6 +21,7 @@ import { game, keys, p, unseen, world } from './state.js';
 import { updateSword } from './sword.js';
 
 export function beginSlide() {
+  if (p.mount) return;
   if (
     !p ||
     p.dead ||
@@ -105,7 +107,7 @@ export function lethalLanding(preImpactVelocity, surfaceNormal, previouslyGround
   const bracing = keys.has('ArrowDown') && !p.onGround;
   // A tucked landing increases tolerance modestly. Extreme falls still kill.
   const speedLimit = PHYS.lethalSpeed * (bracing ? 1.12 : 1);
-  const dropLimit = PHYS.lethalDrop * (bracing ? 1.12 : 1) * (HOPS[p.who]?.drop || 1);
+  const dropLimit = PHYS.lethalDrop * (bracing ? 1.12 : 1) * (ride()?.drop || HOPS[p.who]?.drop || 1);
   return (
     !world.dragon && // that fight is all falling
     !previouslyGrounded &&
@@ -297,7 +299,7 @@ export function updateMovers(dt) {
   }
 }
 
-// No wall jumps for the cowboy: he holds towards the wall and ↑, and goes up it hand over hand.
+// The cowboy can also hold towards a wall and ↑, and go up it hand over hand.
 const CLIMB = 82;
 function climbWall(input) {
   const holding = input && keys.has('ArrowUp') && !p.onGround && !p.rope && !unseen() && p.staggerT <= 0;
@@ -321,6 +323,10 @@ function climbWall(input) {
   return false;
 }
 export function applyKatanaGrip(input) {
+  if (p.mount) {
+    p.wallGrip = false;
+    return;
+  }
   if (p.who === 'gunslinger' && climbWall(input)) return;
   p.wallGrip = !!(
     !unseen() &&
@@ -378,6 +384,7 @@ export function registerDashTap(dir) {
   p.lastDashTap = game.sceneTime;
   if (!doubled) return false;
   if (p.who === 'psion' && blink(dir, 0)) return true;
+  if (ride()?.always) return false;
   // Every independent double tap triggers: no hidden cooldown or cooldown gate.
   p.dashStartup = DASH.startup;
   p.sneaking = false;
@@ -515,7 +522,8 @@ export function updatePlayer(dt) {
     p.y += p.groundObject.delta.y;
   }
   if (p.onGround) carryRound(p.groundObject, p, dt);
-  const horizontal = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0);
+  const horizontal = steer((keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0)),
+    mount = ride();
   // A committed cut keeps its facing; everything else turns at once.
   // Off a wall he faces the way he is going, whatever is still held, until he comes about.
   // (The wall is still in reach for a moment after he has left it.)
@@ -567,7 +575,7 @@ export function updatePlayer(dt) {
       dogControl *
       (TUNING.horizontalControl / 100);
     const normalMax =
-      (p.onGround ? PHYS.groundMax : PHYS.airMax * (HOPS[p.who]?.reach || 1)) *
+      (mount ? PHYS.groundMax * mount.speed : p.onGround ? PHYS.groundMax : PHYS.airMax * (HOPS[p.who]?.reach || 1)) *
       stealthScale *
       (p.birdSlow > 0 ? 0.62 : 1) *
       dogControl;
@@ -673,7 +681,7 @@ export function updatePlayer(dt) {
       p.vy =
         climb -
         PHYS.jumpSpeed *
-          (HOPS[p.who]?.jump || 1) *
+          (mount?.jump || HOPS[p.who]?.jump || 1) *
           (unseen() ? STEALTH_JUMP_SCALE : 1) *
           (holdingDog ? Math.SQRT1_2 : 1);
       p.jumpAge = 0;
@@ -682,12 +690,14 @@ export function updatePlayer(dt) {
       p.coyote = 0;
       p.fallApexY = Math.min(p.fallApexY, p.y);
       jumped = true;
-    } else if (p.who !== 'gunslinger' && !unseen() && (p.wall || p.wallCoyote > 0) && p.wallMaterial !== 'slick') {
+    } else if (mount ? mount.flies : p.who === 'druid' && !unseen()) {
+      // Wings, his own or the dragon's: once a press, as often as he likes.
+      if (flap(mount ? 1.15 : 1)) jumped = true;
+    } else if (!mount && !unseen() && (p.wall || p.wallCoyote > 0) && p.wallMaterial !== 'slick') {
       const side = p.wall || p.lastWall;
       // Preserve the component already moving away from this wall, then add
       // the next jump impulse. Quick chains retain speed, up to a generous cap.
       const away = -side;
-      if (p.who === 'psion') blinkOff(away);
       const chained = game.sceneTime - (p.lastWallJumpAt ?? -50) < 0.85;
       const currentAway = p.vx * away;
       const impulse = PHYS.wallJumpBoost * (chained ? 1.26 : 1) * (horizontal === side ? 0.79 : 1);
@@ -701,7 +711,8 @@ export function updatePlayer(dt) {
       p.jumpAge = 0;
       p.jumpActive = true;
       p.jumpLock = horizontal === -side ? 0.065 : 0.025;
-      if (p.who === 'psion') Object.assign(p, { vx: away * Math.max(265, outgoing), jumpLock: 0.12 });
+      // The psychic goes further off a wall than anyone.
+      if (p.who === 'psion') Object.assign(p, { vx: away * Math.max(300, outgoing * 1.35), vy: p.vy * 1.32, jumpLock: 0.12 }); // prettier-ignore
       p.wall = 0;
       p.wallGrip = false;
       p.wallCoyote = 0;
@@ -717,18 +728,22 @@ export function updatePlayer(dt) {
       p.doubleJumpFlash = 0.25;
       burst(p.x, p.y + 8, '#d7d2f5', 10, 75);
       jumped = true;
-    } else if (p.wall && !keys.has('ArrowUp')) {
-      // The cowboy can only push off and drop.
-      p.vx = -p.wall * 150;
-      p.jumpLock = 0.08;
-      p.jumpBufferT = 0;
     }
     if (jumped) {
       p.sneaking = false;
       p.jumpBufferT = 0;
       // Now and then, for no reason but style. Chosen by the clock, so replays choose the same.
       const chance = (Math.imul(game.tickNo + 1, 2654435761) >>> 24) / 256;
-      if (!unseen() && p.who !== 'psion' && !holdingDog && !p.hand && !p.move && chance < (p.turned ? 0.45 : 0.28)) {
+      if (
+        !unseen() &&
+        p.who !== 'psion' &&
+        p.who !== 'druid' &&
+        !mount &&
+        !holdingDog &&
+        !p.hand &&
+        !p.move &&
+        chance < (p.turned ? 0.45 : 0.28)
+      ) {
         p.flipT = FLIP_TIME;
         p.flipDir = p.turned || chance < 0.09 ? -1 : 1;
       }

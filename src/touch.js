@@ -196,7 +196,7 @@ function hold(id, codes) {
 layer.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   if (p?.dead) {
-    if (p.deadT <= 0 && !p.reviving && !game.replaying && game.state === 'playing') fresh(game.levelIndex);
+    if (p.deadT <= 0 && !game.replaying && game.state === 'playing') fresh(game.levelIndex);
     return;
   }
   const codes = under(e.clientX, e.clientY);
@@ -227,7 +227,15 @@ for (const kind of ['touchstart', 'touchmove'])
 layer.addEventListener('contextmenu', (e) => e.preventDefault());
 
 // ---------------------------------------------------------------- each frame
-const STRIKE = { shadow: 'SLASH', gunslinger: 'SHOOT', sickle: 'WHIP', psion: 'SLASH', elf: 'SHOOT', boxer: 'PUNCH' };
+const STRIKE = {
+  shadow: 'SLASH',
+  gunslinger: 'SHOOT',
+  sickle: 'WHIP',
+  psion: 'SLASH',
+  elf: 'SHOOT',
+  boxer: 'PUNCH',
+  druid: 'STAFF',
+};
 export function updateTouch() {
   if (!view.phone || !p) return;
   // A restart lets go of everything; a thumb still on the stick takes hold again.

@@ -1,6 +1,7 @@
 // Six chambers in a serpentine. Slip through unseen or fight for each one.
 export default {
   name: 'LANTERN CAVERNS',
+  theme: 'mine',
   time: 200,
   mission: { kind: 'hunt' },
   map: String.raw`

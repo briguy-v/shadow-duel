@@ -1,6 +1,7 @@
 // Three terraces, one switchback: every turn teaches the next jump.
 export default {
   name: 'MOONLIT COURTYARD',
+  theme: 'castle',
   tip: 'Tap S: the cut comes as you let go. Let go again as the line crosses a lit beat below for a combo.',
   time: 140,
   mission: { kind: 'hunt' },

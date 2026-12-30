@@ -1,6 +1,7 @@
 // One sword, one switch. The shelf points straight at it.
 export default {
   name: 'THE PINNED BLADE',
+  theme: 'dojo',
   tip: 'Knock enemies into mines. They are not fussy.',
   time: 205,
   mission: { kind: 'swordSwitch', switch: { c: 31, r: 33 }, gate: { c: 31, r: 45, height: 6 } },

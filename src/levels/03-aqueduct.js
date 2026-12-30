@@ -1,6 +1,7 @@
 // A three-tier arcade. Drop into the vaults, then climb to the channel.
 export default {
   name: 'THE AQUEDUCT',
+  theme: 'temple',
   tip: 'Trained ninja guard. Hold and release S for a heavy cut, or wait for the guard to drop.',
   time: 165,
   mission: { kind: 'hunt' },

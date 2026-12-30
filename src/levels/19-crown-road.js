@@ -1,6 +1,7 @@
 // Two roads up one tower: crumbling stone on the left, moving stone on the right.
 export default {
   name: 'THE CROWN ROAD',
+  theme: 'castle',
   time: 100,
   mission: { kind: 'escape' },
   tracks: [

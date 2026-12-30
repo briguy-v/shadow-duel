@@ -1,6 +1,7 @@
 // Three spires, each ten rows taller. Every summit faces one target.
 export default {
   name: 'THE SIGNAL SPIRES',
+  theme: 'storm',
   tip: 'Hold S to draw the bow. Arrows also stagger a fighter who is not guarding.',
   time: 185,
   mission: { kind: 'bowTargets' },

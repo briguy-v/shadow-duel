@@ -3,6 +3,7 @@ import { DASH, KATANA, PHYS, SLIDE } from './config.js';
 import { drawBeam, drawCloak, drawKama, drawRevolver, drawTracer } from './draw-arms.js';
 import { drawLiveChain } from './draw-chain.js';
 import { blockStance, fightingStance, handFlip, handRig, handSpin, holdBody, loadStance } from './draw-hands.js';
+import { drawStaff, drawWings, seat } from './draw-mounts.js';
 import { drawStar, line } from './draw-shapes.js';
 import { HAND_MOVES } from './karate.js';
 import { fences, guardedLine } from './lines.js';
@@ -25,13 +26,14 @@ const SCALE = 0.82;
 // How wide a pirouetting body looks; it never quite vanishes edge-on.
 const bodyTurn = (facing) => (facing < 0 ? -1 : 1) * Math.max(0.34, Math.abs(facing));
 
+let lit = 0; // how brightly the druid's staff is burning
 let wielding = null; // whose weapon is being drawn, for drawBlade()
 const flipTurn = (a) => a.flipDir * TAU * Momentum.smooth(1 - a.flipT / FLIP_TIME);
 export function drawFigure(a, enemy = false) {
   if (a.dead || a.alive === false || a.psi?.gone > 0) return;
   const face = a.face || 1,
-    size = a.undying ? 1 : a.monk ? 0.96 : SCALE, // some stand a head taller
-    lift = a.undying ? 4 : a.monk ? 3.4 : 1.5,
+    size = a.undying ? 1 : a.monk ? 0.96 : (enemy ? a.type : a.who) === 'boxer' ? 0.93 : SCALE, // some stand a head taller
+    lift = (a.undying ? 4 : a.monk ? 3.4 : 1.5) + (enemy ? 0 : seat(a)),
     ink = enemy ? INK[a.type] || INK.enemy : INK.player,
     bladeColor = '#09090c',
     pose = enemy
@@ -56,6 +58,7 @@ export function drawFigure(a, enemy = false) {
     ground = pose === 'idle' || pose === 'run' || pose === 'brake' || pose === 'land';
   const unseenPlayer = !enemy && unseen();
   wielding = enemy ? a.type : a.who;
+  lit = enemy ? (a.forceT > 0 ? 0.8 : 0) : Math.max(a.charge || 0, a.forceT > 0 ? 0.8 : 0);
   let head = [0, -10],
     hip = [0, 5],
     neck = [0, -3],
@@ -731,6 +734,23 @@ export function drawFigure(a, enemy = false) {
     weapon = [13, 3 - 7 * open + sway];
     readyDir = [0.72, 0.69];
   }
+  if (!enemy && a.mount) {
+    // Astride: a knee each side, and a bounce in it.
+    const jog = Math.abs(Math.sin((a.mount.step / 46) * Math.PI)) * 1.6;
+    head = [2, -11 + jog];
+    neck = [1, -4 + jog];
+    hip = [-2, 6 + jog * 0.5];
+    legs = [
+      [[-2, 6 + jog * 0.5], [6, 8], [4, 15]],
+      [[-2, 6 + jog * 0.5], [4, 9], [1, 16]],
+    ]; // prettier-ignore
+    arms = [
+      [[1, -4 + jog], [5, 1], [10, 0 + jog]],
+      [[1, -4 + jog], [3, 2], [9, 2 + jog]],
+    ]; // prettier-ignore
+    weapon = [6, -2 + jog];
+    readyDir = [0.5, -0.87];
+  }
   // Smooth visual transitions between locomotion states while keeping the physics
   // and katana hitboxes independent of rendering framerate.
   const targetRig = { head, hip, neck, legs, arms, weapon, readyDir };
@@ -910,6 +930,8 @@ export function drawFigure(a, enemy = false) {
     hold([5, 1], [0.985, -0.17], [-4, 3]); // couched at the hip, point forward
   } else if (enemy && kind === 'sickle' && !stroke && !broken && !reeling) {
     hold([10, 0], [1, 0], [3, 2]); // slack in the other hand
+  } else if (kind === 'druid' && a.forceT > 0) {
+    hold([4, -9], [0.25, -0.97], [15, -8]);
   } else if (kind === 'psion' && (a.psi?.mode || a.forceT > 0)) {
     // One open hand held out.
     const throwing = a.psi?.mode === 'throw';
@@ -1079,6 +1101,7 @@ export function drawFigure(a, enemy = false) {
       game.worldTime,
       enemy ? '#1b1822' : '#121017',
     );
+  if (kind === 'druid') drawWings(neck, a, enemy);
   const heavy = enemy && a.armored;
   // Enemies are painted twice: a slightly fatter dark figure, then the white one on top.
   // The one that cannot be hurt has a red edge.
@@ -1093,16 +1116,11 @@ export function drawFigure(a, enemy = false) {
     );
     for (const joint of arms) limb(joint, (heavy ? 3.8 : 3) + grow * 2);
     if (kind === 'boxer')
-      for (const [, [ex, ey], [gx, gy]] of arms) {
-        // Wrapped from the knuckles to halfway up the forearm.
-        const ink2 = grow ? '#4d0f18' : '#c02a3a',
-          wx = lerp(gx, ex, 0.42),
-          wy = lerp(gy, ey, 0.42);
-        line(gx, gy, wx, wy, 3.7 + grow * 2, ink2);
-        if (!grow) line(lerp(gx, ex, 0.22) - 1, lerp(gy, ey, 0.22) - 1.4, lerp(gx, ex, 0.22) + 1, lerp(gy, ey, 0.22) + 1.4, 0.7, '#7d1622'); // prettier-ignore
+      for (const [, , [gx, gy]] of arms) {
+        const ink2 = grow ? '#4d0f18' : '#c02a3a';
         c.fillStyle = ink2;
         c.beginPath();
-        c.arc(gx, gy, 2.5 + grow, 0, TAU);
+        c.arc(gx, gy, 2.8 + grow, 0, TAU);
         c.fill();
       }
     c.fillStyle = color;
@@ -1159,6 +1177,7 @@ export function drawFigure(a, enemy = false) {
   if (a.hovering && kind === 'sickle') return; // it is going round over his head
   if (!enemy && kind === 'gunslinger' && pose !== 'stealth') return;
 
+  if (a.mount?.kind === 'dragon') return; // both hands full
   if (!enemy && pose === 'stealth') {
     // Short black sheath at the hip, not a usable drawn blade.
     line(a.x - 8 * face, a.y + 7, a.x + 4 * face, a.y + 1, 2.6, '#000000');
@@ -1242,12 +1261,10 @@ export function headgear(a, enemy, [x, y], speed, stride, time, grow = 0) {
     detail = enemy ? OUTLINE : '#9a94a8'; // lines that show on white, or on black
   if (look === 'escort') return;
   if (look === 'boxer') {
-    // Nothing on his head but an ear. The red is all on his hands.
+    // A plain red band, knotted behind.
     if (grow) return;
-    c.fillStyle = detail;
-    c.beginPath();
-    c.arc(x - 0.6, y + 0.4, 1.3, 0, TAU);
-    c.fill();
+    line(x - 5.4, y - 2.6, x + 5.6, y - 3, 2, '#c02a3a');
+    line(x - 5.4, y - 2.6, x - 8.6, y - 0.6 + Math.sin(game.worldTime * 7) * 0.6, 1.6, '#c02a3a');
     return;
   }
   if (look === 'psion') {
@@ -1342,6 +1359,29 @@ export function headgear(a, enemy, [x, y], speed, stride, time, grow = 0) {
     line(x + 1, y - 7, x - 5, y - 14 - blow * 0.5, 1.5, '#e9e2c8');
     line(x - 9, y + 6, x - 4, y + 17, 4.2, '#6b4d31');
     for (const q of [-1.6, 0.6, 2.8]) line(x - 9 + q, y + 6, x - 11 + q * 1.3, y + 1, 1.2, '#e9e2c8');
+    return;
+  }
+  if (look === 'druid') {
+    // A hood of leaves, and a stag's horns.
+    shape([-6, 3], [-8, -3], [-3, -7.5], [3, -7], [6.5, -2], [3, -3.5], [-3, -3]);
+    if (grow) return;
+    c.fillStyle = '#4f7d4a';
+    for (const [lx, ly, turn] of [
+      [-6, 0, 2.2],
+      [-5, -4.5, 2.9],
+      [-1, -7, -2.4],
+      [3.5, -5.8, -1.2],
+    ]) {
+      // prettier-ignore
+      c.beginPath();
+      c.ellipse(x + lx, y + ly, 4.2, 2.1, turn, 0, TAU);
+      c.fill();
+    }
+    for (const back of [0, 4]) {
+      line(x + 1 - back, y - 6, x - 3 - back, y - 13, 1.6, '#7a5b3a');
+      line(x - 3 - back, y - 13, x + 0.5 - back, y - 18, 1.5, '#7a5b3a');
+      line(x - 1.6 - back, y - 10.5, x - 6 - back, y - 13.5, 1.3, '#7a5b3a');
+    }
     return;
   }
   if (look === 'gunslinger') {
@@ -1451,6 +1491,7 @@ function drawTowerShield(a, dropped) {
 // A spear is a shaft with a leaf of steel; a great sword is only a broader blade.
 function drawBlade(hand, angle, length, color, width = 2.8, kind = null) {
   if (wielding === 'psion') return drawBeam(hand, angle, length);
+  if (wielding === 'druid') return drawStaff(hand, angle, length, lit);
   const x = Math.cos(angle),
     y = Math.sin(angle);
   if (kind === 'unbroken') width = 4.4;
@@ -1632,7 +1673,6 @@ export function drawFallen(a, nodes, enemy = false) {
       limb(elbow, hand, 2.8);
       if (kind === 'boxer') {
         const red = grow ? '#4d0f18' : '#c02a3a';
-        line(hand.x, hand.y, lerp(hand.x, elbow.x, 0.42), lerp(hand.y, elbow.y, 0.42), 3.7 + grow * 2, red);
         c.fillStyle = red;
         c.beginPath();
         c.arc(hand.x, hand.y, 2.5 + grow, 0, TAU);
@@ -1673,6 +1713,7 @@ export function drawBody(b) {
     c.arc(8, 4, 12, -1, 1);
     c.stroke();
   } else if (type === 'psion') line(12, 2, 13, 8, 3.4, '#3a3740');
+  else if (type === 'druid') line(12, -16, 13, 16, 2.8, '#6b4a2d');
   else if (!MINDS[type]?.ranged && type !== 'boxer' && type !== 'bulwark')
     line(12, -6, 13, KATANA.length * (REACH[type] || 1) - 8, 2.2, '#09090c');
 }

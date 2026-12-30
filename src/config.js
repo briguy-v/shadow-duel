@@ -109,7 +109,7 @@ export const DEFAULT_TUNING = Object.freeze({
   horizontalControl: 100,
   swingSpeed: 100,
   swingRest: 85,
-  comboWindow: 65,
+  comboWindow: 75,
 });
 
 export const TUNING_LIMITS = {
@@ -127,7 +127,7 @@ export const TUNING = { ...DEFAULT_TUNING };
 
 try {
   const saved = JSON.parse(localStorage.getItem(TUNING_STORAGE) || '{}');
-  if (saved.comboWindow === 45) delete saved.comboWindow; // the old default, not a choice
+  if (saved.comboWindow === 45 || saved.comboWindow === 65) delete saved.comboWindow; // the old default, not a choice
   for (const key of Object.keys(DEFAULT_TUNING))
     if (Number.isFinite(Number(saved[key]))) TUNING[key] = clamp(Number(saved[key]), ...TUNING_LIMITS[key]);
 } catch (_) {

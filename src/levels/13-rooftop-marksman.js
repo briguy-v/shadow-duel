@@ -1,6 +1,7 @@
 // Climb the skyline to a builder’s crane and shoot the targets hung beneath it.
 export default {
   name: 'THE ROOFTOP MARKSMAN',
+  theme: 'rooftops',
   time: 230,
   mission: { kind: 'bowTargets' },
   weapon: 'bow',

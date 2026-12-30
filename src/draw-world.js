@@ -4,11 +4,12 @@ import { clinching } from './clinch.js';
 import { polygonInfo } from './collision.js';
 import { KATANA } from './config.js';
 import { drawKama, drawLongGun, drawRipples, drawSpinningBeam } from './draw-arms.js';
-import { drawBoss, drawBossBar, drawGrit } from './draw-boss.js';
+import { drawBoss, drawBossBar, drawHearts } from './draw-boss.js';
 import { drawCord, drawHeldChain } from './draw-chain.js';
 import { drawContraptions, drawCovers, drawForms, drawPointers } from './draw-contraptions.js';
 import { drawBat, drawCourier, drawDervish, drawDog } from './draw-creatures.js';
 import { ENEMY_INK, OUTLINE, drawBody, drawFigure, drawNinja } from './draw-figure.js';
+import { drawMount, drawMounts, drawNature, drawOrb } from './draw-mounts.js';
 import { drawRhythm, drawStripBelow } from './draw-rhythm.js';
 import { boxShape, cameraGoal, drawStar, line, tracePoly, viewport } from './draw-shapes.js';
 import { drawStyle } from './draw-style.js';
@@ -24,6 +25,7 @@ import { eyeBeamEndpoint } from './senses.js';
 import { shieldRadius } from './specials.js';
 import { SPEEDRUN } from './speedrun.js';
 import { barrierUp, game, p, world } from './state.js';
+import { drawBackdrop, drawMark, drawProps, drawTrim, drawWeather, drawWindows, stoneFill, theme } from './theme.js';
 import { view } from './view.js';
 
 export function drawPressurePuzzle() {
@@ -166,27 +168,28 @@ export function drawEscort() {
 export function drawWorld() {
   if (!view.phone) drawStripBelow();
   if (!p) return;
-  const field = world.playfield,
-    eye = cameraGoal();
+  const eye = cameraGoal();
   game.cameraX += (eye.x - game.cameraX) * (world.endless ? 0.18 : 0.12);
   game.cameraY += (eye.y - game.cameraY) * (world.endless ? 0.18 : 0.12);
   c.setTransform(view.k, 0, 0, view.k, 0, 0);
-  c.fillStyle = view.phone ? '#777580' : '#cfced6'; // a phone may see past the walls
+  const look = theme(),
+    stone = stoneFill();
+  c.fillStyle = view.phone ? look.stone : '#cfced6'; // a phone may see past the walls
   c.fillRect(0, 0, view.w, view.h);
   c.save();
   const jolt = () => (game.shake > 0 ? (Math.random() - 0.5) * game.shake * 2 : 0);
   c.translate(-game.cameraX + jolt(), -game.cameraY + jolt());
-  c.fillStyle = '#777580';
+  c.fillStyle = stone;
   c.fillRect(0, 0, world.w, world.h);
-  c.fillStyle = '#cfced6';
-  c.fillRect(field.x, field.y, field.width, field.height - 10);
-  // Plain, unobtrusive background. No decorative scenery, parallax, or fake architecture.
+  drawBackdrop();
+  drawProps();
   for (const s of world.solids) {
     if (s.look) continue; // drawn whole, below
-    const fill = s.gateStage || s.pullGate !== undefined ? '#cba747' : s.material === 'slick' ? '#98adb8' : '#777580';
+    const fill = s.gateStage || s.pullGate !== undefined ? '#cba747' : s.material === 'slick' ? '#98adb8' : stone;
     tracePoly(s.poly);
     c.fillStyle = fill;
     c.fill();
+    drawWindows(s);
     if (s.gateStage) {
       const b = s.bounds;
       c.fillStyle = '#725a22';
@@ -209,11 +212,12 @@ export function drawWorld() {
   }
   drawForms();
   // A lit lip on every walkable top edge makes the route readable at a glance.
-  c.fillStyle = '#a9a7b3';
+  c.fillStyle = look.lit;
   for (const e of world.edges) c.fillRect(e.x, e.y, e.w, 3);
+  drawTrim();
   drawPressurePuzzle();
   for (const m of world.movers) boxShape(m.poly, '#6a7581', '#444451');
-  for (const a of world.oneways) if (!a.rail) boxShape(a.poly, '#7b7b88');
+  for (const a of world.oneways) if (!a.rail) boxShape(a.poly, look.ledge);
   drawContraptions();
   for (const cr of world.crumbles) {
     if (cr.life > 0.5) continue;
@@ -246,25 +250,7 @@ export function drawWorld() {
     c.fill();
     c.restore();
   }
-  for (const target of world.bowTargets || []) {
-    c.save();
-    c.translate(target.x, target.y);
-    c.fillStyle = target.hit ? '#61998d' : '#eee6dd';
-    c.strokeStyle = target.hit ? '#36776e' : '#a05b56';
-    c.lineWidth = 3;
-    c.beginPath();
-    c.arc(0, 0, 13, 0, TAU);
-    c.fill();
-    c.stroke();
-    c.strokeStyle = target.hit ? '#385c58' : '#a05b56';
-    c.lineWidth = 2;
-    c.beginPath();
-    c.arc(0, 0, 7, 0, TAU);
-    c.stroke();
-    c.fillStyle = target.hit ? '#d7f2d9' : '#b54748';
-    c.fillRect(-2.5, -2.5, 5, 5);
-    c.restore();
-  }
+  for (const target of world.bowTargets || []) drawMark(target);
   for (const g of world.gold) {
     if (g.got) continue;
     c.fillStyle = '#f7d94a';
@@ -613,6 +599,7 @@ export function drawWorld() {
   for (const dog of world.dogs) if (dog.alive) drawDog(dog);
   for (const d of world.demons) if (d.alive) drawDervish(d);
   drawBodies();
+  drawMounts();
   for (const n of world.ninjas) {
     if (n.type === 'assassin' && n.grapple) line(n.x, n.y - 8, n.grapple.x, n.grapple.y, 1.4, '#84818c');
     if (n.clone) c.globalAlpha = 0.8; // look closely
@@ -775,6 +762,10 @@ export function drawWorld() {
       line(b.x - b.vx * 0.006, b.y - b.vy * 0.006, b.x, b.y, 3.4, '#24232a');
       continue;
     }
+    if (b.seed) {
+      drawOrb(b);
+      continue;
+    }
     if (b.star) {
       drawStar(b.x, b.y, 5.4, game.worldTime * 22, b.deflected ? '#469b9b' : '#24232a');
       continue;
@@ -933,6 +924,7 @@ export function drawWorld() {
   SPEEDRUN.draw();
   if (p.dead) drawDeathRagdoll();
   else {
+    if (p.mount) drawMount(p.mount);
     drawNinja();
     drawAlternativeWeapon();
     drawDuel();
@@ -964,10 +956,13 @@ export function drawWorld() {
     );
     c.restore();
   }
+  drawNature();
+  drawProps(true);
+  drawWeather();
   drawCovers();
   drawPointers();
   drawBossBar();
-  drawGrit();
+  drawHearts();
   drawDark();
   drawNight();
   if (world.endless?.light) drawPortals(); // gates burn through the dark
@@ -988,6 +983,10 @@ export function drawWorld() {
 /* Visuals use the exact projectile and knife positions used for collisions. */
 export function drawPlayerArrowProjectiles() {
   for (const a of world.playerArrows || []) {
+    if (a.orb || a.flame) {
+      drawOrb(a);
+      continue;
+    }
     if (a.slug) {
       const k = a.pellet ? 0.018 : 0.03;
       line(a.x - a.vx * k, a.y - a.vy * k, a.x, a.y, a.pellet ? 1.8 : 2.6, 'rgba(255,190,90,.55)');

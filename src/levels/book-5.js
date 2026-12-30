@@ -3,6 +3,7 @@ export default [
   // 81. Gardens hung from the roof.
   {
     name: 'BATS IN THE ORCHARD',
+    theme: 'garden',
     time: 215,
     mission: { kind: 'hunt' },
     tracks: [['eye', 6, 41, 15, 41]],
@@ -65,6 +66,7 @@ export default [
   // 82. The bones of something very long.
   {
     name: 'THE LONG SPINE',
+    theme: 'storm',
     time: 275,
     mission: { kind: 'bowTargets' },
     weapon: 'bow',
@@ -140,6 +142,7 @@ export default [
   // 83. A stepped pyramid with a hollow heart.
   {
     name: 'THE QUIET PYRAMID',
+    theme: 'desert',
     time: 215,
     mission: { kind: 'hunt' },
     tracks: [['eye', 2, 16, 12, 16]],
@@ -202,6 +205,7 @@ export default [
   // 84. Long downs to run and slide over.
   {
     name: 'FIVE SISTERS',
+    theme: 'temple',
     time: 265,
     mission: { kind: 'batHunt' },
     forms: [
@@ -275,6 +279,7 @@ export default [
   // 85. One sloping road, doubling back on itself.
   {
     name: 'LAMPLIGHT HAIRPINS',
+    theme: 'dojo',
     time: 275,
     mission: { kind: 'relic' },
     forms: [
@@ -372,6 +377,7 @@ export default [
   // 86. No way across without the hook.
   {
     name: 'INSIDE THE CLOCK',
+    theme: 'clockwork',
     ropes: true,
     tip: 'Wait for the wheel. It is never early.',
     time: 230,
@@ -465,6 +471,7 @@ export default [
   // 87. One gulf, crossed at several heights. Not every bridge lasts.
   {
     name: 'SAGGING BRIDGES',
+    theme: 'canyon',
     time: 275,
     mission: { kind: 'relic' },
     forms: [
@@ -544,6 +551,7 @@ export default [
   // 88. Floors joined at alternating ends.
   {
     name: 'HANGING FIELDS',
+    theme: 'garden',
     tip: 'Slide under high cuts. Jump the low ones.',
     time: 215,
     mission: { kind: 'hunt' },
@@ -607,6 +615,7 @@ export default [
   // 89. One gulf, crossed at several heights. Not every bridge lasts.
   {
     name: 'ROPE AND ASH',
+    theme: 'volcano',
     time: 245,
     mission: { kind: 'keys' },
     tracks: [
@@ -673,6 +682,7 @@ export default [
   // 90. No way across without the hook.
   {
     name: 'THE LAST HAUL',
+    theme: 'harbor',
     ropes: true,
     tip: 'Open the gate, drop in behind the stone, and send it down.',
     time: 280,
@@ -753,6 +763,7 @@ export default [
   // 91. Two great wheels between cliffs.
   {
     name: 'MILL IN THE CLIFFS',
+    theme: 'clockwork',
     time: 275,
     mission: { kind: 'hunt' },
     tracks: [
@@ -838,6 +849,7 @@ export default [
   // 92. Slabs adrift in staggered rows.
   {
     name: 'SKIPPING STONES',
+    theme: 'harbor',
     time: 225,
     mission: { kind: 'bowTargets' },
     weapon: 'bow',
@@ -901,6 +913,7 @@ export default [
   // 93. The bones of something very long.
   {
     name: 'THREE RIBS',
+    theme: 'cavern',
     ropes: true,
     time: 275,
     mission: { kind: 'relic' },
@@ -975,6 +988,7 @@ export default [
   // 94. A block of chambers, doorways and hatches.
   {
     name: 'HIVE',
+    theme: 'garden',
     time: 215,
     mission: { kind: 'courier' },
     tracks: [['saw', 16, 7, 16, 15]],
@@ -1037,6 +1051,7 @@ export default [
   // 95. Naves on round arches, one above another.
   {
     name: 'ROUND ARCH ABBEY',
+    theme: 'temple',
     time: 275,
     mission: { kind: 'hunt' },
     forms: [
@@ -1119,6 +1134,7 @@ export default [
   // 96. One gulf, crossed at several heights. Not every bridge lasts.
   {
     name: 'THE LAST SPAN',
+    theme: 'storm',
     time: 245,
     mission: { kind: 'keys' },
     tracks: [
@@ -1186,6 +1202,7 @@ export default [
   // 97. One sloping road, doubling back on itself.
   {
     name: 'SWITCHBACK',
+    theme: 'canyon',
     time: 265,
     mission: { kind: 'batHunt' },
     forms: [
@@ -1281,6 +1298,7 @@ export default [
   // 98. Great beams fallen across each other.
   {
     name: 'THE LEANING HALL',
+    theme: 'rooftops',
     time: 275,
     mission: { kind: 'relic' },
     forms: [
@@ -1364,6 +1382,7 @@ export default [
   // 99. No way across without the hook.
   {
     name: 'EVERY KNOT YOU KNOW',
+    theme: 'harbor',
     ropes: true,
     tip: 'He has been waiting for this one.',
     time: 260,
@@ -1449,6 +1468,7 @@ export default [
   // 100. A boss.
   {
     name: 'THE LAST ROOF',
+    theme: 'rooftops',
     tip: 'One sword, then two, then nobody can say which of him is real.',
     time: 420,
     mission: { kind: 'boss', boss: 'nemesis' },

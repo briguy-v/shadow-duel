@@ -298,6 +298,7 @@ export const LABELS = {
   flipkick: 'FLIP KICK',
 };
 const DOWN = 1.4;
+const LINGERS = 0.38; // how long a string waits for its next strike
 const TRICKS = {
   shovel: ['SHOVEL HOOK', 60],
   checkhook: ['CHECK HOOK', 60],
@@ -359,8 +360,8 @@ export function begin(name, path = '', power = 0) {
   p.guardT = 0;
   p.dirTapAt = -1;
   p.handPath = path;
-  p.handUntil = game.sceneTime + total(m) + 0.32;
-  if (path) markPress(path.at(-1), path.length === 1 || path.length === 2 && path[0] === 'a', total(m), 0.32); // prettier-ignore
+  p.handUntil = game.sceneTime + total(m) + LINGERS;
+  if (path) markPress(path.at(-1), path.length === 1 || path.length === 2 && path[0] === 'a', total(m), LINGERS); // prettier-ignore
   if (p.rope) return;
   if (m.leap && p.onGround) {
     p.vy = -m.leap;
@@ -439,7 +440,7 @@ function strike(button, aim = aiming()) {
   if ((before && h.path.length > before.length) || air || up || down || name === 'superman' || name === 'overhand')
     return;
   h.pace = ALONE;
-  p.handUntil = game.sceneTime + total(h.move) / ALONE + 0.32;
+  p.handUntil = game.sceneTime + total(h.move) / ALONE + LINGERS;
 }
 // Read as the button goes down, so a string can be tapped in ahead of the fists.
 const aiming = () => (keys.has('ArrowDown') ? 'down' : keys.has('ArrowUp') && !heading() ? 'up' : '');

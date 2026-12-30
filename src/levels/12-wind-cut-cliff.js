@@ -1,6 +1,7 @@
 // Climb the weathered steps, spring for the relic, descend through the hollow core.
 export default {
   name: 'WIND-CUT CLIFF',
+  theme: 'canyon',
   tip: 'Masters learn. Open the same way three times and they will be waiting.',
   time: 205,
   mission: { kind: 'relic' },

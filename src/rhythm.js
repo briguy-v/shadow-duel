@@ -16,7 +16,7 @@ export const COMBOS = [
   { name: 'WOLF', beats: 'LSL', moves: ['overhead', 'cross', 'wolf'] },
   { name: 'AVALANCHE', beats: 'LLL', moves: ['overhead', 'wheel', 'avalanche'] },
 ];
-const PERFECT = 0.022;
+const PERFECT = 0.026;
 export const beatWindow = () => TUNING.comboWindow / 1000;
 
 // Every beat that could come next, as [letter, time on the clock].
@@ -83,7 +83,7 @@ export function markPress(token, fresh, busyFor, linger) {
     was = p.strip;
   if (fresh || !was || now > was.shut) p.strip = { from: now, marks: [], open: 0, due: 0, shut: 0 };
   const s = p.strip,
-    perfect = !!was && was === s && Math.abs(now + game.pressLag - s.due) <= 0.05;
+    perfect = !!was && was === s && Math.abs(now + game.pressLag - s.due) <= 0.06;
   s.marks.push({ t: now - s.from, token, perfect });
   if (perfect) award('ON TIME', 15);
   Object.assign(s, { open: now + busyFor * 0.55, due: now + busyFor, shut: now + busyFor + linger });
