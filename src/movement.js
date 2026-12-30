@@ -6,7 +6,7 @@ import { circlePoly, nearby, polygonInfo } from './collision.js';
 import { COMBAT, DASH, DT, PHYS, SLIDE, STEALTH_JUMP_SCALE, STEALTH_SPEED_SCALE, TUNING } from './config.js';
 import { carryRound, moveContraption, thump } from './contraptions.js';
 import { burst } from './effects.js';
-import { HOPS, blink, glide } from './heroes.js';
+import { HOPS, blink, blinkOff, glide } from './heroes.js';
 import { updateHands } from './karate.js';
 import { TAU, clamp, distance, lerp } from './math.js';
 import { Momentum } from './momentum.js';
@@ -687,6 +687,7 @@ export function updatePlayer(dt) {
       // Preserve the component already moving away from this wall, then add
       // the next jump impulse. Quick chains retain speed, up to a generous cap.
       const away = -side;
+      if (p.who === 'psion') blinkOff(away);
       const chained = game.sceneTime - (p.lastWallJumpAt ?? -50) < 0.85;
       const currentAway = p.vx * away;
       const impulse = PHYS.wallJumpBoost * (chained ? 1.26 : 1) * (horizontal === side ? 0.79 : 1);
@@ -700,6 +701,7 @@ export function updatePlayer(dt) {
       p.jumpAge = 0;
       p.jumpActive = true;
       p.jumpLock = horizontal === -side ? 0.065 : 0.025;
+      if (p.who === 'psion') Object.assign(p, { vx: away * Math.max(265, outgoing), jumpLock: 0.12 });
       p.wall = 0;
       p.wallGrip = false;
       p.wallCoyote = 0;
@@ -726,7 +728,7 @@ export function updatePlayer(dt) {
       p.jumpBufferT = 0;
       // Now and then, for no reason but style. Chosen by the clock, so replays choose the same.
       const chance = (Math.imul(game.tickNo + 1, 2654435761) >>> 24) / 256;
-      if (!unseen() && !holdingDog && !p.hand && !p.move && chance < (p.turned ? 0.45 : 0.28)) {
+      if (!unseen() && p.who !== 'psion' && !holdingDog && !p.hand && !p.move && chance < (p.turned ? 0.45 : 0.28)) {
         p.flipT = FLIP_TIME;
         p.flipDir = p.turned || chance < 0.09 ? -1 : 1;
       }

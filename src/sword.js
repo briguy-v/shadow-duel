@@ -13,6 +13,7 @@ import {
   shieldTakes,
   triggerDown,
   triggerUp,
+  watched,
 } from './heroes.js';
 import { answerBare, askBlock, releaseHand, startBlock, startHand } from './karate.js';
 import { lineOf, noteLine } from './lines.js';
@@ -26,7 +27,7 @@ import { studyStrike } from './rival.js';
 import { lineOpenForRope } from './rope.js';
 import { pointToSegment } from './senses.js';
 import { dualReady } from './specials.js';
-import { game, keys, p, unseen, world } from './state.js';
+import { game, guardKey, keys, p, unseen, world } from './state.js';
 import { award, awardKill } from './style.js';
 
 export const PERFECT_PARRY = 0.15;
@@ -112,8 +113,9 @@ export function startSwordStrike(name, { onBeat = false, perfect = false, drawn 
   if (p.who === 'psion') wanted = mindStep(wanted, onBeat);
   const move = PLAYER_MOVES[wanted];
   if (p.sneaking) {
-    p.sneaking = false; // seen, but too late for somebody
     p.ambush = p.slashSerial + 1;
+    // Seen, but too late for somebody. The knife, with nobody looking, is not seen at all.
+    if (wanted !== 'dagger' || watched()) p.sneaking = false;
   }
   if (move.links) aimChain();
   // Carry the blade on from its last position if it is still in motion.
@@ -212,7 +214,7 @@ export function askGuard() {
   if (p.swordLost && askBlock()) return;
   startGuard();
 }
-const guardHeld = () => keys.has('KeyA');
+const guardHeld = () => keys.has(guardKey());
 const faces = (o, slack = 6) => (o.x - p.x) * p.face > -slack;
 
 // A cut let go at the same time as theirs turns it. One swing covers one instant, so
@@ -248,7 +250,13 @@ export function answerBlow(from, move) {
 }
 // A with D, sword in hand: a boot in the stomach. It goes through any guard and moves them.
 export function boot() {
-  if (p.swordLost || !p.onGround || p.rope || !keys.has('KeyA')) return false;
+  if (
+    p.swordLost ||
+    !p.onGround ||
+    p.rope ||
+    !(keys.has(guardKey()) || (p.who === 'gunslinger' && keys.has('ArrowDown')))
+  )
+    return false;
   if (p.move && phaseOf(p.move, moveTime()).name === 'active') return false;
   p.guardT = 0;
   p.move = null;
@@ -398,7 +406,7 @@ export function updateSword(dt) {
   for (const key of ['flourishT', 'slashCD', 'guardCD', 'staggerT', 'feintT', 'postureRest'])
     p[key] = Math.max(0, p[key] - dt);
   if (p.postureRest <= 0) p.posture = Math.min(100, p.posture + GUARD_REGEN * dt);
-  if (keys.has('KeyA') && p.guardT <= 0 && !p.move?.boot && startGuard())
+  if (guardHeld() && p.guardT <= 0 && !p.move?.boot && startGuard())
     p.guardAge = game.sceneTime - p.guardAskAt < 0.15 ? 0 : PERFECT_PARRY + 0.01;
   if (p.plungeUntil > game.sceneTime && !p.onGround) {
     // Cut short a finished swing, but let a blade in flight land first.
@@ -513,7 +521,7 @@ export function slashObject(o) {
   world.style.kills++;
   o.style = { unaware: stealthy };
   releaseNinjaKey(o);
-  if (o.type === 'archer') dropBowPickup(o);
+  if (o.type === 'archer' && p.who !== 'boxer') dropBowPickup(o);
   fallenBody(o);
   burst(o.x, o.y, '#c61b25', stealthy ? 18 : 14, fast ? 186 : 132);
   burst(o.x, o.y, '#7b0b12', 8, fast ? 126 : 88);

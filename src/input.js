@@ -2,7 +2,7 @@ import { COMBAT } from './config.js';
 import { ShadowEditor } from './editor.js';
 import { ENDLESS, NIGHT } from './endless.js';
 import { chooseFighter } from './fighters.js';
-import { blink, mindDown, mindUp, tapUpright } from './heroes.js';
+import { blink, ownDown, ownUp, tapUpright } from './heroes.js';
 import { closeOverlay, overlay, showOverlay } from './hud.js';
 import { aimUp } from './karate.js';
 import { spawnLab } from './lab.js';
@@ -11,13 +11,13 @@ import { beginSlide, dropThroughPlatform, registerDashTap } from './movement.js'
 import { altWeaponDown, altWeaponUp, bowDrawDown, bowDrawUp, cancelAltWeapon } from './ranged.js';
 import { forget, noteInput, replay, shelf, stopWatching, toggleKeep, watchRun } from './replays.js';
 import { throwRope } from './rope.js';
-import { BOOKS, MAIN, bookOf, bookStart, newRun, run } from './run.js';
+import { bookOf, bookStart, newRun, ownBook, pickUp, run } from './run.js';
 import { fillScreen } from './screen.js';
 import { fresh } from './session.js';
-import { toggleStickJump } from './settings.js';
+import { chooseDifficulty, toggleAllRooms, toggleStickJump } from './settings.js';
 import { specialUse } from './specials.js';
 import { SPEEDRUN } from './speedrun.js';
-import { game, jumpKeys, keys, p } from './state.js';
+import { game, guardKey, jumpKeys, keys, p } from './state.js';
 import { askGuard, askPlunge, facingFoe, feint, swordButtonDown, swordButtonUp, tapDirection } from './sword.js';
 import { turnPage } from './touch.js';
 
@@ -37,11 +37,12 @@ const COMMANDS = {
       else if (facingFoe(64) || !dropThroughPlatform()) beginSlide();
     }
     if (key === 'KeyS') COMMANDS.strike();
-    if (key === 'KeyA') askGuard();
+    if (key === guardKey()) askGuard();
+    else if (key === 'KeyA') ownDown();
     if (key === 'KeyW') throwRope();
     if (key === 'KeyD') specialUse('star');
     if (key === 'KeyQ') specialUse('queue');
-    if (key === 'KeyE') mindDown();
+    if (key === 'KeyE' && guardKey() !== 'KeyE') specialUse('dual');
     if (key === 'ArrowUp' || key === 'ArrowDown') tapUpright(key === 'ArrowUp' ? -1 : 1);
     if (key === 'KeyF') altWeaponDown();
     if (key === 'ArrowLeft' || key === 'ArrowRight') {
@@ -62,7 +63,7 @@ const COMMANDS = {
   release(key) {
     if (key === 'KeyS') COMMANDS.unstrike();
     if (key === 'KeyF') altWeaponUp();
-    if (key === 'KeyE') mindUp();
+    if (key === 'KeyA') ownUp();
     keys.delete(key);
     if (key === 'Space' || key === 'ArrowUp') {
       game.jumpHeld = jumpKeys();
@@ -82,8 +83,8 @@ const COMMANDS = {
   hook: () => throwRope(),
   power(id) {
     if (id !== 'dual') return specialUse(id);
-    mindDown();
-    mindUp();
+    if (guardKey() !== 'KeyE') return specialUse(id);
+    askGuard();
   },
   // Up on a phone's stick when it is set not to jump: it aims, climbs and blinks.
   look(on) {
@@ -120,7 +121,13 @@ const COMMANDS = {
     game.jumpHeld = false;
   },
 };
-const perform = (command, detail) => COMMANDS[command](detail);
+const perform = (command, detail) => {
+  if (!p.reviving) return COMMANDS[command](detail);
+  // Between lives, keys are only remembered.
+  if (command === 'press') keys.add(detail);
+  if (command === 'release') keys.delete(detail);
+  if (command === 'letGo') keys.clear();
+};
 replay.perform = perform;
 export function send(command, detail) {
   if (game.replaying || !p || game.state === 'editing') return;
@@ -173,7 +180,12 @@ export function handleKeyDown(e) {
     e.preventDefault();
     return;
   }
-  if (key === 'KeyR' && !e.repeat && (p.dead ? p.deadT <= 0.4 : game.offer || game.state !== 'playing')) {
+  if (
+    key === 'KeyR' &&
+    !e.repeat &&
+    !p.reviving &&
+    (p.dead ? p.deadT <= 0.4 : game.offer || game.state !== 'playing')
+  ) {
     e.preventDefault();
     if (game.offer && !p.dead) watchRun(game.offer.id);
     else watchLast();
@@ -185,13 +197,12 @@ export function handleKeyDown(e) {
   const first = !keys.has(key);
   if (pauses || key === 'KeyT') {
     if (e.repeat) return;
-    if (p.dead) {
-      if (p.deadT <= 0) fresh(game.levelIndex);
-    } else if (pauses) pause();
-    else if (game.state === 'playing') fresh(game.levelIndex);
+    if (pauses) pause();
+    else if (game.state === 'playing' && (!p.dead || p.reviving || p.deadT <= 0)) fresh(game.levelIndex);
     return;
   }
-  if (p.dead) {
+  if (p.dead && !p.reviving) {
+    if (game.state !== 'playing') return; // a menu is open
     // One full second of death cannot be skipped. After it the same key that starts
     // the next try also does its own job.
     keys.add(key);
@@ -210,6 +221,8 @@ export function handleKeyUp(e) {
   if (PLAY_KEYS.has(e.code)) send('release', e.code);
 }
 
+// The menus work whether he is alive or not.
+const MENUS = new Set(['menu', 'runs', 'fighters', 'pause', 'speedrun', 'restart', 'endless', 'night', 'lab', 'turn']);
 // Any on-screen gameplay button also restarts a completed death animation.
 // Capture interception prevents that same press from additionally attacking.
 export const deadRestartButtons = new WeakSet();
@@ -218,7 +231,7 @@ for (const button of document.querySelectorAll('[data-action],[data-control],[da
   button.addEventListener(
     'pointerdown',
     (e) => {
-      if (p?.dead) {
+      if (p?.dead && !p.reviving && !MENUS.has(button.dataset.action)) {
         e.preventDefault();
         e.stopImmediatePropagation();
         deadRestartButtons.add(button);
@@ -275,10 +288,8 @@ document.querySelectorAll('[data-action]').forEach((btn) => {
 });
 
 document.getElementById('levelInfo').addEventListener('click', () => {
-  if (!p?.dead) {
-    game.state = 'paused';
-    showOverlay('levels');
-  }
+  game.state = 'paused';
+  showOverlay('levels');
 });
 
 document.querySelectorAll('[data-spawn]').forEach((b) => b.addEventListener('click', () => spawnLab(b.dataset.spawn)));
@@ -295,14 +306,22 @@ overlay.addEventListener('click', (e) => {
     closeOverlay();
     return;
   }
-  const { go, run: id, does, fighter, book } = target.dataset;
+  const { go, run: id, does, fighter, book, hard } = target.dataset;
+  if (hard) {
+    chooseDifficulty(hard);
+    showOverlay(overlay.dataset.shows);
+    return;
+  }
+  if (go === 'all') {
+    toggleAllRooms();
+    showOverlay('levels');
+    return;
+  }
   if (fighter) {
     chooseFighter(fighter);
-    if (book) startBook(+book);
-    // The main campaign goes on from this room, or from wherever the last run of it got to.
-    else if (game.levelIndex < MAIN && game.levelIndex !== NIGHT && game.levelIndex !== ENDLESS) fresh(game.levelIndex);
-    else if (run.room < MAIN && !run.over) fresh(run.room);
-    else startBook(0);
+    // On from wherever the last run of it got to.
+    pickUp(+book);
+    fresh(run.room, true);
     return;
   }
   if (go === 'fill') {
@@ -342,7 +361,7 @@ overlay.addEventListener('click', (e) => {
     newRun(game.levelIndex >= 0 && game.levelIndex < LAB ? bookOf(game.levelIndex) : 0);
     fresh(run.room, true);
   } else if (go === 'own') {
-    startBook(BOOKS.findIndex(({ who }) => who === p.who));
+    startBook(ownBook(p.who));
   } else if (go === 'main') {
     startBook(0);
   } else if (go === 'lab') {

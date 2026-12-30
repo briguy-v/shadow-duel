@@ -18,10 +18,11 @@ import { beginRecording, endRecording, sampleShadow, shelf, stepReplay } from '.
 import { updateRhythm } from './rhythm.js';
 import { seedDice } from './rng.js';
 import { MAIN, bookOf, bookStart, clearRoom, enterRoom, tickRun } from './run.js';
+import { livesNow } from './settings.js';
 import { SLOWED, absorbShieldHit } from './specials.js';
 import { SPEEDRUN } from './speedrun.js';
 import { game, jumpKeys, keys, p, setPlayer, setWorld, world } from './state.js';
-import { freshStyle, gradeRoom, updateStyle } from './style.js';
+import { award, freshStyle, gradeRoom, updateStyle } from './style.js';
 
 export function fresh(i, resetDeaths = false, seed = SPEEDRUN.seedFor(i) ?? Math.floor(Math.random() * 2 ** 31)) {
   if (!game.replaying) endRecording('restart');
@@ -32,6 +33,7 @@ export function fresh(i, resetDeaths = false, seed = SPEEDRUN.seedFor(i) ?? Math
   // Some rooms are made for one fighter, and are played as them.
   game.playing = (!game.replaying && world.who) || game.who;
   setPlayer(makePlayer(world.spawn));
+  game.lives = game.maxLives = endless || world.sandbox ? 1 : game.replaying ? game.replayLives : livesNow();
   game.sceneTime = game.worldTime = 0;
   game.tickNo = 0;
   game.time = world.initialTime || 105;
@@ -174,19 +176,60 @@ export function die(reason = 'hazard', force = false) {
   game.lock = null;
   p.dead = true;
   p.deadT = 1.0;
+  if (p.batCarrier) {
+    p.batCarrier.carrying = false;
+    p.batCarrier = null;
+  }
+  p.rope = null;
+  p.heldDog = null;
+  initDeathRagdoll(p);
+  // Another life: he gets up where he last stood, and the room is as he left it.
+  if (game.lives > 1 && reason !== 'timer' && reason !== 'escort lost') {
+    p.reviving = true;
+    p.deadT = 0.95;
+    renderHUD();
+    return;
+  }
+  game.lives = 0;
   if (!game.replaying) {
     game.deaths++;
     finishEndless();
     endRecording('death', { reason, metres: world.endless ? metres(world.endless.far) : undefined });
   }
-  p.rope = null;
-  p.heldDog = null;
-  if (p.batCarrier) {
-    p.batCarrier.carrying = false;
-    p.batCarrier = null;
-  }
-  initDeathRagdoll(p);
   renderHUD();
+}
+const KEPT = ['specials', 'gun', 'gatesOwned', 'chainOwned', 'doubleJump', 'swordsHeld', 'swordLost', 'rangedMode', 'weaponMode', 'keysFound', 'stageKeys', 'safe']; // prettier-ignore
+function revive() {
+  const at = p.safe || world.spawn,
+    kept = Object.fromEntries(KEPT.filter((key) => key in p).map((key) => [key, p[key]]));
+  for (const key of ['ragdoll', 'reviving', 'strip', 'beat', 'grasp', 'chain', 'hand', 'move', 'vaultShot'])
+    delete p[key];
+  for (const n of world.ninjas) n.held = false;
+  Object.assign(p, makePlayer(at), kept, { dualEquipped: false, inv: 2, transformGrace: 0.4 });
+  p.specials.dual.active = 0;
+  p.gun &&= { ...p.gun, held: -1, burst: 0 };
+  if (p.swordsHeld > 1) p.swordsHeld = 1;
+  if (p.who === 'elf' && !p.swordLost) Object.assign(p, { rangedMode: 'bow', weaponMode: 'bow' });
+  game.lives--;
+  game.time = Math.max(game.time, 20);
+  game.jumpHeld = jumpKeys();
+  for (const fight of [world.bare, world.boss, world.duel]) if (fight?.maxGrit) fight.grit = fight.maxGrit;
+  burst(p.x, p.y, '#e0566a', 18, 120);
+  award(game.lives > 1 ? `${game.lives} LIVES LEFT` : 'LAST LIFE', 0);
+  renderHUD();
+}
+// Somewhere he was standing safely, for when he has to start from it again.
+function noteFooting() {
+  const g = p.groundObject;
+  if (!p.onGround || p.dead || p.staggerT > 0 || !g || g.delta || g.life !== undefined || p.groundNormal.y > -0.9)
+    return;
+  if (game.tickNo % 12) return;
+  const far = (o, d) => Math.hypot(o.x - p.x, o.y - p.y) > d,
+    clear =
+      world.mines.every((m) => !m.active || far(m, 60)) &&
+      world.ninjas.every((n) => !n.alive || n.undying === false || far(n, 90)) &&
+      [...world.saws, ...world.bladeRunners, ...world.thwumps].every((o) => far(o, 90));
+  if (clear) p.safe = { x: p.x, y: p.y };
 }
 
 // Death restarts the entire current level; switches, crates, timer and foes all reset.
@@ -249,6 +292,8 @@ export function tick(dt) {
   game.worldTime += theirs;
   updateMovers(theirs);
   if (!updateLock(dt)) updatePlayer(dt);
+  if (p.reviving && p.deadT <= 0) revive();
+  noteFooting();
   if (!p.dead) updateHero(dt);
   updatePortals(dt, theirs);
   updateObjects(theirs, dt);

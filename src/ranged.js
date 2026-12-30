@@ -49,6 +49,7 @@ export const gating = () => p.rangedMode === 'gates' || (p.who === 'elf' && p.ga
 export function aimWeapon() {
   const h = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0);
   const v = (keys.has('ArrowDown') ? 1 : 0) - (keys.has('ArrowUp') ? 1 : 0);
+  if (p.gliding) return { x: h || p.face, y: 0 }; // one hand on the bar
   let x = h || (v ? 0 : p.face),
     y = v;
   const m = Math.hypot(x, y) || 1;
@@ -279,36 +280,65 @@ export function firePlayerBow() {
   }
   const ambush = p.sneaking;
   p.sneaking = false;
-  const loose = (turn) => {
-    const way = pierce ? dir : { x: dir.x * Math.cos(turn) - dir.y * Math.sin(turn), y: dir.x * Math.sin(turn) + dir.y * Math.cos(turn) }; // prettier-ignore
+  const loose = () =>
     world.playerArrows.push({
       x,
       y,
       lastX: x,
       lastY: y,
-      vx: way.x * speed + (pierce ? 0 : p.vx * 0.18),
-      vy: pierce ? 0 : way.y * speed + p.vy * 0.1 - (p.who === 'elf' ? 20 : 34),
+      vx: dir.x * speed + (pierce ? 0 : p.vx * 0.18),
+      vy: pierce ? 0 : dir.y * speed + p.vy * 0.1 - (p.who === 'elf' ? 20 : 34),
       life: pierce ? (p.who === 'elf' ? 0.42 : 1.3) : 3.6,
       r: 4,
       gravity: bowSpec().gravity,
-      angle: Math.atan2(way.y, way.x),
+      angle: Math.atan2(dir.y, dir.x),
       damage: ambush ? 3 : p.who === 'elf' && charge > 0.8 ? 2 : 1,
       ambush,
       pierce,
       hitTargets: new Set(),
     });
-  };
-  if (p.who === 'elf') elfShot(loose, dir, charge);
-  else loose(0);
+  if (p.who === 'elf')
+    elfShot((shot) => (shot ? looseArrow(shot, Math.max(charge, 0.45), ambush) : loose()), dir, charge);
+  else loose();
   if (pierce) {
     burst(p.x, p.y - 5, '#45a9a5', 14, 85);
   }
+  p.shotAt = game.tickNo;
   p.bowCooldown = bowSpec().cooldown;
   p.bowCharge = 0;
   p.bowResetT = 0;
   return true;
 }
 
+// The elf's trick shots.
+//   pin   holds them where they stand    split  goes through everybody in the way
+//   skips bounces off so many walls      lob    comes down on a head
+export function looseArrow(shot, charge = 0.6, ambush = false) {
+  const speed = lerp(bowSpec().minSpeed, bowSpec().maxSpeed, charge ** 0.8),
+    vx = shot.lob ? shot.vx : shot.x * speed,
+    vy = shot.lob ? shot.vy : shot.y * speed - 20,
+    x = p.x + Math.sign(vx) * 16,
+    y = p.y + (shot.low ? 5 : -5);
+  if (pointInSolid(x, y, 2)) return;
+  world.playerArrows.push({
+    x,
+    y,
+    lastX: x,
+    lastY: y,
+    vx,
+    vy,
+    life: 3.2,
+    r: 4,
+    gravity: shot.split || shot.skips ? 130 : bowSpec().gravity,
+    angle: Math.atan2(vy, vx),
+    damage: ambush ? 3 : shot.lob ? 2 : 1,
+    ambush: ambush || shot.lob, // nobody guards the top of his head
+    pin: shot.pin,
+    through: shot.split,
+    skips: shot.skips || 0,
+    hitTargets: new Set(),
+  });
+}
 export function chainHand() {
   return { x: p.x + p.face * 6, y: p.y - 4 };
 }
@@ -640,6 +670,17 @@ export function updatePlayerArrows(dt) {
       const ax = lerp(arrow.x, x, i / steps),
         ay = lerp(arrow.y, y, i / steps);
       if (pointInSolid(ax, ay, 2)) {
+        if (arrow.skips > 0) {
+          // Off the wall or the floor, whichever it was, and on.
+          arrow.skips--;
+          const back = lerp(arrow.x, x, (i - 1) / steps),
+            up = lerp(arrow.y, y, (i - 1) / steps);
+          if (pointInSolid(ax, up, 2)) arrow.vx *= -0.94;
+          else arrow.vy = arrow.vy > 0 ? -Math.max(70, arrow.vy * 0.8) : -arrow.vy * 0.8;
+          burst(back, up, '#e9e2c8', 5, 70);
+          Object.assign(arrow, { x: back, y: up, skipped: true });
+          break;
+        }
         arrow.life = 0;
         if (arrow.slug) burst(ax, ay, '#b9b5bc', 3, 60);
         break;
@@ -693,17 +734,23 @@ export function updatePlayerArrows(dt) {
       if (target && !arrow.hitTargets?.has(target)) {
         arrow.hitTargets?.add(target);
         rangedHit(target, arrow);
+        if (arrow.pin && target.alive && !target.undying && target.stun !== undefined) {
+          target.stun = Math.max(target.stun, 1.7);
+          target.vx = 0;
+          award('PINNED', 35);
+        }
         // A killing arrow also retrieves that enemy's key from the same hit.
         for (const drop of world.ninjaKeyDrops || []) {
           if (!drop.collected && drop.source === target) claimNinjaKeyDrop(drop);
         }
-        if (!arrow.pierce) {
+        if (!arrow.pierce && !arrow.through) {
           arrow.life = 0;
           break;
         }
       }
     }
-    if (arrow.life > 0) {
+    if (arrow.skipped) arrow.skipped = false;
+    else if (arrow.life > 0) {
       arrow.x = x;
       arrow.y = y;
       arrow.angle = Math.atan2(arrow.vy, arrow.vx);

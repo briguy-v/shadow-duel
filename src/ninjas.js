@@ -1,10 +1,11 @@
+import { bowman } from './bowman.js';
 import { clinch } from './clinch.js';
 import { circlePoly, nearby, pointInSolid } from './collision.js';
 import { PHYS } from './config.js';
 import { clash, makeNoise, strainFighter, strikeFighter, updateBodies, woundFighter } from './duel.js';
 import { burst, shake, slashMark, slowMotion } from './effects.js';
 import { gunfight } from './gunslinger.js';
-import { loosen, snag } from './heroes.js';
+import { loosen, reelTo, snag } from './heroes.js';
 import { handHits, landHand, throwFoe } from './karate.js';
 import { updateLine } from './lines.js';
 import { clamp, distance, lerp } from './math.js';
@@ -244,6 +245,22 @@ function fight(n, s, dt) {
   // Hit, then get out of range before the answer comes.
   if (m.tier === 1 && s.range < 70 && rand() < m.evade) hopBack(n, s);
 }
+// A light one rocks him back on his heels. The fourth in quick succession does more than that.
+function tapped(n) {
+  p.taps = (p.taps || []).filter((t) => game.sceneTime - t < 2.5);
+  p.taps.push(game.sceneTime);
+  if (p.taps.length >= 4) {
+    p.taps = [];
+    return false;
+  }
+  p.vx = n.face * 170;
+  p.staggerT = Math.max(p.staggerT, 0.13);
+  p.transformGrace = Math.max(p.transformGrace, 0.08);
+  burst(p.x - n.face * 5, p.y - 8, '#f4f2f6', 5, 70);
+  game.hitStop = Math.max(game.hitStop, 0.03);
+  shake(2);
+  return true;
+}
 function landBlow(n, move, s) {
   const victim = s.escortTarget && distance(n, s.escortTarget) < distance(n, p) ? s.escortTarget : p;
   if (victim === p && (p.dead || hidden())) return;
@@ -292,6 +309,7 @@ function landBlow(n, move, s) {
   } else if (answer === 'clash') clash(n);
   else if (answer === 'caught') n.undying ? throwFoe(n, true) : clinch(n, true);
   else if (answer === 'busy') return;
+  else if (move.tap && tapped(n)) return;
   else if (move.shove) {
     p.vx = n.face * 330;
     p.vy = Math.min(p.vy, -120);
@@ -375,13 +393,14 @@ function takeHits(n) {
   n.lastSlash = p.slashSerial;
   if (p.move.hook) return snag(n);
   if (p.move.boot) return kicked(n);
+  if (p.move.zip) return reelTo(n);
   if (bladesCross(n)) return clash(n);
   const m = p.move,
     ambush = p.ambush === p.slashSerial,
     result = strikeFighter(n, {
       from: p,
       posture: m.posture * p.beatForce,
-      damage: m.damage + (ambush ? 2 : 0),
+      damage: m.damage + (ambush ? (p.sneaking && !n.boss && !n.rival ? 9 : 2) : 0),
       knock: m.knock,
       lift: m.lift,
       pierce: m.pierce || ambush,
@@ -434,6 +453,7 @@ function hurlStars(n) {
 }
 function shoot(n, s, dt) {
   if (n.type === 'gunslinger') return gunfight(n, s, dt);
+  if (n.type === 'elf') return bowman(n, s, dt);
   if (
     !MINDS[n.type].ranged ||
     n.arrowCD > 0 ||

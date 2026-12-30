@@ -493,6 +493,11 @@ export function exitObjectiveStatus() {
       const remaining = world.bats.filter((b) => b.alive).length;
       return { done: remaining === 0, label: `CLEAR THE BAT SWARM · ${remaining} LEFT` };
     }
+    case 'nemesis':
+      return {
+        done: !!world.rivalBeaten,
+        label: world.rivalBeaten ? 'YOU BEAT YOURSELF' : 'BEAT YOURSELF',
+      };
     case 'relic':
       return {
         done: !!world.mainGoldCollected,

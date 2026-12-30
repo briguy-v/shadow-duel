@@ -1,7 +1,7 @@
 import { c } from './canvas.js';
 import { drawCord } from './draw-chain.js';
 import { line, tracePoly, viewport } from './draw-shapes.js';
-import { TAU } from './math.js';
+import { TAU, clamp } from './math.js';
 import { game, p, world } from './state.js';
 
 const STONE = '#777580',
@@ -19,6 +19,32 @@ const path = (points) => {
   points.forEach((v, i) => (i ? c.lineTo(v.x, v.y) : c.moveTo(v.x, v.y)));
 };
 // Hills, bowls, arches and stones, each drawn whole so no seam shows.
+// Tall grass, in front of whoever is standing in it. It leans out of the way of anyone inside.
+export function drawCovers() {
+  for (const q of world.covers) {
+    if (!inView(q.x, q.x + q.w, q.y, q.y + q.h)) continue;
+    const foot = q.y + q.h,
+      blades = Math.round(q.w / 4.5);
+    c.lineCap = 'round';
+    for (const [ink, set, tall] of [
+      ['rgba(47,90,66,.92)', 0, 1],
+      ['rgba(78,133,92,.88)', 0.5, 0.8],
+    ]) {
+      c.strokeStyle = ink;
+      c.lineWidth = 2.6;
+      c.beginPath();
+      for (let i = 0; i < blades; i++) {
+        const x = q.x + ((i + set) / blades) * q.w,
+          near = clamp(1 - Math.abs(x - p.x) / 22, 0, 1) * (p.y > q.y - 10 && p.y < foot + 10 ? 1 : 0),
+          high = q.h * tall * (0.72 + 0.28 * Math.sin(i * 2.4 + set * 5)),
+          lean = Math.sin(game.worldTime * 1.5 + i * 0.7) * 3 + near * 11 * (Math.sign(x - p.x) || 1);
+        c.moveTo(x, foot + 1);
+        c.quadraticCurveTo(x + lean * 0.2, foot - high * 0.6, x + lean, foot - high);
+      }
+      c.stroke();
+    }
+  }
+}
 export function drawForms() {
   for (const look of world.looks) {
     if (look.disc) {

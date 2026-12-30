@@ -60,17 +60,23 @@ export const PLAYER_MOVES = table([
   ['meteor', { family: 'chain', shape: 'lash', links: 84, windup: 0.17, active: 0.15, recover: 0.26, posture: 80, damage: 2, knock: 120, step: 60, lean: 0.5, finish: true }], // prettier-ignore
   ['gather', { family: 'cast', shape: 'whirl', links: 82, around: true, hook: true, windup: 0.12, active: 0.42, recover: 0.18, lean: 0.1 }], // prettier-ignore
   ['millstone', { family: 'chain', shape: 'whirl', links: 72, around: true, windup: 0.13, active: 0.62, recover: 0.26, posture: 70, damage: 2, knock: 230, lean: 0.1, finish: true }], // prettier-ignore
+  // Up in a spiral; there and back twice; the hook that pulls him in instead of them; one over the
+  // shoulder; a hop over his own chain; and the propeller, turned on whoever is underneath.
+  ['cyclone', { family: 'chain', shape: 'whirl', links: 64, around: true, climbs: 345, windup: 0.06, active: 0.5, recover: 0.16, posture: 46, damage: 1, knock: 120, lift: 250, spin: 2, flat: true }], // prettier-ignore
+  ['twinfang', { family: 'cast', shape: 'twin', links: 106, windup: 0.07, active: 0.42, recover: 0.16, posture: 62, damage: 2, knock: 110, lean: 0.4, finish: true }], // prettier-ignore
+  ['zip', { family: 'cast', shape: 'cast', links: 138, zip: true, windup: 0.09, active: 0.3, recover: 0.1, posture: 26, lean: 0.45 }], // prettier-ignore
+  ['wrecker', { family: 'cast', shape: 'lash', links: 88, hook: true, over: true, windup: 0.12, active: 0.2, recover: 0.2, lean: -0.3, spin: 1, flat: true }], // prettier-ignore
+  ['skiprope', { family: 'chain', shape: 'whirl', links: 74, around: true, climbs: 150, windup: 0.05, active: 0.36, recover: 0.14, posture: 40, knock: 40, lift: 190 }], // prettier-ignore
+  ['propeller', { family: 'chain', shape: 'whirl', links: 60, around: true, windup: 0.1, active: 0.55, recover: 0.2, posture: 80, damage: 2, knock: 190, finish: true, spin: 2, flat: true }], // prettier-ignore
+  // With the bow itself: across the ear, and round the ankles.
+  ['bowcrack', { family: 'butt', butt: true, windup: 0.07, active: 0.1, recover: 0.15, from: -2.3, to: 0.8, thrust: 5, step: 80, posture: 40, knock: 170, lean: 0.3 }], // prettier-ignore
+  ['bowtrip', { family: 'butt', butt: true, windup: 0.07, active: 0.13, recover: 0.17, from: 2.6, to: 0.3, thrust: 6, step: 110, posture: 70, damage: 2, knock: 60, lift: 170, flat: true, low: 10, finish: true }], // prettier-ignore
   // The other two lines: down on the head, and across the shins. And the boot, which no guard stops.
   ['crown', { windup: 0.055, active: 0.09, recover: 0.13, from: -2.5, to: 0.35, thrust: 8, step: 95, posture: 24, knock: 50, lean: 0.3 }], // prettier-ignore
   ['shin', { windup: 0.05, active: 0.1, recover: 0.13, from: 2.3, to: 0.3, thrust: 10, step: 85, posture: 20, knock: 30, low: 10, lean: 0.35 }], // prettier-ignore
   ['boot', { family: 'boot', boot: true, straight: true, windup: 0.09, active: 0.1, recover: 0.19, from: 0.05, to: 0.05, thrust: 9, step: 150, damage: 0, lean: -0.15 }], // prettier-ignore
   // The elf's knife, for when they get past the arrows.
   ['dagger', { straight: true, windup: 0.05, active: 0.07, recover: 0.17, from: 0.05, to: 0.05, thrust: 7, step: 25, posture: 24, knock: 90, lean: 0.25 }], // prettier-ignore
-  // The other two lines: down on the head, and across the shins. And the boot, which no guard stops.
-  ['crown', { windup: 0.055, active: 0.09, recover: 0.13, from: -2.5, to: 0.35, thrust: 8, step: 95, posture: 24, knock: 50, lean: 0.3 }], // prettier-ignore
-  ['shin', { windup: 0.05, active: 0.1, recover: 0.13, from: 2.3, to: 0.3, thrust: 10, step: 85, posture: 20, knock: 30, low: 10, lean: 0.35 }], // prettier-ignore
-  ['boot', { family: 'boot', boot: true, straight: true, windup: 0.09, active: 0.1, recover: 0.19, from: 0.05, to: 0.05, thrust: 9, step: 150, damage: 0, lean: -0.15 }], // prettier-ignore
-  // The elf's knife, for when they get past the arrows.
   ['slice', { windup: 0.035, active: 0.08, recover: 0.1, from: -1.9, to: 1.2, thrust: 5, step: 90, posture: 18, knock: 40, lean: 0.2 }], // prettier-ignore
   ['backslice', { windup: 0.035, active: 0.08, recover: 0.11, from: 1.5, to: -1.6, thrust: 5, step: 90, posture: 20, knock: 50 }], // prettier-ignore
   ['knifelunge', { windup: 0.045, active: 0.12, recover: 0.14, from: -0.2, to: 0.1, thrust: 13, step: 300, posture: 36, knock: 90, lean: 0.4 }], // prettier-ignore
@@ -596,6 +602,12 @@ export const ENEMY_MOVES = table([
       lean: 0.5,
     },
   ],
+  // The boxer. `fist` is the pose, in draw-hands.js. A `tap` only shifts you, but not for ever.
+  ['onetwo', { fist: 'jab', tap: true, shove: true, straight: true, windup: 0.22, active: 0.08, recover: 0.06, from: 0, to: 0, thrust: 4, step: 170, cost: 10, follow: 'cross1' }], // prettier-ignore
+  ['cross1', { fist: 'reverse', tap: true, shove: true, straight: true, windup: 0.12, active: 0.09, recover: 0.22, from: 0, to: 0, thrust: 7, step: 190, cost: 14 }], // prettier-ignore
+  ['liver', { fist: 'bodyhook', tap: true, shove: true, straight: true, windup: 0.27, active: 0.1, recover: 0.16, from: 0.1, to: 0.1, thrust: 3, step: 200, height: 'low', cost: 18, follow: 'swing' }], // prettier-ignore
+  ['swing', { fist: 'haymaker', straight: true, windup: 0.46, active: 0.12, recover: 0.5, from: -0.1, to: 0, thrust: 8, step: 230, height: 'high', cost: 46 }], // prettier-ignore
+  ['longknee', { fist: 'flyknee', shove: true, straight: true, windup: 0.36, active: 0.24, recover: 0.36, from: 0.1, to: 0.1, thrust: 5, step: 330, cost: 30 }], // prettier-ignore
   // The Unbroken: two blows, each announced long before it lands.
   [
     'toll',
@@ -685,7 +697,7 @@ export function phaseOf(m, t) {
 
 export const GUARD_ANGLE = -1.05;
 // Fighters with a type are enemies; the player carries the shorter blade.
-export const REACH = { spearman: 1.85, unbroken: 1.4, berserker: 0.85, bulwark: 0.8, psion: 1.3 }; // against a katana
+export const REACH = { spearman: 1.85, unbroken: 1.4, berserker: 0.85, bulwark: 0.8, psion: 1.3, boxer: 0.62 }; // against a katana
 const reachOf = (a) =>
   (a.type
     ? KATANA.length * (REACH[a.type] || 1)
@@ -739,8 +751,9 @@ function chainAt(a, m, t) {
   if (name === 'active') {
     commit = m.around ? 0 : 1;
     hand = m.around ? [Math.cos(k * TAU * 2) * 9, -4] : [12, -6];
-    if (shape === 'cast') {
-      const out = k < 0.5 ? outCubic(k / 0.5) : 1 - ((k - 0.5) / 0.5) ** 2,
+    if (shape === 'cast' || shape === 'twin') {
+      const half = shape === 'twin' ? (k * 2) % 1 : k,
+        out = half < 0.5 ? outCubic(half / 0.5) : 1 - ((half - 0.5) / 0.5) ** 2,
         angle = a.castAngle || 0;
       tip = [hand[0] + Math.cos(angle) * links * out, hand[1] + Math.sin(angle) * links * out];
     } else if (shape === 'lash' || shape === 'rise') {

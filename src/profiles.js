@@ -151,6 +151,38 @@ export const MINDS = {
     moves: ['slash', 'ankle', 'boot', 'sunder'],
     chain: 'return',
   }),
+  // The ninja, from the other side of the sword.
+  shadow: mind(2, {
+    hurls: true,
+    reflex: 0.62,
+    posture: 70,
+    hp: 2,
+    speed: 218,
+    guard: 0.45,
+    evade: 0.45,
+    feint: 0.25,
+    punish: 0.55,
+    rest: 0.85,
+    range: 74,
+    spacing: [80, 130],
+    moves: ['slash', 'lunge', 'ankle', 'return'],
+    chain: 'return',
+  }),
+  // What he does with the bow is in bowman.js.
+  elf: mind(2, { ranged: true, posture: 45, hp: 2, evade: 0.85, speed: 214, moves: [] }),
+  // Light hands push you about. The one that ends it, he has to wind up for.
+  boxer: mind(2, {
+    reflex: 0.55,
+    posture: 90,
+    hp: 2,
+    speed: 206,
+    guard: 0.4,
+    evade: 0.45,
+    rest: 0.6,
+    range: 46,
+    spacing: [48, 84],
+    moves: ['onetwo', 'onetwo', 'liver', 'swing', 'longknee'],
+  }),
   // See rival.js. He draws on more of these moves at each meeting.
   rival: mind(3, {
     reflex: 0.68,

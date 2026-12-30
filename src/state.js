@@ -34,6 +34,12 @@ export const game = {
 try {
   game.highs = JSON.parse(localStorage.getItem('shadowduelthrowprogress') || '[]');
   game.grades = JSON.parse(localStorage.getItem('shadowduel_grades') || '[]');
+  // The campaigns grew from a handful of rooms to thirty: marks past the first hundred start again.
+  if (localStorage.getItem('shadowduel_rooms') !== '2') {
+    game.highs.length = Math.min(game.highs.length, 100);
+    game.grades.length = Math.min(game.grades.length, 100);
+    localStorage.setItem('shadowduel_rooms', '2');
+  }
 } catch {
   /* storage blocked */
 }
@@ -49,8 +55,11 @@ export const setPlayer = (next) => {
 };
 
 export const jumpKeys = () => keys.has('Space') || (keys.has('ArrowUp') && !game.stickUp);
+// A guards for the two who fight with a sword or fists. The others have something of their own
+// on A, and guard with E.
+export const guardKey = () => (p.swordLost || p.who === 'shadow' || p.who === 'boxer' ? 'KeyA' : 'KeyE');
 export const unseen = () => !!(p?.specials?.stealth?.active > 0);
-// What others go by: the stealth box, or the elf sneaking, who can still shoot.
-export const hidden = () => unseen() || !!p?.sneaking;
+// What others go by: the stealth box, the elf sneaking, who can still shoot, or tall grass.
+export const hidden = () => unseen() || !!p?.sneaking || !!p?.covered;
 // approx. half the standard jump height
 export const barrierUp = () => !!(p?.specials?.barrier?.active > 0);

@@ -2,16 +2,16 @@ import { pointInSolid } from './collision.js';
 import { makeNoise, strainFighter, woundFighter } from './duel.js';
 import { burst, shake } from './effects.js';
 import { GUNS, freshGun, sendBullets } from './guns.js';
-import { dropString, peekKit, takeStep } from './kits.js';
+import { dropString, kitGoes, peekKit, takeStep } from './kits.js';
+import { clamp } from './math.js';
 import { isSliding } from './movement.js';
 import { PLAYER_MOVES, phaseOf } from './moves.js';
-import { aimWeapon, cancelAltWeapon } from './ranged.js';
+import { aimWeapon, cancelAltWeapon, looseArrow } from './ranged.js';
 import { rand } from './rng.js';
-import { lineOpenForRope } from './rope.js';
-import { specialUse } from './specials.js';
+import { lineOpenForRope, throwRope } from './rope.js';
 import { game, keys, p, unseen, world } from './state.js';
 import { award, awardKill } from './style.js';
-import { armed, moveTime, slashHits, startSwordStrike } from './sword.js';
+import { armed, moveTime, slashHits, slashObject, startSwordStrike } from './sword.js';
 import { hitCourier } from './thrown-sword.js';
 
 // The keys, for everyone who is not the ninja. A gunshot and a chain are moves like any
@@ -25,9 +25,19 @@ const frenzy = () => p.specials.dual.active > 0; // what a pair of swords is wor
 export const gun = () => (p.gun ??= freshGun());
 export function triggerDown() {
   gun().held = game.sceneTime;
+  if (gun().rounds <= 0 || (gun().reload > 0 && gun().kind === 'revolver')) return club();
   if (gun().kind === 'revolver') return kitKey('S');
   dropString();
   shoot(GUNS[gun().kind].wild || 0);
+}
+// Nothing in it: then it is a lump of iron, and he has boots.
+function club() {
+  gun().held = -1;
+  if (busy()) return kitKey('D');
+  p.clubs = (p.clubs || 0) + 1;
+  if (p.clubs % 3 || !p.onGround) return kitKey('D');
+  p.slashCD = 0;
+  startSwordStrike('boot');
 }
 // Off the floor, or out of a crate. He keeps it until it is empty.
 export function takeGun(kind) {
@@ -127,12 +137,14 @@ function playKit(token) {
   const next = peekKit(token);
   if (!next) return false;
   if (p.weaponHold) cancelAltWeapon();
-  if (next.does === 'dagger' && !(game.sceneTime >= p.stabAt)) return false; // he has only the one knife hand
+  if (next.does === 'dagger' && !p.sneaking && !(game.sceneTime >= p.stabAt)) return false; // he has only the one knife hand
   const { does } = next,
     shots = PLAYER_MOVES[does]?.shot || does === 'fanfire';
   // Whatever is under way has clearly followed through, so the next may begin.
   if (p.move) p.slashCD = 0;
-  if (does === 'fanfire') {
+  if (does === 'vault') {
+    vaultOver(true);
+  } else if (does === 'fanfire') {
     if (!shoot(0.06)) return false;
     gun().burst = 2;
   } else if (shots ? !shoot(0, does) : !startSwordStrike(does)) return false;
@@ -148,7 +160,7 @@ function updateKit() {
 }
 
 // ---------------------------------------------------------------- elf
-// Out of sight for as long as E is held, until he jumps, shoots or strikes.
+// Out of sight for as long as A is held, until he jumps, shoots or strikes.
 function sneak() {
   if (p.dead || !p.onGround || p.rope || p.staggerT > 0 || p.move) return;
   p.sneaking = true;
@@ -158,25 +170,71 @@ function sneak() {
 }
 // An arrow let go. Quick ones are steps of a string; a long draw is only ever itself.
 export function elfShot(loose, dir, charge) {
-  const next = charge > 0.6 ? null : peekKit('S');
+  const aim = keys.has('ArrowUp') ? 'u' : keys.has('ArrowDown') ? 'l' : 'S',
+    next = charge > 0.6 || p.gliding ? null : (aim !== 'S' && kitGoes(aim) && peekKit(aim)) || (aim === 'S' && peekKit('S')) || null; // prettier-ignore
   if (!next) dropString();
   else takeStep(next, 0.28);
-  loose(0);
+  const way = Math.sign(dir.x) || p.face;
+  if (next?.does === 'vault') return vaultOver(loose);
+  if (next?.does === 'slideshot') {
+    // Along the floor, at the shins.
+    p.vx = way * 330;
+    p.slideT = Math.max(p.slideT, 0.3);
+    p.slideDir = way;
+    return loose({ x: way, y: 0.06, low: true, pin: true });
+  }
+  if (next?.does === 'lob') return loose(lobAt(way));
+  if (next?.does === 'pin') return loose({ x: way, y: -0.02, pin: true });
+  if (next?.does === 'split') return loose({ x: way, y: -0.03, split: true });
+  if (next?.does === 'skip') return loose({ x: way, y: 0.1, skips: 3 });
+  loose();
   if (next?.does !== 'backshot') return;
   // Away from them and up, still shooting.
-  p.vx = -(Math.sign(dir.x) || p.face) * 230;
+  p.vx = -way * 230;
   p.vy = Math.min(p.vy, -225);
   p.onGround = false;
   p.coyote = 0;
   p.transformGrace = Math.max(p.transformGrace, 0.12);
 }
+// Over whoever is in front of him, and the arrow goes back the way he came.
+function vaultOver(loose) {
+  const way = p.face;
+  p.vx = way * 300;
+  p.vy = Math.min(p.vy, -330);
+  p.onGround = false;
+  p.coyote = 0;
+  p.jumpActive = false;
+  p.flipT = 0.46;
+  p.flipDir = 1;
+  p.transformGrace = Math.max(p.transformGrace, 0.3);
+  p.vaultShot = loose && { at: game.sceneTime + 0.3, way: -way };
+}
+// Up, and down on the first of them that way: 1.1 seconds later, wherever he is standing now.
+function lobAt(way) {
+  const mark = world.ninjas
+      .filter((n) => n.alive && (n.x - p.x) * way > 30 && Math.abs(n.x - p.x) < 330 && Math.abs(n.y - p.y) < 90)
+      .sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0],
+    far = mark ? mark.x + mark.vx * 0.4 - p.x : way * 170;
+  return { lob: true, vx: far / 1.15, vy: -190 + (mark ? (mark.y - p.y) / 1.15 : 0) };
+}
+// Is there anybody looking his way, near enough to notice a knife?
+export const watched = () =>
+  world.ninjas.some(
+    (n) =>
+      n.alive &&
+      !(n.stun > 0) &&
+      (p.x - n.x) * n.face > 0 &&
+      Math.abs(p.x - n.x) < 330 &&
+      Math.abs(p.y - n.y) < 80 &&
+      lineOpenForRope(n, p),
+  );
 // Hold jump on the way down and his cloak opens: a slow fall, and a long way to go in it. The
-// wind that comes up through some rooms lifts it. Shooting folds it for a moment.
+// wind that comes up through some rooms lifts it. He can shoot from it, to one side or the other.
 const SINK = 58;
 export function glide(dt) {
-  const holding =
-    p.who === 'elf' && game.jumpHeld && !p.onGround && !p.rope && !p.wallGrip && !p.weaponHold && !p.move && !unseen();
-  if (p.bowCooldown > 0 || !holding || p.staggerT > 0) p.glideRest = 0.16;
+  if (HOVERS[p.who]) return hover(dt);
+  const holding = p.who === 'elf' && game.jumpHeld && !p.onGround && !p.rope && !p.wallGrip && !p.move && !unseen();
+  if (!holding || p.staggerT > 0) p.glideRest = 0.16;
   p.glideRest = Math.max(0, (p.glideRest || 0) - dt);
   const wind = world.drafts.some((d) => p.x > d.x && p.x < d.x + d.w && p.y > d.y && p.y < d.y + d.h);
   p.gliding = holding && !(p.glideRest > 0) && (p.vy > 0 || wind);
@@ -187,23 +245,61 @@ export function glide(dt) {
   else if (p.vy > SINK) p.vy = Math.max(SINK, p.vy - 2600 * dt);
 }
 
+// Hold jump in the air: the psychic hangs there, and the scythe spins his chain overhead like a
+// propeller, which lifts him first and then lets him down gently. Both run out, and come back
+// on the ground.
+const HOVERS = {
+  psion: { lasts: 0.95, sink: 6, lift: 0 },
+  sickle: { lasts: 1.25, sink: 34, lift: 95 },
+};
+export const hoverLeft = () => clamp(1 - (p.hovered || 0) / HOVERS[p.who].lasts, 0, 1);
+function hover(dt) {
+  const { lasts, sink, lift } = HOVERS[p.who];
+  if (p.rope || p.wallGrip) p.hovered = Math.max(0, (p.hovered || 0) - dt * 3);
+  const held = game.jumpHeld && !p.onGround && !p.rope && !p.wallGrip && !unseen() && p.staggerT <= 0,
+    was = p.hovering;
+  p.hovering = held && !p.move && (p.hovered || 0) < lasts && (was || p.vy > -30);
+  if (!p.hovering) return;
+  p.hovered = (p.hovered || 0) + dt;
+  p.jumpActive = false;
+  p.fallApexY = p.y;
+  const spent = p.hovered / lasts,
+    wanted = lift && spent < 0.45 ? -lift : sink + 70 * Math.max(0, spent - 0.8);
+  p.vy += clamp(wanted - p.vy, -2300 * dt, 1500 * dt);
+  if (p.who !== 'sickle') return;
+  // Nothing small gets through it from above.
+  for (const b of world.bullets)
+    if (!b.laser && !b.deflected && Math.abs(b.x - p.x) < 32 && b.y < p.y - 8 && b.y > p.y - 40)
+      Object.assign(b, { deflected: true, vx: -b.vx, vy: -Math.abs(b.vy) - 60, life: Math.max(b.life, 0.8) });
+  for (const b of world.bats)
+    if (b.alive && Math.abs(b.x - p.x) < 34 && b.y < p.y - 8 && b.y > p.y - 44) slashObject(b);
+}
+
 // ---------------------------------------------------------------- chain and scythe
 // S let go: aimed, wound up, or the next step of a string.
 export function chainUp(full) {
   const down = keys.has('ArrowDown'),
     up = keys.has('ArrowUp') || (game.sceneTime - p.swordHoldAt < 0.15 && p.swordAim?.up),
     tapped = p.dirTapAt >= 0 && Math.abs(p.swordHoldAt - p.dirTapAt) <= 0.07;
-  const aimed = full ? 'farfling' : isSliding() || down ? 'circle' : up || tapped ? 'fling' : null;
-  if (!aimed) return kitKey('S');
+  if (!full) return kitKey(isSliding() || down ? 'l' : up || tapped ? 'u' : 'S');
   if (busy()) return;
   dropString();
   if (p.move) p.slashCD = 0;
-  startSwordStrike(aimed);
+  startSwordStrike('farfling');
 }
+// D: what the hook does depends on where he is asking for it.
+export const chainPull = () => kitKey(keys.has('ArrowUp') ? 'w' : keys.has('ArrowDown') ? 'x' : 'D');
 // Every stroke that follows another adds to the speed of the chain: longer, faster, harder.
 // It leaves again as soon as he stops.
 export function gatherSpeed(move) {
   p.whirl = Math.min(1, p.whirl + (move.hook ? 0.12 : 0.24));
+  if (move.climbs) {
+    // Round and up, and it takes him with it.
+    p.vy = Math.min(p.vy, -move.climbs);
+    p.onGround = false;
+    p.coyote = 0;
+    p.fallApexY = p.y;
+  }
   // A cast takes him with it, most of all with no ground to hold on to.
   if (move.shape === 'cast' && !move.hook) {
     const pull = (p.onGround ? 40 : 130) * (0.6 + p.whirl);
@@ -231,6 +327,7 @@ export function aimChain() {
 }
 // The hook of the scythe goes round them and brings them back with it.
 export function snag(n) {
+  if (p.move.over) return heave(n);
   const side = Math.sign(p.x - n.x) || -p.face,
     weight = n.undying ? 0.25 : n.armored || n.boss ? 0.6 : 1;
   n.alertT = Math.max(n.alertT, 3);
@@ -240,6 +337,30 @@ export function snag(n) {
   n.onGround = false;
   strainFighter(n, 12);
   award('REELED IN', 40);
+}
+// Over his shoulder and into whoever is behind him.
+function heave(n) {
+  const side = Math.sign(p.x - n.x) || -p.face;
+  strainFighter(n, 24);
+  n.alertT = Math.max(n.alertT, 3);
+  if (n.undying) return;
+  loosen(n, 1.3);
+  n.vx = side * weightOf(n) * 560;
+  n.vy = -230 * weightOf(n);
+  n.onGround = false;
+  n.flungT = 0.9;
+  award('OVER THE SHOULDER', 60);
+}
+// The hook has bitten, and it is he who goes.
+export function reelTo(n) {
+  const side = Math.sign(n.x - p.x) || p.face;
+  p.vx = side * clamp(Math.abs(n.x - p.x) * 4.4, 160, 520);
+  p.vy = clamp((n.y - p.y) * 3.2 - 60, -330, 200);
+  p.onGround = false;
+  p.transformGrace = Math.max(p.transformGrace, 0.16);
+  if (!n.undying) loosen(n, 0.7);
+  strainFighter(n, 26);
+  award('ZIPPED IN', 40);
 }
 // Their hands are empty of plans for a moment.
 export function loosen(n, seconds) {
@@ -267,7 +388,7 @@ const SPINS = {
 // Who jumps higher, hangs longer, goes further through the air, and lands from higher up.
 export const HOPS = {
   psion: { jump: 1.17, float: 0.8, drop: 1.5 },
-  elf: { jump: 1.1, reach: 1.22, drop: 1.25 },
+  elf: { jump: 1.15, reach: 1.36, drop: 1.4 },
 };
 export const ripple = (x, y, face, pull, color = '#ff5a68') =>
   (world.ripples ??= []).push({ x, y, face, pull, color, t: 0 });
@@ -279,17 +400,24 @@ export function mindStep(wanted, onBeat) {
   return SPINS[wanted] || wanted;
 }
 const LIFT_AFTER = 0.22;
-// E: hit with the gun, sneak, change stance, or the psychic's mind. A tap pushes; held, it takes hold of someone.
-export function mindDown() {
-  if (p.who === 'gunslinger') return p.swordLost || p.weaponMode !== 'katana' ? undefined : kitKey('D'); // the butt of the gun
-  if (p.who === 'elf') return sneak();
-  if (p.who !== 'psion') return specialUse('dual');
+// A, for those who do not guard with it: load, throw the chain, sneak, or the psychic's mind.
+export function ownDown() {
+  if (p.who === 'gunslinger') reload();
+  if (p.who === 'sickle') throwRope();
+  if (p.who === 'elf') sneak();
+  if (p.who === 'psion') mindDown();
+}
+export function ownUp() {
+  if (p.who === 'elf') p.sneaking = false;
+  mindUp();
+}
+// A tap pushes; held, it takes hold of someone.
+function mindDown() {
   if (p.grasp) return hurl(keys.has('ArrowDown'));
   if (keys.has('ArrowDown')) return think('P');
   p.forceAt = game.sceneTime;
 }
-export function mindUp() {
-  if (p.who === 'elf') p.sneaking = false;
+function mindUp() {
   if (!(p.forceAt >= 0)) return;
   p.forceAt = -1;
   think('E');
@@ -551,6 +679,22 @@ export function blink(across, rise = 0) {
   p.lastDashDir = 0;
   return true;
 }
+// Off a wall there is no kick. He is simply further from it, and still going.
+export function blinkOff(away) {
+  const x = p.x,
+    y = p.y;
+  let to = null;
+  for (let d = 12; d <= 64; d += 4) {
+    const at = { x: x + away * d, y: y - d * 0.5 };
+    if (pointInSolid(at.x, at.y, 9)) break;
+    to = at;
+  }
+  if (!to) return;
+  smoke(x, y);
+  Object.assign(p, to);
+  smoke(p.x, p.y);
+  p.transformGrace = Math.max(p.transformGrace, 0.1);
+}
 export function smoke(x, y) {
   burst(x, y, '#1d1824', 16, 95);
   burst(x, y - 4, '#5b1f33', 9, 60);
@@ -580,11 +724,27 @@ export function updateHero(dt) {
       award('NOTICED', 0);
     }
   }
-  if (p.who === 'psion') {
-    updateMind(dt);
-    updateFlung(dt);
-  }
+  const inGrass =
+    (p.who === 'elf' || p.who === 'shadow') &&
+    world.covers.some((q) => p.x > q.x && p.x < q.x + q.w && p.y > q.y && p.y < q.y + q.h);
+  // Grass that has just moved is not much to hide in.
+  p.stirred =
+    p.move || p.hand || p.weaponHold || p.dashActive > 0 || p.staggerT > 0 ? 0.8 : Math.max(0, (p.stirred || 0) - dt);
+  if (p.weaponHold && !p.move) p.stirred = 0; // drawing a bow makes no noise
+  if (p.shotAt === game.tickNo) p.stirred = 0.8;
+  const was = p.covered;
+  p.covered = inGrass && !(p.stirred > 0);
+  if (p.covered && !was) for (const n of world.ninjas) n.alertT = Math.min(n.alertT, 0.5);
+  if (p.onGround) p.hovered = 0;
+  if (p.onGround) p.hovering = false;
+  if (p.who === 'psion') updateMind(dt);
+  updateFlung(dt);
   updateKit();
+  if (p.vaultShot && game.sceneTime >= p.vaultShot.at) {
+    p.face = p.vaultShot.way;
+    p.vaultShot = null;
+    looseArrow({ x: p.face, y: 0.12, split: true }, 0.75);
+  }
   if (!keepsWeapon() || !p.move) return;
   // What the ninja would throw a sword at.
   const runner = world.courier,

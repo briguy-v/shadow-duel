@@ -454,6 +454,12 @@ function kite(n, m, s, toward) {
     if (n.gun?.aim > 0 || n.gun?.left > 0) return { aim: { x: n.x, y: n.y }, dir: 0 }; // feet still to shoot
     if (s.sees && s.range > 170 && s.range < 380) return keepSpacing(n, { spacing: [190, 330] }, s, toward);
   }
+  if (n.type === 'elf') {
+    // Never where the last arrow came from.
+    if (s.sees && s.range < 96 && n.evadeCD <= 0 && rand() < m.evade) hopBack(n, s);
+    if (n.evadeT > 0 || n.bow?.aim > 0) return { aim: { x: n.x, y: n.y }, dir: 0, facing: toward };
+    if (s.sees && s.range > 150 && s.range < 360) return keepSpacing(n, { spacing: [180, 300] }, s, toward);
+  }
   if (n.type === 'thrower') {
     // Light on its feet: springs away, keeps a stone's throw off, and never stands still for long.
     if (s.sees && s.range < 82 && n.evadeCD <= 0 && rand() < m.evade) hopBack(n, s);

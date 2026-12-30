@@ -3,6 +3,7 @@
 // draw-rhythm.js shows the same clock on the timeline.
 import { TUNING } from './config.js';
 import { game, p } from './state.js';
+import { award } from './style.js';
 
 export const GAP = { S: 0.21, L: 0.46 };
 export const COMBOS = [
@@ -73,4 +74,17 @@ export function tapBeat(strict = true) {
     endBeat('done');
   }
   return { move, perfect };
+}
+
+// The same clock for everyone else's strings: when each key landed, and when the next one is
+// wanted. Dead on time, right as the last move ends, is worth a little more.
+export function markPress(token, fresh, busyFor, linger) {
+  const now = game.sceneTime,
+    was = p.strip;
+  if (fresh || !was || now > was.shut) p.strip = { from: now, marks: [], open: 0, due: 0, shut: 0 };
+  const s = p.strip,
+    perfect = !!was && was === s && Math.abs(now + game.pressLag - s.due) <= 0.05;
+  s.marks.push({ t: now - s.from, token, perfect });
+  if (perfect) award('ON TIME', 15);
+  Object.assign(s, { open: now + busyFor * 0.55, due: now + busyFor, shut: now + busyFor + linger });
 }

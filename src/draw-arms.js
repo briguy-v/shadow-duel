@@ -68,13 +68,14 @@ export function drawBeam(hand, angle, length) {
   line(...from, ...to, 1.5, '#ffe3e3');
 }
 // Black cloth from the shoulders. It trails when he moves, lifts when he falls, never hangs still.
-export function drawCloak(neck, hip, { vx, vy, face, onGround }, time, dark) {
+export function drawCloak(neck, hip, { vx, vy, face, onGround, hovering }, time, dark) {
   const drag = clamp((vx * face) / 14, -7, 17),
-    lift = onGround ? 0 : clamp(vy / 24, -4, 17),
+    lift = onGround ? 0 : hovering ? 9 + Math.sin(time * 3.1) * 3 : clamp(vy / 24, 1, 17),
+    flap = onGround ? 1 : hovering ? 2.6 : 1.9,
     hem = [];
   for (let i = 0; i <= 5; i++) {
     const k = i / 5,
-      wave = Math.sin(time * 6.5 - k * 3.4) * (1.6 + Math.abs(drag) * 0.16);
+      wave = Math.sin(time * (onGround ? 6.5 : 12) - k * 3.4) * (1.6 + Math.abs(drag) * 0.16) * flap;
     hem.push([
       hip[0] + 6 - k * 22 - drag * (0.35 + k * 0.75),
       14.5 - k * 2 - lift * (0.4 + k * 0.8) + wave * (0.4 + k),

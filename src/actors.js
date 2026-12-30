@@ -1,6 +1,13 @@
 import { MINDS } from './profiles.js';
 import { game } from './state.js';
 
+// One of the six, on the wrong side: harder to put down than anyone else of his kind.
+export function makeHero(x, y, type, extra = {}) {
+  const n = makeNinja(x, y, type, { hero: true, ...extra });
+  n.hp = n.maxHP = Math.max(3, n.hp + 1);
+  n.posture = n.maxPosture = Math.round(Math.max(70, n.posture * 1.25));
+  return n;
+}
 // One constructor per actor, so rooms, dojos, ambushes and the lab all spawn
 // identical fighters. Pass overrides for anything situational.
 export function makeNinja(x, y, type = 'ninja', extra = {}) {
@@ -32,6 +39,7 @@ export function makeNinja(x, y, type = 'ninja', extra = {}) {
     armored: ['samurai', 'knight', 'unbroken'].includes(type),
     invulnerable: type === 'knight',
     undying: type === 'unbroken',
+    unarmed: type === 'boxer',
     tower: type === 'bulwark',
     turnT: 0,
     jetpack: type === 'jetninja',

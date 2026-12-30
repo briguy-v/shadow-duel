@@ -1,9 +1,10 @@
 import { makeNinja } from './actors.js';
 import { pointInSolid } from './collision.js';
 import { burst, shake } from './effects.js';
+import { LAB, ROOMS } from './levels/index.js';
 import { distance } from './math.js';
 import { say } from './minds.js';
-import { addTime } from './run.js';
+import { MAIN, addTime, bookOf, bookStart } from './run.js';
 import { game, hidden, p, world } from './state.js';
 import { award } from './style.js';
 
@@ -11,6 +12,16 @@ import { award } from './style.js';
 // leave a room, but beating him buys time. He slips away when beaten, comes back
 // tougher, and remembers which attack you leaned on last time.
 export const RIVAL_ROOMS = Array.from({ length: 25 }, (_, i) => i * 4 + 2); // rooms 3, 7, 11 ... 99
+// The campaigns say so themselves, room by room.
+const here = (level) => level >= MAIN && level < LAB && !!ROOMS[level].rival;
+export const meetsRival = (level) => RIVAL_ROOMS.includes(level) || here(level);
+const campaignMeeting = () => {
+  let n = 0;
+  for (let level = game.levelIndex; level >= bookStart(bookOf(game.levelIndex)); level--) if (here(level)) n++;
+  return n;
+};
+// He is whoever you are.
+const MIRROR = { shadow: 'rival' };
 const REWARD = 45; // seconds on the run clock
 const MEMORY = 'shadowduel_rival_v1';
 const NAMES = {
@@ -43,7 +54,14 @@ const remember = () => {
     /* as above */
   }
 };
-export const meeting = () => (world.sandbox ? 3 : RIVAL_ROOMS.indexOf(game.levelIndex) + 1);
+export const meeting = () =>
+  world.sandbox
+    ? 3
+    : game.levelIndex < MAIN
+      ? RIVAL_ROOMS.indexOf(game.levelIndex) + 1
+      : here(game.levelIndex)
+        ? campaignMeeting()
+        : 0;
 const favourite = () => {
   const [family, count] = Object.entries(uses).sort((a, b) => b[1] - a[1])[0] || [];
   return count >= 5 && NAMES[family] ? family : null;
@@ -59,9 +77,12 @@ export function prepareRival(n, round = meeting()) {
   const book = Math.floor((round - 1) / 5),
     skill = Math.min(5, ((round - 1) % 5) + 1 + book);
   n.rival = skill;
-  n.last = round === RIVAL_ROOMS.length;
+  n.last =
+    round === RIVAL_ROOMS.length ||
+    (game.levelIndex >= MAIN && game.levelIndex + 1 === bookStart(bookOf(game.levelIndex) + 1));
   n.hp = n.maxHP = (skill < 3 ? 6 : skill < 5 ? 7 : 8) + Math.floor(book / 2);
   n.posture = n.maxPosture = 80 + skill * 10 + book * 5;
+  if (n.type !== 'rival') Object.assign(n, { hero: true, armored: false });
   n.pride = 3 + Math.ceil(skill / 2); // falls he will take from bare hands before he goes
   n.learned = round > 1 ? favourite() : null;
   n.alertT = 4;
@@ -86,7 +107,9 @@ export function prepareRival(n, round = meeting()) {
     n.learned
       ? `I REMEMBER YOUR ${NAMES[n.learned]}`
       : n.last
-        ? 'THE ROOF. COME UP.'
+        ? game.levelIndex < MAIN
+          ? 'THE ROOF. COME UP.'
+          : 'ONLY ONE OF ME LEAVES'
         : lines[(round - 1) % lines.length],
     2.4,
     '#4b3a86',
@@ -95,18 +118,20 @@ export function prepareRival(n, round = meeting()) {
 }
 export function updateRival(dt) {
   if (!meeting() || world.sandbox || world.rivalMet || p.dead || game.transition > 0) return;
-  world.rivalWait = (world.rivalWait ?? 6) - dt;
-  if (world.rivalWait > 0 || !p.onGround || hidden()) return;
+  world.rivalWait = (world.rivalWait ?? (world.mission.kind === 'nemesis' ? 1.6 : 6)) - dt;
+  if (world.rivalWait > 0 || !p.onGround || (hidden() && world.mission.kind !== 'nemesis')) return;
   // Not on top of a brawl, unless he has waited long enough.
   const busy = world.ninjas.filter((n) => n.alive && n.alertT > 0 && distance(n, p) < 260).length;
-  if (busy > 1 && game.sceneTime < 14) return;
+  if (busy > 1 && game.sceneTime < 14 && world.mission.kind !== 'nemesis') return;
   const spot = landing();
   world.rivalWait = 0.6;
   if (!spot) return;
   world.rivalMet = true;
   world.duel = { grit: 3, maxGrit: 3 };
   smoke(spot.x, spot.y);
-  world.ninjas.push(prepareRival(makeNinja(spot.x, spot.y, 'rival', { face: Math.sign(p.x - spot.x) || 1 })));
+  world.ninjas.push(
+    prepareRival(makeNinja(spot.x, spot.y, MIRROR[p.who] || p.who, { face: Math.sign(p.x - spot.x) || 1 })),
+  );
 }
 // Open floor a few strides away, on the player's level or close to it.
 function landing() {
@@ -133,7 +158,7 @@ export function retreat(n) {
   n.vx = (Math.sign(n.x - p.x) || 1) * 230;
   n.vy = -430;
   n.onGround = false;
-  say(n, n.last ? 'UPSTAIRS, THEN' : 'NEXT TIME', 1.2, '#4b3a86');
+  say(n, n.last ? (game.levelIndex < MAIN ? 'UPSTAIRS, THEN' : 'SO THAT IS WHO I AM') : 'NEXT TIME', 1.2, '#4b3a86');
   // What he saw fades a little, so an old habit is eventually forgiven.
   for (const family in uses) uses[family] = Math.floor(uses[family] * 0.6);
   remember();

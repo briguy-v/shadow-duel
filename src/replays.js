@@ -5,7 +5,7 @@
 import { TUNING } from './config.js';
 import { showOverlay } from './hud.js';
 import { HAND_MOVES } from './karate.js';
-import { LAB } from './levels/index.js';
+import { LAB, ROOMS } from './levels/index.js';
 import { lerp } from './math.js';
 import { PLAYER_MOVES, total } from './moves.js';
 import { habits, setHabits } from './rival.js';
@@ -49,6 +49,7 @@ export function beginRecording(seed) {
     tuning: { ...TUNING },
     habits: habits(),
     who: p.who,
+    lives: game.maxLives,
     events: [],
     trace: [],
     words: [],
@@ -65,7 +66,7 @@ const word = (w) => {
 const east = () => p.x + (world.endless ? world.endless.ox * 20 : 0),
   south = () => p.y + (world.endless ? world.endless.oy * 20 : 0);
 export function sampleShadow() {
-  if (!rec || game.tickNo % STEP || p.dead) return;
+  if (!rec || game.tickNo % STEP || (p.dead && !p.reviving)) return;
   const act = p.move || p.hand?.move;
   rec.trace.push(
     Math.round(east()),
@@ -154,6 +155,10 @@ export const replay = {
 export function watchRun(id) {
   const run = loadRun(id);
   if (!run) return false;
+  // Rooms may have been added since: it was the one with this name.
+  const { name } = shelf.find((q) => q.id === id) || {},
+    at = run.level >= 0 && ROOMS[run.level]?.name !== name ? ROOMS.findIndex((room) => room.name === name) : -1;
+  if (at >= 0) run.level = at;
   if (!replay.run) {
     endRecording('restart');
     replay.back = game.levelIndex;
@@ -166,6 +171,7 @@ export function watchRun(id) {
   Object.assign(TUNING, run.tuning);
   setHabits(run.habits);
   game.who = run.who || 'shadow';
+  game.replayLives = run.lives || 1;
   keys.clear();
   for (const k of run.keys) keys.add(k);
   fresh(run.level, false, run.seed);

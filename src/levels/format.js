@@ -12,6 +12,7 @@
  *            a  archer    j  jetpack   S  samurai   K  knight   O  cyclops
  *            L  spearman  Z  berserker  G  tower shield  h  star thrower
  *            Y  chain and scythe   M  gunslinger   V  star psychic
+ * The six      w ninja, u cowboy, q chain scythe, l star psychic, E elf, f boxer: somebody else's hero
  *            U  the Unbroken: cannot be killed, so never needed for a key
  *            d  dog        b  bat       v  dervish   T  turret    R  rocket   F  dojo
  * Hazards    x  mine       X  crusher
@@ -19,7 +20,7 @@
  * Pieces     g  ring for the hook   e  boulder   %  cracked wall that a boulder breaks
  *
  * Eyes, saws, blades and moving platforms need an end point, so they live in `tracks`,
- * and so do wheels, seesaws, trolleys, pulls, hanging ropes and rising wind (see pieces.js). Smooth ground is in
+ * and so do wheels, seesaws, trolleys, pulls, hanging ropes and rising wind and tall grass (see pieces.js). Smooth ground is in
  * `forms` (see forms.js).
  * The level editor stores the same rooms as {tiles, objects}; compile() reads that form. */
 import {
@@ -31,6 +32,7 @@ import {
   makeDog,
   makeDojo,
   makeEye,
+  makeHero,
   makeNinja,
   makeRocket,
   makeSaw,
@@ -94,6 +96,12 @@ const GLYPHS = {
   g: 'ring',
   e: 'boulder',
   W: 'bossAt',
+  w: 'heroShadow',
+  u: 'heroGunslinger',
+  q: 'heroSickle',
+  l: 'heroPsion',
+  E: 'heroElf',
+  f: 'heroBoxer',
 };
 const FIGHTERS = new Set([
   'novice',
@@ -112,6 +120,14 @@ const FIGHTERS = new Set([
   'psion',
   'unbroken',
 ]);
+const HEROES = {
+  heroShadow: 'shadow',
+  heroGunslinger: 'gunslinger',
+  heroSickle: 'sickle',
+  heroPsion: 'psion',
+  heroElf: 'elf',
+  heroBoxer: 'boxer',
+};
 const CRATES = {
   vaultKey: 'key',
   key1: 'key',
@@ -180,7 +196,7 @@ export function parseTiles(doc) {
   return tiles;
 }
 // Turn an authored room into the {tiles, objects} document the compiler and editor share.
-export function readRoom({ name, map, tracks = [], forms, time, mission, weapon, tip, who, ropes }) {
+export function readRoom({ name, map, tracks = [], forms, time, mission, weapon, tip, who, ropes, rival }) {
   const rows = map.trim().split('\n'),
     objects = [];
   if (rows.length < ROWS || rows[0].length < COLS || rows.some((r) => r.length !== rows[0].length))
@@ -209,6 +225,7 @@ export function readRoom({ name, map, tracks = [], forms, time, mission, weapon,
     forms,
     who,
     ropes,
+    rival,
   };
 }
 
@@ -307,6 +324,7 @@ export function placeObject(l, o, mission) {
     at = pos(o.c, o.r),
     { x, y } = at;
   const end = pos(Number.isFinite(o.toC) ? o.toC : o.c + 5, Number.isFinite(o.toR) ? o.toR : o.r);
+  if (HEROES[kind]) return l.ninjas.push(makeHero(x, y, HEROES[kind], { requiredKey: mission.kind === 'hunt' }));
   if (FIGHTERS.has(kind))
     return l.ninjas.push(makeNinja(x, y, kind, { requiredKey: mission.kind === 'hunt' && kind !== 'unbroken' }));
   if (placeContraption(l, o, at, end)) return;
@@ -412,6 +430,7 @@ export function compile(doc) {
     mission,
     sandbox: !!doc.sandbox,
     who: doc.who || null, // the one fighter it is made for, if there is one
+    rival: !!doc.rival, // somebody very like you turns up (rival.js)
     ropes: !!doc.ropes, // cannot be crossed without one, so everybody is given one
     tip: doc.tip || '',
     initialTime: doc.initialTime || 150,
@@ -452,6 +471,7 @@ export function compile(doc) {
     rings: [],
     hangers: [],
     drafts: [],
+    covers: [],
     boulders: [],
     looks: [],
   };

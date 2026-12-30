@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#e6e4e9" />
     <meta
       name="description"
-      content="Sword duels against enemies who guard, feint, flank and learn. 142 rooms, six fighters and a level editor."
+      content="Sword duels against enemies who guard, feint, flank and learn. 280 rooms, six fighters and a level editor."
     />
     <title>Shadow / Duel</title>
     <link
@@ -34,7 +34,7 @@
         <div class="hud">
           <span id="speedrunInfo" title="Current time / personal best"></span
           ><span id="timerInfo" title="Seconds left in this room"></span><span id="goldInfo" title="Gold"></span
-          ><span id="deathInfo" title="Deaths"></span>
+          ><span id="livesInfo" title="Lives left in this room"></span><span id="deathInfo" title="Deaths"></span>
         </div>
         <div class="headerButtons">
           <button
@@ -125,7 +125,9 @@
 
       <nav class="controls" aria-label="Actions">
         <button data-action="a" title="Sword, or draw and release the bow">刀 <kbd>S</kbd></button>
-        <button data-control="guard" title="Guard; raise it just in time to parry">⛨ <kbd>A</kbd></button>
+        <button data-control="guard" title="A: guard, or whatever is his own">
+          <b id="ownLabel">GUARD</b> <kbd>A</kbd>
+        </button>
         <button data-action="rope" title="Throw or release the rope">⌁ <kbd>W</kbd></button>
         <button data-action="ranged" title="Throw or retrieve the chain">◉ <kbd>F</kbd></button>
         <button data-special="queue" class="specialSlot" title="Use the next collected power-up">
@@ -324,13 +326,36 @@
             <dd>Low sweep.</dd>
             <dt>Play as someone else</dt>
             <dd>
-              The button at the top with your fighter's name, or the pause menu. Each of the six can play the main
-              campaign, all hundred rooms, and has a short campaign made for him.
+              The button at the top with your fighter's name, or the pause menu. Each of the six has thirty rooms made
+              for him, and the other five turn up in them to kill him. LEVELS can also show every other room in the
+              game.
+            </dd>
+            <dt>Lives</dt>
+            <dd>
+              Easy, medium or hard gives you three, two or one in every room (pause menu, LEVELS or PLAY AS). Lose one
+              with another to spare and you get up where you last stood, with the room as you left it.
+            </dd>
+            <dt>★ rooms</dt>
+            <dd>
+              The one waiting there is you: your fighter, your weapon, a violet scarf. At the end of some campaigns'
+              chapters he is the whole room.
+            </dd>
+            <dt>Tall grass</dt>
+            <dd>
+              Hides the elf and the ninja for as long as they keep still or walk in it. Striking or shooting gives you
+              away for a moment.
+            </dd>
+            <dt>The combo bar</dt>
+            <dd>
+              The same for everybody. Each press leaves its key on the line, the lit window is where the next one
+              counts, and a press right on the white mark is worth more. The tab above it says what each key would do
+              now.
             </dd>
             <dt>Cowboy</dt>
             <dd>
-              S shoots, aimed with the arrows, up to eight ways. Hold S to fan the hammer: fast and wild. Six shots, and
-              then nothing until you press D to reload. E hits with the gun. Mix S and E for eight combos.
+              S shoots, aimed with the arrows, up to eight ways. Hold S to fan the hammer: fast and wild. Six shots,
+              then A reloads. While it is empty S hits with the gun instead, and kicks. D is always the butt of the gun,
+              ↓ + D the boot, E guards. Mix S and D for eight combos.
             </dd>
             <dt>Cowboy: other guns</dt>
             <dd>
@@ -346,44 +371,53 @@
             <dt>Ropes</dt>
             <dd>
               Anyone can use one that hangs in a room: jump at it and hold ↑. ↑ ↓ climb, ← → swing, jump lets go. The
-              ninja, the cowboy and the chain scythe carry their own on W. In rooms that need one, everybody does.
+              ninja and the cowboy carry their own on W, the chain scythe on A. In rooms that need one, everybody does.
             </dd>
             <dt>Chain scythe</dt>
             <dd>
-              S whips, close in, and every hit that follows on is faster while the chain keeps moving. ↑ + S or a
-              direction tapped with S throws it, ↓ + S circles, and holding S winds it up overhead, batting bullets
-              away, for a heavy throw. D hooks them and drags them in, guard or no guard. Mix S and D for ten combos.
+              S whips, close in, and every hit that follows on is faster while the chain keeps moving. ↑ + S throws it,
+              ↓ + S circles, and holding S winds it up overhead, batting bullets away, for a heavy throw. D hooks them
+              and drags them in, ↑ + D pulls him to them instead, ↓ + D gathers everybody. E guards. The arrows are part
+              of his combos: there are over thirty.
             </dd>
-            <dt>Chain scythe: W</dt>
+            <dt>Chain scythe: A</dt>
             <dd>
               The same chain is his rope, and reaches much further that way. Aim with arrows. It catches stone, gold
               rings, brass handles, boulders and dragons, and slips off ice.
+            </dd>
+            <dt>Chain scythe: hold jump</dt>
+            <dd>
+              In the air the chain goes round over his head like a propeller. It lifts him, then lets him down slowly,
+              and nothing small gets through it from above. It comes back on the ground.
             </dd>
             <dt>Elf</dt>
             <dd>
               S draws the bow, letting go shoots, and the arrows aim. A tap drops an arrow just in front of him; the
               longer the draw, the further and harder it goes. Let go in the narrow band and it goes through everybody.
-              D is a short stab, and he needs a moment before the next one. Anyone good who sees an arrow coming may
-              turn it.
+              D is a short stab, and he needs a moment before the next one. E guards. In combos he has trick shots: one
+              that pins, one that bounces off walls, one that comes down from above, one that goes straight through.
             </dd>
             <dt>Elf: hold jump</dt>
             <dd>
-              On the way down his cloak opens and he glides. Rising wind lifts him. Shooting folds it for a moment.
+              On the way down his cloak opens and he glides. Rising wind lifts him. S shoots while he does it, left or
+              right only.
             </dd>
-            <dt>Elf: hold E</dt>
+            <dt>Elf: hold A</dt>
             <dd>
-              Sneak. With his feet on the ground nobody sees him, unless he stands right under their noses, until he
-              jumps, shoots or strikes. That first arrow or cut goes through any guard and does the most harm.
+              Sneak. Nobody sees him, unless he stands right under their noses, until he jumps, shoots or strikes. D
+              from there kills, and if nobody was looking his way he is still hidden afterwards.
             </dd>
             <dt>Star psychic</dt>
             <dd>
-              Everything the ninja's sword does, longer and spinning. D throws the blade and it comes back. Tap E to
-              push, and turn shots round; ↓ + E pulls. Double tap any arrow to blink that way: up works once until you
-              land. Jumps higher and floats. E and ↓ + E mix with S for ten combos.
+              Everything the ninja's sword does, longer and spinning. D throws the blade and it comes back. Tap A to
+              push, and turn shots round; ↓ + A pulls. E guards. Double tap any arrow to blink that way: up works once
+              until you land. Jump at a wall and he blinks off it, still moving. A and ↓ + A mix with S for ten combos.
             </dd>
-            <dt>Star psychic: hold E</dt>
+            <dt>Star psychic: hold jump</dt>
+            <dd>He hangs in the air for a second or so. It comes back on the ground.</dd>
+            <dt>Star psychic: hold A</dt>
             <dd>
-              Lift the nearest enemy and hold them in front of you. Whatever is aimed at you hits them instead. E or S
+              Lift the nearest enemy and hold them in front of you. Whatever is aimed at you hits them instead. A or S
               hurls them. A boss, the Unbroken and a raised tower shield will not be lifted.
             </dd>
             <dt>Boxer</dt>
@@ -394,15 +428,20 @@
             <dt>No sword: S</dt>
             <dd>
               Hands: jab, cross, hook, uppercut, spinning elbow. Hold ← or → on the third for an elbow. ↓ + S digs to
-              the body. In the air, or with a dash or a tap of ← or →, a superman punch that stuns and knocks the weapon
-              loose.
+              the body. With a dash, a tap of ← or →, or from a long way off in the air, a superman punch that stuns and
+              knocks the weapon loose.
+            </dd>
+            <dt>In the air: S and D</dt>
+            <dd>
+              A string of their own. Jab, cross and hook keep him up there as long as they land, and whoever they land
+              on. Then a diving elbow, a tornado kick, or ↑ + S for an uppercut.
             </dd>
             <dt>No sword: hold S</dt>
             <dd>Sink and load up. Let go for a big uppercut; fully loaded, it knocks the weapon loose too.</dd>
             <dt>No sword: D</dt>
             <dd>
               Feet: slower, but they hit harder. Kick (a knee up close, a push kick from further off), spinning back
-              kick, axe kick. In the air it swaps between a flying roundhouse and a flying knee. ↓ + D sweeps.
+              kick, axe kick. ↓ + D sweeps.
             </dd>
             <dt>Boxer: whoever lands first</dt>
             <dd>
@@ -418,7 +457,7 @@
             <dd>Drive a heel straight down, and spring back up off whoever it lands on.</dd>
             <dt>Combos</dt>
             <dd>
-              Twenty-eight named ones, two to eight strikes long. A strike on its own is slower than one inside a combo.
+              Over forty named ones, two to eight strikes long. A strike on its own is slower than one inside a combo.
               Short: S ↓D, D ↑D. Medium: S S ↑S, S ↓S ↑S, S D S S D. Long: D S D S S S D S. The strip at the bottom
               shows what can come next.
             </dd>
@@ -438,11 +477,6 @@
             </dd>
             <dt>No sword: hold A</dt>
             <dd>Blocks fists, kicks and shields. It does not stop a sword, a star, a chain or a bullet.</dd>
-            <dt>Campaigns of their own</dt>
-            <dd>
-              After the hundred: twelve rooms for the boxer, then six each for the cowboy, the ninja, the psychic, the
-              chain scythe and the elf. You always play those as their own fighter.
-            </dd>
             <dt>Yellow bar</dt>
             <dd>Posture. Empty it to break them, then S to finish.</dd>
             <dt>Red blade</dt>
@@ -452,12 +486,12 @@
             <dt>D</dt>
             <dd>Throw your sword, or drop a bow. Archers leave theirs behind: with no sword in hand, walk over it.</dd>
             <dt>Q / E / F</dt>
-            <dd>Power-up / dual blades (or your fighter's own key) / chain.</dd>
+            <dd>Power-up / dual blades, or guard for the four who use A for something else / chain.</dd>
             <dt>The run</dt>
             <dd>
-              The hundred rooms come in five books of twenty, with the six short campaigns after. You have forty minutes
-              for twenty rooms, deaths included. Pausing stops the clock. Playing any other room is practice and leaves
-              your run waiting.
+              Each campaign is thirty rooms in an hour, deaths included, and keeps its own place and its own best.
+              Pausing stops the clock. Playing any other room is practice and leaves your run waiting. (The first
+              hundred rooms, for anyone, are five books of twenty: show them from LEVELS.)
             </dd>
             <dt>Endless</dt>
             <dd>

@@ -9,7 +9,7 @@ import { fences, guardedLine } from './lines.js';
 import { TAU, clamp, lerp } from './math.js';
 import { Momentum } from './momentum.js';
 import { FLIP_TIME, getPose, isSliding } from './movement.js';
-import { REACH, offStroke, strokeAt } from './moves.js';
+import { REACH, offStroke, phaseOf, strokeAt } from './moves.js';
 import { MINDS } from './profiles.js';
 import { game, hidden, p, unseen } from './state.js';
 import { PERFECT_PARRY, moveTime } from './sword.js';
@@ -712,6 +712,25 @@ export function drawFigure(a, enemy = false) {
     }
     head[0] += clamp(-gradient * 1.2, -1.8, 1.8);
   }
+  if ((enemy ? a.type : a.who) === 'psion' && !a.onGround && (pose === 'rise' || pose === 'fall')) {
+    // He does not jump so much as stop standing: chin up, arms open, feet trailing after him.
+    const sway = Math.sin(game.worldTime * 3.1) * 1.4,
+      open = a.hovering ? 1 : 0.55,
+      trail = clamp((a.vx || 0) * face * 0.02, -3, 5);
+    head = [2 + trail * 0.4, -12];
+    neck = [0.5 + trail * 0.3, -5];
+    hip = [-2, 4];
+    legs = [
+      [[-2, 4], [-1 - trail * 0.5, 10], [-7 - trail, 15 + sway * 0.6]],
+      [[-2, 4], [-6 - trail * 0.6, 8], [-13 - trail, 11 - sway]],
+    ]; // prettier-ignore
+    arms = [
+      [[0, -5], [7, -3 + sway * 0.4], [13, 3 - 7 * open + sway]],
+      [[0, -5], [-7, -3 - sway * 0.4], [-13, 3 - 6 * open - sway]],
+    ]; // prettier-ignore
+    weapon = [13, 3 - 7 * open + sway];
+    readyDir = [0.72, 0.69];
+  }
   // Smooth visual transitions between locomotion states while keeping the physics
   // and katana hitboxes independent of rendering framerate.
   const targetRig = { head, hip, neck, legs, arms, weapon, readyDir };
@@ -791,6 +810,12 @@ export function drawFigure(a, enemy = false) {
     ({ head, neck, hip, legs, arms } = handRig(a));
   } else if (a.move?.boot) {
     ({ head, neck, hip, legs, arms } = handRig({ hand: { move: HAND_MOVES.teep, t: enemy ? a.moveT : moveTime(a) } }));
+  } else if (a.move?.fist) {
+    // Their timing is their own; the shape of the blow is the same as his.
+    const at = phaseOf(a.move, a.moveT),
+      m = HAND_MOVES[a.move.fist],
+      t = at.name === 'windup' ? at.k * m.windup : at.name === 'active' ? m.windup + at.k * m.active : m.windup + m.active + at.k * m.recover; // prettier-ignore
+    ({ head, neck, hip, legs, arms } = handRig({ hand: { move: m, t } }));
   } else if (a.move && !empty) {
     stroke = strokeAt(a, a.move, enemy ? a.moveT : moveTime(a));
     tilt(stroke.lean);
@@ -871,7 +896,7 @@ export function drawFigure(a, enemy = false) {
   } else if (!enemy && a.feintT > 0) {
     tilt(0.2);
     hold([6, -4], [0.7, -0.71]);
-  } else if ((a.monk || (!enemy && a.swordLost && a.weaponMode === 'katana')) && pose === 'idle') {
+  } else if ((a.monk || kind === 'boxer' || (!enemy && a.swordLost && a.weaponMode === 'katana')) && pose === 'idle') {
     ({ head, neck, hip, legs, arms } = fightingStance(time));
   }
   if (twin && !stroke && !broken && !reeling) {
@@ -893,11 +918,13 @@ export function drawFigure(a, enemy = false) {
     else {
       hold([-5, 4], [-0.75, 0.66], [16, -9]);
     }
+  } else if (a.hovering && kind === 'sickle') {
+    hold([3, -18], [0, -1], [-6, -2]);
   } else if (a.gliding) {
     // Both hands up on the bar.
     arms = [
       [[neck[0], neck[1]], [-3, -11], [-5, -17]],
-      [[neck[0], neck[1]], [6, -11], [7, -17]],
+      a.weaponHold ? [[neck[0], neck[1]], [6, -4], [12, -4]] : [[neck[0], neck[1]], [6, -11], [7, -17]],
     ]; // prettier-ignore
   } else if (kind === 'gunslinger' && !broken && !reeling && !a.swordLost && (enemy || (!a.hand && !(a.guardT > 0)))) {
     const g = a.gun;
@@ -1029,6 +1056,7 @@ export function drawFigure(a, enemy = false) {
   }
   c.scale(face * size, size);
   if (!enemy && !a.ghost && hidden()) c.globalAlpha = 0.33;
+  if (enemy && a.faint) c.globalAlpha = 0.3;
   if (!enemy && a.inv > 0 && Math.floor(game.sceneTime * 18) % 2 === 0) {
     c.restore();
     return;
@@ -1047,7 +1075,7 @@ export function drawFigure(a, enemy = false) {
     drawCloak(
       neck,
       hip,
-      { vx: a.vx || 0, vy: a.vy || 0, face, onGround: a.onGround },
+      { vx: a.vx || 0, vy: a.vy || 0, face, onGround: a.onGround, hovering: a.hovering },
       game.worldTime,
       enemy ? '#1b1822' : '#121017',
     );
@@ -1065,12 +1093,19 @@ export function drawFigure(a, enemy = false) {
     );
     for (const joint of arms) limb(joint, (heavy ? 3.8 : 3) + grow * 2);
     if (kind === 'boxer')
-      for (const [, , [gx, gy]] of arms) {
-        c.fillStyle = grow ? '#4d0f18' : '#c02a3a';
+      for (const [, [ex, ey], [gx, gy]] of arms) {
+        // Wrapped from the knuckles to halfway up the forearm.
+        const ink2 = grow ? '#4d0f18' : '#c02a3a',
+          wx = lerp(gx, ex, 0.42),
+          wy = lerp(gy, ey, 0.42);
+        line(gx, gy, wx, wy, 3.7 + grow * 2, ink2);
+        if (!grow) line(lerp(gx, ex, 0.22) - 1, lerp(gy, ey, 0.22) - 1.4, lerp(gx, ex, 0.22) + 1, lerp(gy, ey, 0.22) + 1.4, 0.7, '#7d1622'); // prettier-ignore
+        c.fillStyle = ink2;
         c.beginPath();
-        c.arc(gx, gy, 2.9 + grow, 0, TAU);
+        c.arc(gx, gy, 2.5 + grow, 0, TAU);
         c.fill();
       }
+    c.fillStyle = color;
     c.beginPath();
     c.arc(head[0], head[1], 5.6 + grow, 0, TAU);
     c.fill();
@@ -1121,6 +1156,7 @@ export function drawFigure(a, enemy = false) {
   if (!enemy && kind === 'elf' && (!stroke || a.swordLost)) return; // the knife is out only while it cuts
   if (!enemy && kind !== 'elf' && (a.swordLost || a.weaponMode !== 'katana')) return; // No weapon drawn once BOTH swords have been thrown.
   if (a.psi?.saber) return; // on its way back to him
+  if (a.hovering && kind === 'sickle') return; // it is going round over his head
   if (!enemy && kind === 'gunslinger' && pose !== 'stealth') return;
 
   if (!enemy && pose === 'stealth') {
@@ -1182,7 +1218,7 @@ export function drawFigure(a, enemy = false) {
 }
 
 // Drawn in the figure's own ink, so it only ever changes the outline.
-function headgear(a, enemy, [x, y], speed, stride, time, grow = 0) {
+export function headgear(a, enemy, [x, y], speed, stride, time, grow = 0) {
   const shape = (...points) => {
     c.beginPath();
     for (const [px, py] of points) c.lineTo(x + px, y + py);
@@ -1192,17 +1228,26 @@ function headgear(a, enemy, [x, y], speed, stride, time, grow = 0) {
     c.lineWidth = grow * 2;
     c.stroke();
   };
+  if (enemy && a.rival && a.type !== 'rival' && !grow)
+    for (const drop of [0, 3.5]) {
+      // You, but for the scarf.
+      c.strokeStyle = '#6a4fc0';
+      c.lineWidth = 2.4;
+      c.beginPath();
+      c.moveTo(x - 2, y + 5.5);
+      c.quadraticCurveTo(x - 12, y + 4 + drop, x - 20 - speed * 6, y + 7 + drop - speed * 5 + Math.sin(time * 5 + drop) * 2); // prettier-ignore
+      c.stroke();
+    }
   const look = enemy ? a.type : a.who,
     detail = enemy ? OUTLINE : '#9a94a8'; // lines that show on white, or on black
   if (look === 'escort') return;
   if (look === 'boxer') {
-    // A red band, knotted behind, with two tails.
+    // Nothing on his head but an ear. The red is all on his hands.
     if (grow) return;
-    c.fillStyle = '#c02a3a';
-    c.fillRect(x - 5.6, y - 4.2, 11.4, 1.9);
-    const blow = Math.sin(game.worldTime * 9) * 1.6 + clamp((a.vx || 0) * (a.face || 1) * 0.02, -3, 6);
-    line(x - 6, y - 3, x - 12 - blow * 0.4, y - 1 - blow, 1.8, '#c02a3a');
-    line(x - 6, y - 3, x - 11, y + 2 - blow * 0.7, 1.8, '#c02a3a');
+    c.fillStyle = detail;
+    c.beginPath();
+    c.arc(x - 0.6, y + 0.4, 1.3, 0, TAU);
+    c.fill();
     return;
   }
   if (look === 'psion') {
@@ -1543,4 +1588,91 @@ export function drawNinja() {
     c.restore();
   }
   drawFigure(p, false);
+}
+
+// A body, from its joints. The clothes are the same ones he wore standing up.
+//   nodes  head, neck, hip and both of everything else, as the ragdoll in ragdoll.js names them
+const JOINTS = ['Knee', 'Foot', 'Elbow', 'Hand'];
+export function drawFallen(a, nodes, enemy = false) {
+  const kind = enemy ? a.type : a.who,
+    { head, neck, hip } = nodes,
+    face = a.face || 1,
+    heavy = enemy && a.armored;
+  c.save();
+  c.lineCap = c.lineJoin = 'round';
+  if (kind === 'psion') {
+    // The cloak lies wherever it came down.
+    c.fillStyle = enemy ? '#1b1822' : '#121017';
+    c.strokeStyle = '#4a4356';
+    c.lineWidth = 0.9;
+    const { leftKnee: a1, leftFoot: a2, rightFoot: b2 } = nodes;
+    c.beginPath();
+    c.moveTo(neck.x, neck.y - 5);
+    c.quadraticCurveTo(a1.x, a1.y - 7, a2.x - face * 3, a2.y + 2);
+    c.lineTo((a2.x + b2.x) / 2, Math.max(a2.y, b2.y) + 3);
+    c.lineTo(b2.x, b2.y + 2);
+    c.quadraticCurveTo(hip.x + face * 5, hip.y - 3, neck.x + face * 3, neck.y + 3);
+    c.closePath();
+    c.fill();
+    c.stroke();
+  }
+  const coats = enemy
+    ? [
+        [OUTLINE, 1.3],
+        [ENEMY_INK, 0],
+      ]
+    : [[INK.player, 0]];
+  for (const [ink, grow] of coats) {
+    const limb = (from, to, width) => line(from.x, from.y, to.x, to.y, width + grow * 2, ink);
+    for (const side of ['left', 'right']) {
+      const [knee, foot, elbow, hand] = JOINTS.map((q) => nodes[side + q]);
+      limb(hip, knee, 3.4);
+      limb(knee, foot, 3.2);
+      limb(neck, elbow, 3);
+      limb(elbow, hand, 2.8);
+      if (kind === 'boxer') {
+        const red = grow ? '#4d0f18' : '#c02a3a';
+        line(hand.x, hand.y, lerp(hand.x, elbow.x, 0.42), lerp(hand.y, elbow.y, 0.42), 3.7 + grow * 2, red);
+        c.fillStyle = red;
+        c.beginPath();
+        c.arc(hand.x, hand.y, 2.5 + grow, 0, TAU);
+        c.fill();
+      }
+    }
+    limb(neck, hip, a.undying ? 11 : a.invulnerable ? 9 : heavy ? 7.5 : 5.2);
+    // His head, and whatever he had on it, turned the way his neck now points.
+    c.save();
+    c.translate(head.x, head.y);
+    c.rotate(Math.atan2(head.y - neck.y, head.x - neck.x) + Math.PI / 2);
+    c.scale(face, 1);
+    c.fillStyle = c.strokeStyle = ink;
+    c.beginPath();
+    c.arc(0, 0, 5.4 + grow, 0, TAU);
+    c.fill();
+    headgear({ ...a, vx: 0 }, enemy, [0, 0], 0, 0, 0, grow);
+    c.restore();
+  }
+  c.restore();
+}
+// Enemies fall flat rather than in pieces. This is the one shape they all come to rest in, and
+// what they were carrying, beside them.
+const FLAT = {
+  head: [0, -12], neck: [0, -5], hip: [0, 5], leftKnee: [-4, 10], leftFoot: [-6, 17], rightKnee: [5, 10], rightFoot: [6, 16], leftElbow: [-5, 0], leftHand: [-9, 4], rightElbow: [6, -2], rightHand: [11, 2],
+}; // prettier-ignore
+export function drawBody(b) {
+  const nodes = Object.fromEntries(Object.entries(FLAT).map(([name, [x, y]]) => [name, { x, y }]));
+  drawFallen({ ...b, face: 1 }, nodes, true);
+  if (b.bare) return;
+  const { type } = b;
+  if (type === 'sickle') drawKama(15, 6, 1.2, 1);
+  else if (type === 'gunslinger') line(11, 2, 13, 12, 2.8, '#09090c');
+  else if (type === 'elf' || type === 'archer') {
+    c.strokeStyle = type === 'elf' ? '#8a6236' : '#09090c';
+    c.lineWidth = 2.4;
+    c.beginPath();
+    c.arc(8, 4, 12, -1, 1);
+    c.stroke();
+  } else if (type === 'psion') line(12, 2, 13, 8, 3.4, '#3a3740');
+  else if (!MINDS[type]?.ranged && type !== 'boxer' && type !== 'bulwark')
+    line(12, -6, 13, KATANA.length * (REACH[type] || 1) - 8, 2.2, '#09090c');
 }

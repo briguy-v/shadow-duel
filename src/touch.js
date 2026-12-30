@@ -8,7 +8,7 @@ import { gating } from './ranged.js';
 import { hasRope } from './rope.js';
 import { fresh } from './session.js';
 import { settings } from './settings.js';
-import { barrierUp, game, keys, p, unseen } from './state.js';
+import { barrierUp, game, guardKey, keys, p, unseen } from './state.js';
 import { view } from './view.js';
 
 // Phones and tablets: a stick under the left thumb, buttons under the right, and a board
@@ -179,7 +179,9 @@ function under(x, y) {
   if (!first) return [];
   // One thumb across guard and a strike presses both: that is the throw.
   const pair = second && second[0] < 7 && [first[1], second[1]];
-  return pair && pair.includes('KeyA') && (pair.includes('KeyS') || pair.includes('KeyD')) ? pair : [first[1]];
+  return guardKey() === 'KeyA' && pair && pair.includes('KeyA') && (pair.includes('KeyS') || pair.includes('KeyD'))
+    ? pair
+    : [first[1]];
 }
 function hold(id, codes) {
   const was = thumbs.get(id) || [];
@@ -194,7 +196,7 @@ function hold(id, codes) {
 layer.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   if (p?.dead) {
-    if (p.deadT <= 0 && !game.replaying) fresh(game.levelIndex);
+    if (p.deadT <= 0 && !p.reviving && !game.replaying && game.state === 'playing') fresh(game.levelIndex);
     return;
   }
   const codes = under(e.clientX, e.clientY);
@@ -246,17 +248,27 @@ export function updateTouch() {
               ? 'KNEE'
               : 'KICK'
             : FIGHTERS[p.who].d,
-    KeyA: clinching() ? 'THROW' : bare ? 'BLOCK' : 'GUARD',
+    KeyA: clinching()
+      ? 'THROW'
+      : p.grasp
+        ? 'HURL'
+        : p.forceAt >= 0
+          ? 'LIFT'
+          : p.rope && p.who === 'sickle'
+            ? 'LET GO'
+            : bare
+              ? 'BLOCK'
+              : FIGHTERS[p.who].a,
     KeyW: p.rope ? 'LET GO' : p.who === 'gunslinger' ? 'LASSO' : 'HOOK',
-    KeyE: p.grasp ? 'HURL' : p.forceAt >= 0 ? 'LIFT' : FIGHTERS[p.who].e,
+    KeyE: FIGHTERS[p.who].e,
     KeyF: gating() ? 'GATE' : 'CHAIN',
     KeyQ: (unseen() || barrierUp() ? 'END' : queue.pending[0] || 'POWER').toUpperCase().slice(0, 8),
     Dash: p.who === 'psion' ? 'BLINK' : 'DASH',
   };
   const shown = {
     KeyQ: queue.pending.length > 0 || unseen() || barrierUp(),
-    KeyE: ['psion', 'gunslinger', 'elf'].includes(p.who) || dual.active > 0,
-    KeyW: hasRope() || !!p.rope,
+    KeyE: guardKey() === 'KeyE' || dual.active > 0,
+    KeyW: (hasRope() || !!p.rope) && p.who !== 'sickle',
     KeyF: gating() || p.rangedMode === 'chain',
   };
   for (const b of buttons) {

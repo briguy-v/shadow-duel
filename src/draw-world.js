@@ -1,3 +1,4 @@
+import { nock } from './bowman.js';
 import { c } from './canvas.js';
 import { clinching } from './clinch.js';
 import { polygonInfo } from './collision.js';
@@ -5,13 +6,14 @@ import { KATANA } from './config.js';
 import { drawKama, drawLongGun, drawRipples, drawSpinningBeam } from './draw-arms.js';
 import { drawBoss, drawBossBar, drawGrit } from './draw-boss.js';
 import { drawCord, drawHeldChain } from './draw-chain.js';
-import { drawContraptions, drawForms, drawPointers } from './draw-contraptions.js';
+import { drawContraptions, drawCovers, drawForms, drawPointers } from './draw-contraptions.js';
 import { drawBat, drawCourier, drawDervish, drawDog } from './draw-creatures.js';
-import { ENEMY_INK, OUTLINE, drawFigure, drawNinja } from './draw-figure.js';
+import { ENEMY_INK, OUTLINE, drawBody, drawFigure, drawNinja } from './draw-figure.js';
 import { drawRhythm, drawStripBelow } from './draw-rhythm.js';
 import { boxShape, cameraGoal, drawStar, line, tracePoly, viewport } from './draw-shapes.js';
 import { drawStyle } from './draw-style.js';
 import { drawDark, drawNight } from './endless.js';
+import { FIGHTERS } from './fighters.js';
 import { GUNS } from './guns.js';
 import { fences, guardedLine } from './lines.js';
 import { TAU, clamp } from './math.js';
@@ -654,6 +656,8 @@ export function drawWorld() {
       }
       c.restore();
     }
+    if (n.hero && n.alive && n.alertT > 0) drawName(n);
+    if (n.type === 'elf' && n.alive && !(n.downT > 0)) drawElfBow(n);
     if (n.type === 'archer' && n.alive) {
       // Dedicated archer animation: planted stance, drawn string, visible nocked arrow.
       // The draw ramps as the next ballistic shot approaches.
@@ -852,6 +856,22 @@ export function drawWorld() {
     c.arc(tip.x, tip.y, 2.5, 0, TAU);
     c.fill();
   }
+  if (p.hovering && p.who === 'sickle') {
+    // The propeller: the chain nearly flat over his head, and what is left of its last few turns.
+    const hub = { x: p.x + p.face * 2.5, y: p.y - 19 },
+      turn = game.worldTime * 27,
+      end = (back) => ({ x: hub.x + Math.cos(turn - back) * 36, y: hub.y - 2 + Math.sin(turn - back) * 6 });
+    c.save();
+    c.strokeStyle = 'rgba(70,66,78,.16)';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.ellipse(hub.x, hub.y - 2, 36, 6, 0, 0, TAU);
+    c.stroke();
+    for (const back of [0.9, 0.6, 0.3]) line(hub.x, hub.y, end(back).x, end(back).y, 1.4, `rgba(70,66,78,${0.34 - back * 0.28})`); // prettier-ignore
+    c.restore();
+    drawHeldChain([end(0), hub]);
+    drawKama(end(0).x, end(0).y, Math.atan2(Math.sin(turn) * 6, Math.cos(turn) * 36), p.face);
+  }
   if (p.rope) {
     const rope = p.rope;
     const points = [rope, ...(rope.pivots || []), p];
@@ -944,6 +964,7 @@ export function drawWorld() {
     );
     c.restore();
   }
+  drawCovers();
   drawPointers();
   drawBossBar();
   drawGrit();
@@ -988,7 +1009,7 @@ export function drawPlayerArrowProjectiles() {
 
 export function drawAlternativeWeapon() {
   const aim = aimWeapon();
-  if (p.rangedMode === 'bow' && !(p.who === 'elf' && (p.move || p.guardT > 0 || p.gliding))) {
+  if (p.rangedMode === 'bow' && !(p.who === 'elf' && (p.move || p.guardT > 0 || (p.gliding && !p.weaponHold)))) {
     const angle = Math.atan2(aim.y, aim.x),
       draw = clamp(p.bowCharge / bowSpec().drawTime, 0, 1);
     c.save();
@@ -1152,25 +1173,53 @@ function drawBodies() {
     const fall = clamp(b.age / 0.35, 0, 1);
     c.save();
     c.globalAlpha = clamp((26 - b.age) / 4, 0, 0.85);
-    c.translate(b.x, b.y + (b.settled ? 6 : 0));
+    c.translate(b.x, b.y + (b.settled ? 3 : 0));
     c.scale(b.face, 1);
     c.rotate(-1.45 * fall);
-    c.lineCap = 'round';
-    for (const [ink, grow] of [
-      [OUTLINE, 1.2],
-      [ENEMY_INK, 0],
-    ]) {
-      line(0, -8, 0, 4, 5 + grow * 2, ink);
-      line(0, 4, -4, 13, 3.4 + grow * 2, ink);
-      line(0, 4, 5, 12, 3.4 + grow * 2, ink);
-      line(0, -6, 7, 0, 3 + grow * 2, ink);
-      c.beginPath();
-      c.arc(0, -12, 4.8 + grow, 0, TAU);
-      c.fillStyle = ink;
-      c.fill();
-    }
+    drawBody(b);
     c.restore();
   }
+}
+
+// Which of the six this is.
+function drawName(n) {
+  c.save();
+  c.font = '800 8.5px ui-monospace,monospace';
+  c.textAlign = 'center';
+  c.fillStyle = n.rival ? '#6a4fc0' : '#8f1f2c';
+  c.globalAlpha = 0.85;
+  c.fillText(n.rival ? 'YOU' : FIGHTERS[n.type].name, n.x, n.y - 31);
+  c.restore();
+}
+function drawElfBow(n) {
+  const aim = n.bow?.aim > 0,
+    angle = aim ? n.bow.angle : n.face > 0 ? 0.4 : Math.PI - 0.4,
+    pull = aim ? clamp(1 - n.bow.aim / 0.55, 0, 1) : 0;
+  c.save();
+  if (n.faint) c.globalAlpha = 0.3;
+  if (aim) {
+    const { x, y } = nock(n);
+    c.globalAlpha = n.bow.aim < 0.15 ? 0.7 : 0.25;
+    line(x, y, x + Math.cos(angle) * 420, y + Math.sin(angle) * 420, 1.1, '#2f7a4c');
+    c.globalAlpha = 1;
+  }
+  c.translate(n.x + n.face * 7, n.y - 5);
+  c.rotate(angle);
+  c.strokeStyle = '#8a6236';
+  c.lineWidth = 2.5;
+  c.beginPath();
+  c.moveTo(2, -12);
+  c.quadraticCurveTo(13, 0, 2, 12);
+  c.stroke();
+  c.strokeStyle = '#817471';
+  c.lineWidth = 1;
+  c.beginPath();
+  c.moveTo(2, -12);
+  c.lineTo(-pull * 9, 0);
+  c.lineTo(2, 12);
+  c.stroke();
+  if (aim) line(-pull * 9, 0, 13, 0, 1.6, '#16171b');
+  c.restore();
 }
 
 // Time slowed: the colour drains to blue at the edges, and a ring round him counts it out.

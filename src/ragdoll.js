@@ -2,8 +2,10 @@
 import { c } from './canvas.js';
 import { circlePoly, nearby } from './collision.js';
 import { DT, KATANA, PHYS } from './config.js';
+import { drawKama } from './draw-arms.js';
+import { drawFallen } from './draw-figure.js';
 import { line } from './draw-shapes.js';
-import { TAU, clamp, distance } from './math.js';
+import { clamp, distance } from './math.js';
 import { p, world } from './state.js';
 
 // Articulated death silhouette, simulated in world coordinates with Verlet
@@ -111,43 +113,43 @@ export function updateDeathRagdoll(dt) {
 export function drawDeathRagdoll() {
   const r = p?.ragdoll;
   if (!r) return;
-  const q = r.nodes;
+  drawFallen(p, r.nodes);
+  // What he was holding goes down with his wrist.
+  const { rightHand: hand, rightElbow: elbow } = r.nodes,
+    angle = Math.atan2(hand.y - elbow.y, hand.x - elbow.x),
+    out = (length, width, ink, from = 0) =>
+      line(hand.x + Math.cos(angle) * from, hand.y + Math.sin(angle) * from, hand.x + Math.cos(angle) * length, hand.y + Math.sin(angle) * length, width, ink); // prettier-ignore
   c.save();
   c.lineCap = 'round';
-  c.lineJoin = 'round';
-  const limb = (a, b, w) => line(q[a].x, q[a].y, q[b].x, q[b].y, w, '#070708');
-  // Draw the body beneath the arms so the collapsed pose remains readable.
-  limb('neck', 'hip', 5.4);
-  for (const [a, b] of [
-    ['hip', 'leftKnee'],
-    ['leftKnee', 'leftFoot'],
-    ['hip', 'rightKnee'],
-    ['rightKnee', 'rightFoot'],
-    ['neck', 'leftElbow'],
-    ['leftElbow', 'leftHand'],
-    ['neck', 'rightElbow'],
-    ['rightElbow', 'rightHand'],
-  ])
-    limb(a, b, 3.1);
-  c.fillStyle = '#050506';
-  c.beginPath();
-  c.arc(q.head.x, q.head.y, 5.4, 0, TAU);
-  c.fill();
-  // The katana falls with the wrist, retaining the shared normal blade length.
-  if (!p.swordLost) {
-    const hand = q.rightHand,
-      elbow = q.rightElbow;
-    const dx = hand.x - elbow.x,
-      dy = hand.y - elbow.y,
-      mag = Math.hypot(dx, dy) || 1;
-    line(
-      hand.x,
-      hand.y,
-      hand.x + (dx / mag) * KATANA.playerLength,
-      hand.y + (dy / mag) * KATANA.playerLength,
-      2.4,
-      '#050506',
-    );
+  if (p.swordLost) {
+    c.restore();
+    return;
   }
+  if (p.who === 'psion')
+    out(6, 3.4, '#3a3740'); // it went out when he did
+  else if (p.who === 'gunslinger') {
+    out(11, 2.8, '#09090c');
+    out(4, 4.4, '#4a3a34', -1);
+  } else if (p.who === 'sickle') {
+    c.strokeStyle = '#55525d';
+    c.lineWidth = 1.6;
+    c.setLineDash([3, 2]);
+    c.beginPath();
+    c.moveTo(r.nodes.leftHand.x, r.nodes.leftHand.y);
+    c.quadraticCurveTo((r.nodes.leftHand.x + hand.x) / 2, Math.max(r.nodes.leftHand.y, hand.y) + 6, hand.x, hand.y);
+    c.stroke();
+    c.setLineDash([]);
+    drawKama(hand.x, hand.y, angle, p.face);
+  } else if (p.who === 'elf') {
+    c.translate(hand.x, hand.y);
+    c.rotate(angle);
+    c.strokeStyle = '#8a6236';
+    c.lineWidth = 2.6;
+    c.beginPath();
+    c.moveTo(0, -13);
+    c.quadraticCurveTo(11, 0, 0, 13);
+    c.stroke();
+    line(0, -13, 0, 13, 0.9, '#817471');
+  } else out(KATANA.playerLength, 2.4, '#050506');
   c.restore();
 }

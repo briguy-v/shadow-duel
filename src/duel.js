@@ -242,6 +242,11 @@ export function fallenBody(n) {
     vy: Math.min(-120, n.vy),
     face: n.face,
     type: n.type,
+    armored: n.armored,
+    invulnerable: n.invulnerable,
+    undying: n.undying,
+    hero: n.hero,
+    bare: n.swordLost,
     age: 0,
     settled: false,
     foundBy: [],
@@ -250,6 +255,7 @@ export function fallenBody(n) {
   // Anyone who watches a comrade fall reacts to it.
   for (const m of world.ninjas) {
     if (!m.alive || m === n || distance(m, n) > 300 || !sightClear(m, n)) continue;
+    if (p.sneaking && (n.x - m.x) * m.face < 0) continue; // it happened behind him, and quietly
     m.alertT = Math.max(m.alertT, 3);
     m.lastSeen = { x: p.x, y: p.y };
     if (MINDS[m.type].tier === 0) {

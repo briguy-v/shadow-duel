@@ -2,7 +2,7 @@ import { c } from './canvas.js';
 import { clinching } from './clinch.js';
 import { line, viewport } from './draw-shapes.js';
 import { GUNS } from './guns.js';
-import { gun, keepsWeapon } from './heroes.js';
+import { gun } from './heroes.js';
 import { CALLS, LABELS, STRINGS } from './karate.js';
 import { KITS, kitPath } from './kits.js';
 import { TAU, clamp } from './math.js';
@@ -11,12 +11,15 @@ import { game, p, world } from './state.js';
 import { bladed } from './sword.js';
 import { view } from './view.js';
 
-// The combo timeline, set into the floor stone along the bottom of every room.
+// The combo bar, the same for everyone: a line of time with a mark for every press and a window
+// for the next one, and on a tab above it what each key would do now.
 const WIDTH = 520,
   SPAN = 1.3; // seconds shown
 const TEAL = '#6fc3c4',
   GOLD = '#ffd76a',
-  RED = '#e0566a';
+  RED = '#e0566a',
+  VIOLET = '#c9a2ff',
+  PALE = '#e8e5ee';
 
 // Sized down where the board is narrower than the strip. On a phone it sits along the very
 // bottom of the screen, wherever the thumbs are.
@@ -50,44 +53,225 @@ export function drawStripBelow() {
   c.restore();
   shelfInk.drawImage(c.canvas, 0, 0, shelf.width, shelf.height, 0, 0, shelf.width, shelf.height);
 }
-function drawStrip() {
-  const beat = p.beat;
-  if (!bladed() || world.sandbox === undefined) return;
-  if (p.swordLost) return drawStrings();
-  if (keepsWeapon()) return drawKit();
-  if (p.who === 'psion') drawMind();
-  const field = viewport(),
-    left = field.x + (field.width - WIDTH) / 2,
-    y = field.y + field.height - 27,
-    at = (t) => left + 22 + (t / SPAN) * (WIDTH - 44);
-  c.save();
-  c.textAlign = 'center';
+const font = (size, weight = 800) => (c.font = `${weight} ${size}px ui-monospace,monospace`);
+function dot(x, y, r) {
+  c.beginPath();
+  c.arc(x, y, r, 0, TAU);
+  c.fill();
+}
+function panel(x, y, width, height, radius) {
   c.fillStyle = 'rgba(28,25,34,.82)';
   c.beginPath();
-  c.roundRect(left, y - 17, WIDTH, 34, 8);
+  c.roundRect(x, y, width, height, radius);
   c.fill();
-  c.globalAlpha = beat ? (beat.state === 'live' ? 1 : clamp(beat.fade * 3, 0, 1)) : 0.4;
-  line(at(0), y, at(SPAN), y, 2, '#6c6776');
-  if (!beat) {
-    // At rest: the eight rhythms, as a reminder.
-    const wide = WIDTH / COMBOS.length;
-    c.font = '700 9.5px ui-monospace,monospace';
-    COMBOS.forEach((combo, i) => {
-      const x = left + (i + 0.5) * wide;
-      c.fillStyle = 'rgb(28,25,34)';
-      c.fillRect(x - wide / 2 + 1, y - 12, wide - 2, 24);
-      c.fillStyle = '#e8e5ee';
-      c.fillText(combo.name, x, y - 2);
-      const gaps = [...combo.beats].map((b) => (b === 'S' ? 9 : 17));
-      let q = x - gaps.reduce((a, b) => a + b) / 2;
+}
+
+// ---------------------------------------------------------------- keys
+// Strings are written in single letters. This is what each one looks like, and its colour.
+const HANDS = { u: ['↑S', TEAL], l: ['↓S', TEAL], k: ['↑D', GOLD], w: ['↓D', GOLD] },
+  KIT = { u: ['↑S', TEAL], l: ['↓S', TEAL], w: ['↑D', GOLD], x: ['↓D', GOLD], E: ['A', VIOLET], P: ['↓A', VIOLET] },
+  PLAIN = { S: ['S', TEAL], D: ['D', GOLD], A: ['A', VIOLET] };
+const look = (token) => (p.swordLost ? HANDS : KIT)[token] || PLAIN[token] || [token, PALE];
+function badge(token, x, y, r = 9, lit = true) {
+  const [text, color] = look(token);
+  c.fillStyle = color;
+  c.globalAlpha *= lit ? 1 : 0.55;
+  dot(x, y, r);
+  c.globalAlpha /= lit ? 1 : 0.55;
+  c.fillStyle = '#1c1922';
+  c.textAlign = 'center';
+  font(text.length > 1 ? r * 1.02 : r * 1.25, 900);
+  c.fillText(text, x, y + r * 0.42);
+}
+
+// ---------------------------------------------------------------- what to say about it
+const HINTS = {
+  shadow: [
+    ['↑ S · ↓ S', 'HIGH, LOW'],
+    ['HOLD S', 'HEAVY CUT'],
+    ['A + D', 'BOOT'],
+    ['D', 'THROW THE SWORD'],
+    ['↓ S IN THE AIR', 'PLUNGE'],
+    ['→ + S', 'LUNGE'],
+  ],
+  gunslinger: [
+    ['HOLD S', 'FAN THE HAMMER'],
+    ['ARROWS + S', 'AIM'],
+    ['A', 'RELOAD'],
+    ['↓ D', 'KICK'],
+    ['→ ↑ AT A WALL', 'CLIMB'],
+    ['W', 'LASSO'],
+  ],
+  elf: [
+    ['HOLD S', 'LONG SHOT'],
+    ['HOLD A', 'SNEAK'],
+    ['SNEAKING: D', 'A KILL NOBODY HEARS'],
+    ['HOLD JUMP, FALLING', 'GLIDE, AND S SHOOTS'],
+  ],
+  sickle: [
+    ['A', 'SWING FROM THE CHAIN'],
+    ['HOLD JUMP', 'PROPELLER'],
+    ['HOLD S', 'HEAVY THROW'],
+    ['↑ D', 'ZIP IN'],
+  ],
+  psion: [
+    ['HOLD A', 'LIFT SOMEONE'],
+    ['HOLD JUMP', 'HOVER'],
+    ['JUMP AT A WALL', 'BLINK OFF IT'],
+  ],
+  boxer: [
+    ['HOLD S', 'BIG UPPERCUT'],
+    ['A, UP CLOSE', 'GRAB'],
+    ['A + D', 'SWEEP'],
+    ['JUMP, THEN S S', 'FIGHT IN THE AIR'],
+  ],
+};
+const steps = () => (p.swordLost ? STRINGS : KITS[p.who]);
+const labelOf = (path) => (p.swordLost ? LABELS[STRINGS[path]] : KITS[p.who][path]?.label);
+const callOf = (path) => (p.swordLost ? CALLS[path] : KITS[p.who][path]?.call)?.[0];
+const pathNow = () =>
+  p.swordLost ? p.hand?.path || (game.sceneTime < p.handUntil ? p.handPath : '') || '' : kitPath();
+const ORDER = 'SulDwkxEP';
+const onward = (path) => [...ORDER].filter((q) => steps()?.[path + q]);
+
+// [key, what it does] for the tab. A key of one letter is drawn as a badge.
+function advice() {
+  if (clinching())
+    return [
+      ['S', 'PUNCH'],
+      ['D', 'KNEE'],
+      ['A', 'THROW · ← →'],
+    ];
+  if (p.grasp) return [['E', 'HURL · HE TAKES THE BLOWS FOR YOU']];
+  const path = pathNow();
+  if (path && steps()) {
+    const next = onward(path);
+    // The star psychic's S is on the line already.
+    if (p.who === 'psion' && !p.swordLost) next.splice(0, next.length, ...next.filter((q) => path + q !== 'SS'));
+    if (next.length) return next.map((q) => [q, labelOf(path + q)]);
+    if (callOf(path)) return p.who === 'psion' && !p.swordLost ? [['', callOf(path)]] : []; // or the bar says it
+  }
+  if (p.beat) return [];
+  const list = HINTS[p.swordLost ? 'boxer' : p.who];
+  return [list[Math.floor(game.sceneTime / 4) % list.length]];
+}
+function drawTab() {
+  const field = viewport(),
+    left = field.x + (field.width - WIDTH) / 2,
+    y = field.y + field.height - 57,
+    ammo = p.who === 'gunslinger' && !p.swordLost ? drawRounds(left, y) : 0,
+    words = advice();
+  if (!words.length) return;
+  c.save();
+  font(11);
+  const gap = 12,
+    wide = ([key, text]) => (key.length === 1 ? 20 : key ? c.measureText(key + ' ').width : 0) + c.measureText(text).width, // prettier-ignore
+    total = words.reduce((sum, w) => sum + wide(w) + gap, 8),
+    room = WIDTH - ammo,
+    k = Math.min(1, room / total);
+  c.translate(left + ammo + (room - total * k) / 2, y);
+  c.scale(k, 1);
+  panel(0, -10, total, 19, 6);
+  let x = 10;
+  for (const [key, text] of words) {
+    font(11);
+    const step = wide([key, text]) + gap;
+    if (key.length === 1) {
+      badge(key, x + 7, 0, 8);
+      x += 20;
+    } else if (key) {
+      c.textAlign = 'left';
       c.fillStyle = TEAL;
-      dot(q, y + 7, 2.6);
-      for (const gap of gaps) dot((q += gap), y + 7, 2.6);
-    });
+      c.fillText(key, x, 4);
+      x += c.measureText(key + ' ').width;
+    }
+    font(11);
+    c.textAlign = 'left';
+    c.fillStyle = key ? PALE : GOLD;
+    c.fillText(text, x, 4);
+    x += step - (key.length === 1 ? 20 : key ? c.measureText(key + ' ').width : 0);
+  }
+  c.restore();
+}
+// What is in the gun, on a tab of its own. Returns how much of the row it takes.
+function drawRounds(left, y) {
+  const { rounds, reload, kind, spare } = gun(),
+    spec = GUNS[kind],
+    drum = kind === 'revolver' && !(reload > 0) && rounds > 0,
+    text = reload > 0 ? 'LOADING' : rounds ? `${spec.name} ${rounds}/${spare}` : view.phone ? 'EMPTY' : 'A: RELOAD';
+  c.save();
+  font(11, 900);
+  const wide = drum ? 88 : c.measureText(text).width + 18;
+  panel(left, y - 10, wide, 19, 6);
+  if (drum)
+    for (let i = 0; i < 6; i++) {
+      c.fillStyle = i < rounds ? GOLD : '#4a4553';
+      dot(left + 12 + i * 13, y - 0.5, 4.6);
+    }
+  else {
+    c.fillStyle = reload > 0 || rounds ? GOLD : RED;
+    c.textAlign = 'left';
+    c.fillText(text, left + 9, y + 4);
+  }
+  c.restore();
+  return wide + 6;
+}
+
+// ---------------------------------------------------------------- the bar
+function drawStrip() {
+  if ((!bladed() && !p.swordLost) || world.sandbox === undefined) return;
+  const field = viewport(),
+    left = field.x + (field.width - WIDTH) / 2,
+    y = field.y + field.height - 27;
+  drawTab();
+  c.save();
+  panel(left, y - 17, WIDTH, 34, 8);
+  c.textAlign = 'center';
+  const timed = !p.swordLost && (p.who === 'shadow' || p.who === 'psion');
+  if (timed) drawBeats(left, y);
+  else if (clinching() || p.handCharge > 0) drawHeld(left, y);
+  else drawPresses(left, y);
+  c.restore();
+}
+const along = (left) => (t) => left + 22 + (t / SPAN) * (WIDTH - 44);
+// At rest: a few names, with the keys or the rhythm under each.
+function drawNames(left, y, cells, mark) {
+  const wide = WIDTH / cells.length;
+  cells.forEach(([name, ...rest], i) => {
+    const x = left + (i + 0.5) * wide;
+    c.textAlign = 'center';
+    c.fillStyle = PALE;
+    font(9.5, 700);
+    const k = Math.min(1, (wide - 8) / c.measureText(name).width);
+    c.save();
+    c.translate(x, y - 5);
+    c.scale(k, 1);
+    c.fillText(name, 0, 0);
     c.restore();
+    mark(x, ...rest);
+  });
+}
+function drawBeats(left, y) {
+  const at = along(left),
+    beat = p.beat;
+  if (!beat) {
+    drawNames(
+      left,
+      y,
+      COMBOS.map((combo) => [combo.name, combo.beats]),
+      (x, beats) => {
+        const gaps = [...beats].map((b) => (b === 'S' ? 9 : 17));
+        let q = x - gaps.reduce((a, b) => a + b) / 2;
+        c.fillStyle = TEAL;
+        dot(q, y + 6, 2.8);
+        for (const gap of gaps) dot((q += gap), y + 6, 2.8);
+      },
+    );
     return;
   }
-  c.fillStyle = '#e8e5ee';
+  c.globalAlpha = beat.state === 'live' ? 1 : clamp(beat.fade * 3, 0, 1);
+  line(at(0), y, at(SPAN), y, 2, '#6c6776');
+  c.fillStyle = PALE;
   dot(at(0), y, 5);
   for (const mark of beat.marks) {
     c.fillStyle = mark.perfect ? GOLD : TEAL;
@@ -113,297 +297,85 @@ function drawStrip() {
     const x = at(Math.min(beat.missAt, SPAN));
     line(x - 7, y - 7, x + 7, y + 7, 3.5, RED);
     line(x + 7, y - 7, x - 7, y + 7, 3.5, RED);
-  } else if (beat.state === 'done') {
-    c.font = '900 17px ui-monospace,monospace';
-    c.fillStyle = GOLD;
-    c.fillText(beat.name, at(SPAN) - 48, y + 6);
+  } else if (beat.state === 'done') nameIt(beat.name, left, y);
+}
+function nameIt(name, left, y) {
+  font(17, 900);
+  c.textAlign = 'right';
+  c.fillStyle = GOLD;
+  c.fillText(name, left + WIDTH - 16, y + 6);
+}
+// The named strings of whoever is being played, four at a time.
+const lists = {};
+const named = () =>
+  (lists[p.swordLost ? 'hands' : p.who] ??= Object.keys(steps())
+    .filter(callOf)
+    .map((path) => [callOf(path), path]));
+function drawPresses(left, y) {
+  const s = p.strip,
+    now = game.sceneTime,
+    fade = s ? clamp((s.shut + 0.25 - now) * 4, 0, 1) : 0;
+  if (!(fade > 0)) {
+    const all = named(),
+      from = Math.floor(now / 5) * 4;
+    drawNames(
+      left,
+      y,
+      [0, 1, 2, 3].map((i) => all[(from + i) % all.length]),
+      (x, path) => {
+        const keysShown = [...path].filter((q) => q !== 'a');
+        if (path[0] === 'a') {
+          font(8, 900);
+          c.fillStyle = VIOLET;
+          c.fillText('JUMP', x - keysShown.length * 7.5 - 8, y + 9);
+        }
+        keysShown.forEach((q, i) => badge(q, x + (i - (keysShown.length - 1) / 2) * 15 + (path[0] === 'a' ? 8 : 0), y + 6.5, 6.4)); // prettier-ignore
+      },
+    );
+    return;
   }
-  c.restore();
-}
-function dot(x, y, r) {
-  c.beginPath();
-  c.arc(x, y, r, 0, TAU);
-  c.fill();
-}
-
-// The strings of kits.js: what has been pressed, what the next key would do, and at rest a
-// few of the named ones. The cowboy's cylinder has the left end of the strip.
-// The cowboy's second key is E: his D reloads.
-const KEYS = { S: 'S', D: 'D', E: 'E', P: '↓E' };
-const keyFor = (token, who = p.who) => (who === 'gunslinger' && token === 'D' ? 'E' : KEYS[token]);
-const TINT = { S: TEAL, D: GOLD, E: '#c9a2ff', P: '#c9a2ff' };
-const HINTS = {
-  gunslinger: [
-    ['HOLD S', 'FAN THE HAMMER'],
-    ['ARROWS + S', 'AIM'],
-    ['→ ↑ AT A WALL', 'CLIMB'],
-    ['W', 'LASSO'],
-  ],
-  elf: [
-    ['HOLD S', 'LONG SHOT'],
-    ['HOLD E', 'SNEAK'],
-    ['HOLD JUMP, FALLING', 'GLIDE'],
-  ],
-  sickle: [
-    ['↑ S', 'THROW'],
-    ['↓ S', 'CIRCLE'],
-    ['HOLD S', 'HEAVY THROW'],
-    ['W', 'SWING FROM THE CHAIN'],
-  ],
-  psion: [['HOLD E', 'LIFT SOMEONE']],
-};
-const LISTS = Object.fromEntries(
-  Object.entries(KITS).map(([who, kit]) => [
-    who,
-    [
-      ...HINTS[who],
-      ...Object.entries(kit)
-        .filter(([, step]) => step.call)
-        .map(([path, step]) => [[...path].map((q) => keyFor(q, who)).join(' '), step.call[0]]),
-    ],
-  ]),
-);
-function keyBadge(token, x, y, lit) {
-  c.fillStyle = TINT[token];
-  c.globalAlpha = lit ? 1 : 0.55;
-  dot(x, y, 9);
-  c.globalAlpha = 1;
-  c.fillStyle = '#1c1922';
-  c.textAlign = 'center';
-  c.font = '900 11px ui-monospace,monospace';
-  c.fillText(keyFor(token), x, y + 4);
-}
-function panel(x, y, width, height, radius) {
-  c.fillStyle = 'rgba(28,25,34,.82)';
-  c.beginPath();
-  c.roundRect(x, y, width, height, radius);
-  c.fill();
-}
-function drawKit() {
-  const field = viewport(),
-    left = field.x + (field.width - WIDTH) / 2,
-    y = field.y + field.height - 27,
-    path = kitPath(),
-    kit = KITS[p.who];
+  // The line runs on under a long string.
+  const slip = Math.max(0, s.shut - s.from - SPAN),
+    at = (t) => along(left)(t - slip),
+    path = pathNow(),
+    next = path && onward(path).length > 0,
+    done = path && !next && callOf(path);
+  c.globalAlpha = fade;
   c.save();
-  c.textAlign = 'center';
-  panel(left, y - 17, WIDTH, 34, 8);
-  let from = left + 8;
-  if (p.who === 'gunslinger') {
-    const { rounds, reload, kind, spare } = gun(),
-      spec = GUNS[kind];
-    if (kind !== 'revolver') {
-      // Something he has found: what is in it, and what is left for it.
-      c.textAlign = 'left';
-      c.font = '900 12px ui-monospace,monospace';
-      c.fillStyle = reload > 0 || !rounds ? (reload > 0 ? GOLD : RED) : GOLD;
-      c.fillText(
-        reload > 0 ? 'LOADING' : rounds ? `${rounds} / ${spare}` : view.phone ? 'RELOAD!' : 'D: RELOAD',
-        left + 14,
-        y + 4,
-      );
-      c.fillStyle = '#e8e5ee';
-      c.fillText(spec.name, left + 124, y + 4);
-      c.fillStyle = TEAL;
-      c.fillText(spec.auto ? 'HOLD S' : 'S · ↓ S JUMPS', left + 236, y + 4);
-      c.fillStyle = GOLD;
-      c.fillText('E  GUN BUTT', left + 390, y + 4);
-      c.restore();
-      return;
-    }
-    if (reload > 0 || !rounds) {
-      c.font = '900 12px ui-monospace,monospace';
-      c.fillStyle = reload > 0 ? GOLD : RED;
-      c.fillText(reload > 0 ? 'LOADING' : view.phone ? 'RELOAD!' : 'D: RELOAD', left + 56, y + 4);
-    } else
-      for (let i = 0; i < 6; i++) {
-        c.fillStyle = i < rounds ? GOLD : '#4a4553';
-        dot(left + 18 + i * 16, y, 6);
-      }
-    from = left + 116;
-  }
-  const room = left + WIDTH - 8 - from;
-  if (!path) {
-    const list = LISTS[p.who],
-      shown = p.who === 'gunslinger' ? 2 : 3,
-      first = Math.floor(game.sceneTime / 5) * shown;
-    for (let i = 0; i < shown; i++) {
-      const [pressed, name] = list[(first + i) % list.length],
-        x = from + ((i + 0.5) * room) / shown;
-      c.font = '700 9.5px ui-monospace,monospace';
-      c.fillStyle = '#e8e5ee';
-      c.fillText(name, x, y - 4);
-      c.font = '900 11px ui-monospace,monospace';
-      c.fillStyle = TEAL;
-      c.fillText(pressed, x, y + 10);
-    }
-    c.restore();
-    return;
-  }
-  [...path].forEach((q, i) => keyBadge(q, from + 12 + i * 22, y, true));
-  const next = ['S', 'D'].filter((q) => kit[path + q]),
-    start = from + 24 + path.length * 22;
-  c.textAlign = 'left';
-  if (!next.length && kit[path]?.call) {
-    c.font = '900 14px ui-monospace,monospace';
-    c.fillStyle = GOLD;
-    c.fillText(kit[path].call[0], start + 6, y + 5);
-  }
-  next.forEach((q, i) => {
-    const x = start + 14 + i * 145;
-    keyBadge(q, x, y, false);
-    c.textAlign = 'left';
-    c.font = '800 12px ui-monospace,monospace';
-    c.fillStyle = '#e8e5ee';
-    c.fillText(kit[path + q].label, x + 14, y + 4);
-  });
-  c.restore();
-}
-// The psychic keeps the ninja's timeline. What his mind can add to it sits on a tab above.
-function drawMind() {
-  const field = viewport(),
-    left = field.x + (field.width - WIDTH) / 2,
-    y = field.y + field.height - 57,
-    path = kitPath(),
-    kit = KITS.psion,
-    list = LISTS.psion;
-  let words;
-  if (p.grasp) words = [['E', 'HURL · THEY TAKE THE BLOWS FOR YOU']];
-  else if (path) {
-    words = ['E', 'P', 'S']
-      .filter((q) => kit[path + q] && path + q !== 'SS')
-      .map((q) => [KEYS[q], kit[path + q].label]);
-    if (!words.length && kit[path]?.call) words = [['', kit[path].call[0]]];
-  } else if (!p.beat) words = [list[Math.floor(game.sceneTime / 4) % list.length]];
-  if (!words?.length) return;
-  c.save();
-  c.font = '800 11px ui-monospace,monospace';
-  c.textAlign = 'left';
-  const gap = 14,
-    size = (text) => c.measureText(text).width,
-    total = words.reduce((sum, [pressed, name]) => sum + size(`${pressed} ${name}`) + gap, 10);
-  let x = left + (WIDTH - total) / 2;
-  panel(x, y - 10, total, 19, 6);
-  x += 12;
-  for (const [pressed, name] of words) {
-    c.fillStyle = '#c9a2ff';
-    if (pressed) c.fillText(pressed, x, y + 4);
-    x += pressed ? size(pressed + ' ') : 0;
-    c.fillStyle = pressed ? '#e8e5ee' : GOLD;
-    c.fillText(name, x, y + 4);
-    x += size(name) + gap;
-  }
-  c.restore();
-}
-
-// Bare hands: what the next S or D will be, and the way there so far.
-const ARROWED = { u: ['↑', 'S'], k: ['↑', 'D'], l: ['↓', 'S'], w: ['↓', 'D'] };
-const spell = (path) => [...path].map((q) => (ARROWED[q] ? ARROWED[q].join('') : q)).join(' ');
-// A few at a time, short and long together, turning over while his hands are down.
-const NAMED = Object.entries(CALLS).map(([path, [name]]) => [spell(path), name]);
-const SHOWN = 3;
-function drawStrings() {
-  const field = viewport(),
-    left = field.x + (field.width - WIDTH) / 2,
-    y = field.y + field.height - 27,
-    path = p.hand?.path || (game.sceneTime < p.handUntil ? p.handPath : '') || '';
-  c.save();
-  c.textAlign = 'center';
-  c.fillStyle = 'rgba(28,25,34,.82)';
   c.beginPath();
-  c.roundRect(left, y - 17, WIDTH, 34, 8);
-  c.fill();
-  const badge = (token, x, lit) => {
-    const letter = ARROWED[token]?.[1] || token;
-    c.fillStyle = letter === 'S' ? TEAL : GOLD;
-    c.globalAlpha = lit ? 1 : 0.55;
-    dot(x, y, 9);
-    c.globalAlpha = 1;
-    c.fillStyle = '#1c1922';
-    c.font = '900 11px ui-monospace,monospace';
-    c.fillText(ARROWED[token] ? ARROWED[token].join('') : letter, x, y + 4);
-  };
-  if (clinching()) {
-    // Hold of somebody: what each key does, over how much longer it will last.
-    c.fillStyle = 'rgba(111,195,196,.25)';
-    c.fillRect(left + 6, y + 11, (WIDTH - 12) * p.hand.grip, 3);
-    [
-      ['S', 'PUNCH'],
-      ['D', 'KNEE'],
-      ['A', 'THROW · ← →'],
-    ].forEach(([key, name], i) => {
-      const x = left + 40 + i * 160;
-      c.fillStyle = key === 'S' ? TEAL : key === 'D' ? GOLD : '#c9a2ff';
-      dot(x, y, 9);
-      c.fillStyle = '#1c1922';
-      c.font = '900 11px ui-monospace,monospace';
-      c.fillText(key, x, y + 4);
-      c.fillStyle = '#e8e5ee';
-      c.textAlign = 'left';
-      c.font = '800 13px ui-monospace,monospace';
-      c.fillText(name, x + 16, y + 5);
-      c.textAlign = 'center';
-    });
-    c.restore();
-    return;
+  c.rect(left + 6, y - 17, WIDTH - 12, 34);
+  c.clip();
+  line(at(slip), y, at(slip + SPAN), y, 2, '#6c6776');
+  if (next && now < s.shut) {
+    const inside = Math.abs(now - s.due) <= 0.05;
+    c.fillStyle = inside ? GOLD : now >= s.open ? 'rgba(111,195,196,.75)' : 'rgba(111,195,196,.45)';
+    c.fillRect(at(s.open - s.from), y - 11, at(s.shut - s.from) - at(s.open - s.from), 22);
+    line(at(s.due - s.from), y - 13, at(s.due - s.from), y + 13, 1.5, '#ffffff');
   }
-  if (p.handCharge > 0) {
-    const full = p.handCharge >= 1;
-    c.fillStyle = '#6c6776';
-    c.fillRect(left + 150, y - 5, WIDTH - 180, 10);
-    c.fillStyle = full ? GOLD : TEAL;
-    c.fillRect(left + 150, y - 5, (WIDTH - 180) * p.handCharge, 10);
-    c.font = '800 12px ui-monospace,monospace';
-    c.fillText(full ? 'LET GO' : 'UPPERCUT', left + 78, y + 5);
-    c.restore();
-    return;
-  }
-  if (!path) {
-    const from = Math.floor(game.sceneTime / 5) * SHOWN;
-    for (let i = 0; i < SHOWN; i++) {
-      const [keysDown, name] =
-          i < SHOWN - 1 || from % 2 ? NAMED[(from + i) % NAMED.length] : ['HOLD S', 'BIG UPPERCUT'],
-        x = left + ((i + 0.5) * WIDTH) / SHOWN;
-      c.font = '700 9.5px ui-monospace,monospace';
-      c.fillStyle = '#e8e5ee';
-      c.fillText(name, x, y - 4);
-      c.font = '900 11px ui-monospace,monospace';
-      c.fillStyle = TEAL;
-      c.fillText(keysDown, x, y + 10);
+  for (const { t, token, perfect } of s.marks) {
+    if (perfect) {
+      c.fillStyle = '#ffffff';
+      dot(at(t), y, 11.5);
     }
-    c.restore();
-    return;
+    badge(token, at(t), y, 9);
   }
-  [...path].forEach((q, i) => badge(q, left + 26 + i * 25, true));
-  const next = ['S', 'D'].filter((q) => STRINGS[path + q]);
-  c.font = '800 13px ui-monospace,monospace';
-  if (!next.length) {
-    c.fillStyle = GOLD;
-    c.fillText(LABELS[STRINGS[path]], left + WIDTH - 110, y + 5);
-  }
-  next.forEach((q, i) => {
-    const x = left + Math.max(190, 36 + path.length * 25) + i * 165;
-    badge(q, x, false);
-    c.textAlign = 'left';
-    c.font = '800 13px ui-monospace,monospace';
-    c.fillStyle = '#e8e5ee';
-    c.fillText(path + q === 'SSS' ? 'HOOK · ↔ ELBOW' : LABELS[STRINGS[path + q]], x + 16, y + 5);
-    c.textAlign = 'center';
-  });
-  // What an arrow would add, on a tab above.
-  const aimed = Object.keys(ARROWED).filter((q) => STRINGS[path + q]);
-  if (aimed.length) {
-    const text = aimed.map((q) => `${ARROWED[q].join('')} ${LABELS[STRINGS[path + q]]}`).join('   ');
-    c.font = '800 11px ui-monospace,monospace';
-    c.fillStyle = 'rgba(28,25,34,.82)';
-    const w = c.measureText(text).width + 20;
-    c.beginPath();
-    c.roundRect(left + 176, y - 37, w, 18, 6);
-    c.fill();
-    c.fillStyle = TEAL;
-    c.textAlign = 'left';
-    c.fillText(text, left + 186, y - 24);
-    c.textAlign = 'center';
+  if (!done) {
+    const x = at(Math.min(now, s.shut) - s.from);
+    line(x, y - 16, x, y + 16, 3, '#ffffff');
   }
   c.restore();
+  if (done) nameIt(done, left, y);
+}
+// Hold of somebody, or a punch being wound up: one bar, and how full it is.
+function drawHeld(left, y) {
+  const holding = clinching(),
+    k = holding ? p.hand.grip : p.handCharge,
+    word = holding ? 'GRIP' : k >= 1 ? 'LET GO' : 'UPPERCUT';
+  c.fillStyle = '#6c6776';
+  c.fillRect(left + 110, y - 6, WIDTH - 130, 12);
+  c.fillStyle = holding ? (k < 0.3 ? RED : TEAL) : k >= 1 ? GOLD : TEAL;
+  c.fillRect(left + 110, y - 6, (WIDTH - 130) * clamp(k, 0, 1), 12);
+  font(13);
+  c.fillStyle = PALE;
+  c.fillText(word, left + 57, y + 5);
 }

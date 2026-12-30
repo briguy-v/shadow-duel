@@ -12,6 +12,7 @@ import { knockKeyLoose } from './missions.js';
 import { isSliding } from './movement.js';
 import { phaseOf, total } from './moves.js';
 import { MINDS } from './profiles.js';
+import { markPress } from './rhythm.js';
 import { retreat } from './rival.js';
 import { rand } from './rng.js';
 import { lineOpenForRope } from './rope.js';
@@ -29,6 +30,7 @@ const hand = (name, data) => ({
   push: 60,
   stun: 0.3,
   damage: 1,
+  lift: 0,
   ...data,
 });
 const table = (moves) => Object.fromEntries(moves.map(([name, data]) => [name, hand(name, data)]));
@@ -39,38 +41,52 @@ const table = (moves) => Object.fromEntries(moves.map(([name, data]) => [name, h
 //   up       reaches overhead, bats included   down     reaches under his feet   flip     heels over head
 export const HAND_MOVES = table([
   // S
-  ['jab', { windup: 0.035, active: 0.06, recover: 0.1, reach: 20, light: true, step: 55, push: 18 }],
-  ['reverse', { windup: 0.05, active: 0.07, recover: 0.13, reach: 23, light: true, step: 80, push: 34, stun: 0.45 }],
-  ['hook', { windup: 0.08, active: 0.08, recover: 0.14, reach: 19, step: 65, push: 55, stun: 0.7, damage: 2 }],
-  ['bodyhook', { windup: 0.08, active: 0.08, recover: 0.15, reach: 19, step: 85, push: 20, stun: 0.95, damage: 2, through: true }], // prettier-ignore
-  ['uppercut', { windup: 0.09, active: 0.09, recover: 0.17, reach: 18, step: 80, push: 30, lift: 150, stun: 0.9, damage: 3, through: true, pop: true }], // prettier-ignore
-  ['overhand', { windup: 0.09, active: 0.09, recover: 0.2, reach: 22, step: 120, push: 110, lift: 60, damage: 4, drop: true, through: true, trail: true }], // prettier-ignore
+  ['jab', { windup: 0.035, active: 0.06, recover: 0.1, reach: 25, light: true, step: 55, push: 18 }],
+  ['reverse', { windup: 0.05, active: 0.07, recover: 0.13, reach: 28, light: true, step: 80, push: 34, stun: 0.45 }],
+  ['hook', { windup: 0.08, active: 0.08, recover: 0.14, reach: 24, step: 65, push: 55, stun: 0.7, damage: 2 }],
+  ['bodyhook', { windup: 0.08, active: 0.08, recover: 0.15, reach: 24, step: 85, push: 20, stun: 0.95, damage: 2, through: true }], // prettier-ignore
+  ['uppercut', { windup: 0.09, active: 0.09, recover: 0.17, reach: 23, step: 80, push: 30, lift: 150, stun: 0.9, damage: 3, through: true, pop: true }], // prettier-ignore
+  ['overhand', { windup: 0.09, active: 0.09, recover: 0.2, reach: 27, step: 120, push: 110, lift: 60, damage: 4, drop: true, through: true, trail: true }], // prettier-ignore
+  // Lower, longer, or from a stranger angle
+  ['bodyjab', { windup: 0.045, active: 0.07, recover: 0.11, reach: 28, light: true, step: 90, push: 20, stun: 0.4 }],
+  ['shovel', { windup: 0.07, active: 0.09, recover: 0.15, reach: 25, step: 90, push: 40, lift: 120, stun: 0.9, damage: 3, through: true, pop: true }], // prettier-ignore
+  ['checkhook', { windup: 0.06, active: 0.1, recover: 0.16, reach: 26, step: -120, push: 150, stun: 0.8, damage: 2, through: true, trail: true }], // prettier-ignore
+  ['gazelle', { windup: 0.08, active: 0.2, recover: 0.2, reach: 28, push: 190, lift: 120, damage: 4, drop: true, through: true, leap: 175, trail: true }], // prettier-ignore
+  ['backfist', { windup: 0.1, active: 0.1, recover: 0.17, reach: 30, step: 90, push: 120, stun: 0.9, damage: 3, spin: 1, through: true, trail: true }], // prettier-ignore
+  ['haymaker', { windup: 0.15, active: 0.11, recover: 0.26, reach: 30, step: 190, push: 240, lift: 150, damage: 5, drop: true, through: true, loose: true, trail: true }], // prettier-ignore
+  // Off the floor. The light ones hold him up there; the last one brings everybody down.
+  ['airjab', { windup: 0.035, active: 0.09, recover: 0.08, reach: 27, push: 25, stun: 0.6, float: 95, trail: true }],
+  ['aircross', { windup: 0.045, active: 0.1, recover: 0.09, reach: 30, push: 30, lift: 90, stun: 0.8, damage: 2, through: true, pop: true, float: 125, trail: true }], // prettier-ignore
+  ['airhook', { windup: 0.055, active: 0.12, recover: 0.1, reach: 27, push: 60, stun: 0.9, damage: 2, spin: 1, through: true, float: 125, trail: true }], // prettier-ignore
+  ['airupper', { windup: 0.05, active: 0.16, recover: 0.12, reach: 25, push: 30, lift: 260, stun: 1, damage: 3, through: true, pop: true, up: true, float: 215, trail: true }], // prettier-ignore
+  ['airelbow', { windup: 0.06, active: 0.6, recover: 0.14, reach: 21, push: 60, damage: 4, drop: true, through: true, air: true, down: true, slam: true, trail: true }], // prettier-ignore
+  ['tornado', { windup: 0.06, active: 0.42, recover: 0.12, reach: 30, push: 280, lift: 140, damage: 4, spin: 2, drop: true, through: true, air: true, trail: true }], // prettier-ignore
   // S held, then let go
-  ['bigupper', { windup: 0.05, active: 0.14, recover: 0.26, reach: 21, step: 130, push: 60, lift: 330, damage: 4, drop: true, through: true, loose: true, up: true, trail: true }], // prettier-ignore
+  ['bigupper', { windup: 0.05, active: 0.14, recover: 0.26, reach: 26, step: 130, push: 60, lift: 330, damage: 4, drop: true, through: true, loose: true, up: true, trail: true }], // prettier-ignore
   // Straight up, with ↑
-  ['riser', { windup: 0.06, active: 0.22, recover: 0.16, reach: 20, push: 40, lift: 270, damage: 3, drop: true, through: true, up: true, trail: true }], // prettier-ignore
+  ['riser', { windup: 0.06, active: 0.22, recover: 0.16, reach: 25, push: 40, lift: 270, damage: 3, drop: true, through: true, up: true, trail: true }], // prettier-ignore
   // Already in the air: a fist straight overhead, or a heel straight down
-  ['skypunch', { windup: 0.05, active: 0.13, recover: 0.13, reach: 19, push: 30, lift: 190, stun: 0.9, damage: 2, through: true, pop: true, up: true, trail: true }], // prettier-ignore
+  ['skypunch', { windup: 0.05, active: 0.13, recover: 0.13, reach: 24, push: 30, lift: 190, stun: 0.9, damage: 2, through: true, pop: true, up: true, trail: true }], // prettier-ignore
   ['stomp', { windup: 0.07, active: 0.7, recover: 0.16, reach: 15, push: 70, lift: 0, damage: 4, drop: true, through: true, air: true, down: true, slam: true, trail: true }], // prettier-ignore
   ['flipkick', { windup: 0.09, active: 0.3, recover: 0.14, reach: 27, push: 90, lift: 300, damage: 4, drop: true, through: true, up: true, flip: -1, trail: true }], // prettier-ignore
-  ['elbow', { windup: 0.06, reach: 17, step: 95, push: 45, stun: 0.65, damage: 2, through: true }],
+  ['elbow', { windup: 0.06, reach: 22, step: 95, push: 45, stun: 0.65, damage: 2, through: true }],
   [
     'spinelbow',
-    { windup: 0.12, active: 0.1, recover: 0.24, reach: 21, step: 130, push: 170, lift: 110, damage: 3, spin: 1, drop: true, through: true, trail: true }, // prettier-ignore
+    { windup: 0.12, active: 0.1, recover: 0.24, reach: 26, step: 130, push: 170, lift: 110, damage: 3, spin: 1, drop: true, through: true, trail: true }, // prettier-ignore
   ],
   [
     'superman',
-    { windup: 0.1, active: 0.24, recover: 0.24, reach: 27, push: 150, stun: 1.25, damage: 2, loose: true, air: true, trail: true }, // prettier-ignore
+    { windup: 0.1, active: 0.24, recover: 0.24, reach: 32, push: 150, stun: 1.25, damage: 2, loose: true, air: true, trail: true }, // prettier-ignore
   ],
   // D: slower, and worth it
-  ['kick', { windup: 0.12, active: 0.1, recover: 0.2, reach: 26, step: 80, push: 130, stun: 0.6, damage: 3, trail: true }], // prettier-ignore
-  ['teep', { windup: 0.1, active: 0.09, recover: 0.17, reach: 31, step: 60, push: 300, stun: 0.45, damage: 2, through: true }], // prettier-ignore
-  ['lowkick', { windup: 0.09, active: 0.08, recover: 0.16, reach: 25, step: 70, push: 15, stun: 0.6, damage: 2, through: true }], // prettier-ignore
-  ['headkick', { windup: 0.15, active: 0.11, recover: 0.28, reach: 26, step: 100, push: 200, lift: 120, damage: 5, drop: true, through: true, trail: true }], // prettier-ignore
-  ['knee', { windup: 0.09, active: 0.1, recover: 0.17, reach: 17, step: 120, push: 40, stun: 0.8, damage: 3, through: true }], // prettier-ignore
+  ['kick', { windup: 0.12, active: 0.1, recover: 0.2, reach: 28, step: 80, push: 130, stun: 0.6, damage: 3, trail: true }], // prettier-ignore
+  ['teep', { windup: 0.1, active: 0.09, recover: 0.17, reach: 33, step: 60, push: 300, stun: 0.45, damage: 2, through: true }], // prettier-ignore
+  ['lowkick', { windup: 0.09, active: 0.08, recover: 0.16, reach: 27, step: 70, push: 15, stun: 0.6, damage: 2, through: true }], // prettier-ignore
+  ['headkick', { windup: 0.15, active: 0.11, recover: 0.28, reach: 28, step: 100, push: 200, lift: 120, damage: 5, drop: true, through: true, trail: true }], // prettier-ignore
+  ['knee', { windup: 0.09, active: 0.1, recover: 0.17, reach: 19, step: 120, push: 40, stun: 0.8, damage: 3, through: true }], // prettier-ignore
   [
     'backkick',
-    { windup: 0.17, active: 0.1, recover: 0.26, reach: 28, step: 100, push: 310, stun: 0.7, damage: 3, spin: 1, through: true, trail: true }, // prettier-ignore
+    { windup: 0.17, active: 0.1, recover: 0.26, reach: 30, step: 100, push: 310, stun: 0.7, damage: 3, spin: 1, through: true, trail: true }, // prettier-ignore
   ],
   [
     'axekick',
@@ -86,7 +102,7 @@ export const HAND_MOVES = table([
   ],
   [
     'flyknee',
-    { windup: 0.04, active: 0.5, recover: 0.12, reach: 20, push: 150, stun: 1, damage: 3, through: true, air: true, trail: true }, // prettier-ignore
+    { windup: 0.04, active: 0.5, recover: 0.12, reach: 22, push: 150, stun: 1, damage: 3, through: true, air: true, trail: true }, // prettier-ignore
   ],
   // With A
   ['legsweep', { active: 0.14, recover: 0.2, reach: 26, push: 40, lift: 70, damage: 2, drop: true, through: true, loose: true }], // prettier-ignore
@@ -108,7 +124,7 @@ export const STRINGS = {
   SS: 'reverse',
   SSS: 'hook',
   SSSS: 'uppercut',
-  SSSSS: 'spinelbow',
+  SSSSS: 'gazelle',
   SSSSD: 'headkick',
   SSSD: 'scorpion',
   SSD: 'bodyhook',
@@ -119,8 +135,8 @@ export const STRINGS = {
   SSDDD: 'axekick',
   SD: 'lowkick',
   SDS: 'reverse',
-  SDSS: 'hook',
-  SDSSS: 'overhand',
+  SDSS: 'shovel',
+  SDSSS: 'haymaker',
   SDSSD: 'headkick',
   SDSD: 'backkick',
   SDD: 'backkick',
@@ -131,12 +147,13 @@ export const STRINGS = {
   DDD: 'axekick',
   DDS: 'superman',
   DS: 'reverse',
-  DSS: 'hook',
-  DSSS: 'spinelbow',
+  DSS: 'checkhook',
+  DSSS: 'backfist',
+  DSSSS: 'haymaker',
   DSSD: 'headkick',
   DSD: 'knee',
   DSDS: 'elbow',
-  DSDSS: 'uppercut',
+  DSDSS: 'shovel',
   DSDD: 'scorpion',
   SDSDS: 'superman',
   DSDSSD: 'headkick',
@@ -148,6 +165,39 @@ export const STRINGS = {
   Dk: 'flipkick',
   SSu: 'riser',
   SDw: 'legsweep',
+  // From a jump, a string of their own: a for whatever is thrown in the air.
+  aS: 'airjab',
+  aSS: 'aircross',
+  aSSS: 'airhook',
+  aSSSS: 'airelbow',
+  aSSSD: 'tornado',
+  aSSu: 'airupper',
+  aSSuS: 'airelbow',
+  aSSuD: 'tornado',
+  aSSD: 'flyknee',
+  aSD: 'flyknee',
+  aSDS: 'superman',
+  aSDD: 'tornado',
+  aSu: 'airupper',
+  aSuS: 'airhook',
+  aSuSS: 'airelbow',
+  aD: 'flyknee',
+  aDS: 'aircross',
+  aDSS: 'airelbow',
+  aDSD: 'tornado',
+  aDD: 'flyround',
+  aDDS: 'superman',
+  l: 'bodyjab',
+  lS: 'reverse',
+  lSS: 'shovel',
+  lSSS: 'gazelle',
+  lSD: 'headkick',
+  ll: 'bodyhook',
+  llS: 'checkhook',
+  llSS: 'haymaker',
+  llu: 'riser',
+  lD: 'lowkick',
+  lDS: 'backfist',
   Sl: 'bodyhook',
   Slu: 'riser',
   SlS: 'overhand',
@@ -165,6 +215,23 @@ export const STRINGS = {
 };
 // The ones a trainer would shout.
 export const CALLS = {
+  aSSSS: ['ELBOW FROM THE TOP ROPE', 220],
+  aSSSD: ['WINDMILL', 200],
+  aSSuS: ['UP, UP AND DOWN', 230],
+  aSSuD: ['THE HELICOPTER', 240],
+  aSDS: ['FLYING LESSON', 160],
+  aSDD: ['TORNADO KICK', 160],
+  aSuSS: ['GRAVITY WINS', 220],
+  aDSS: ['LADDER MATCH', 170],
+  aDDS: ['AIR MAIL', 150],
+  lSS: ['TICKLE THE RIBS', 100],
+  lSSS: ['GAZELLE', 180],
+  lSD: ['BASEMENT TO PENTHOUSE', 170],
+  llSS: ['TWO FOR THE BODY', 200],
+  llu: ['ELEVATOR', 140],
+  lDS: ['TURN AROUND', 140],
+  DSSS: ['REVOLVING DOOR', 150],
+  DSSSS: ['GOODNIGHT, EVERYBODY', 230],
   SlDD: ['LOW ROAD, HIGH ROAD', 150],
   SSw: ['LOOK UP, FALL DOWN', 90],
   SSSu: ['THREE AND OUT', 130],
@@ -185,16 +252,30 @@ export const CALLS = {
   DSDSSD: ['UP THE STAIRS', 200],
   DSDSSSDS: ['EIGHT LIMBS', 320],
   SSSS: ['1 · 2 · 3 · 6', 90],
-  SSSSS: ['FIVE PIECE', 160],
+  SSSSS: ['FIVE PIECE, TO GO', 180],
   SSSSD: ['HANDS HIGH, SHIN HIGHER', 160],
   SDSSD: ['DUTCH DRILL', 170],
-  SDSSS: ['LOW KICK, 2 · 3, OVERHAND', 150],
+  SDSSS: ['SHIN, CHIN, WINDOW', 170],
   SSDDSS: ['BODY, KNEE, ELBOW, ELBOW', 190],
   SSDS: ['DIG AND DROP', 120],
   DSDSS: ['PHONE BOOTH', 160],
   DSSD: ['KICK OUT, KICK IN', 140],
 };
 export const LABELS = {
+  bodyjab: 'BODY JAB',
+  shovel: 'SHOVEL HOOK',
+  checkhook: 'CHECK HOOK',
+  gazelle: 'LEAPING HOOK',
+  backfist: 'SPINNING BACKFIST',
+  haymaker: 'HAYMAKER',
+  airjab: 'AIR JAB',
+  aircross: 'AIR CROSS',
+  airhook: 'AIR HOOK',
+  airupper: 'AIR UPPERCUT',
+  airelbow: 'DIVING ELBOW',
+  tornado: 'TORNADO KICK',
+  flyknee: 'FLYING KNEE',
+  flyround: 'FLYING KICK',
   jab: 'JAB',
   reverse: 'CROSS',
   hook: 'HOOK',
@@ -218,6 +299,17 @@ export const LABELS = {
 };
 const DOWN = 1.4;
 const TRICKS = {
+  shovel: ['SHOVEL HOOK', 60],
+  checkhook: ['CHECK HOOK', 60],
+  gazelle: ['LEAPING HOOK', 110],
+  backfist: ['SPINNING BACKFIST', 90],
+  haymaker: ['HAYMAKER', 130],
+  airjab: ['AIR JAB', 30],
+  aircross: ['AIR CROSS', 45],
+  airhook: ['AIR HOOK', 55],
+  airupper: ['AIR UPPERCUT', 70],
+  airelbow: ['DIVING ELBOW', 110],
+  tornado: ['TORNADO KICK', 110],
   hook: ['HOOK', 45],
   bodyhook: ['LIVER SHOT', 60],
   uppercut: ['UPPERCUT', 60],
@@ -268,7 +360,21 @@ export function begin(name, path = '', power = 0) {
   p.dirTapAt = -1;
   p.handPath = path;
   p.handUntil = game.sceneTime + total(m) + 0.32;
+  if (path) markPress(path.at(-1), path.length === 1 || path.length === 2 && path[0] === 'a', total(m), 0.32); // prettier-ignore
   if (p.rope) return;
+  if (m.leap && p.onGround) {
+    p.vy = -m.leap;
+    p.vx = p.face * 235;
+    p.onGround = false;
+    p.jumpActive = false;
+    return;
+  }
+  if (m.float && !p.onGround) {
+    p.vy = Math.min(p.vy, -m.float * 0.55);
+    p.vx = p.face * Math.max(p.vx * p.face, 90);
+    p.jumpActive = false;
+    return;
+  }
   // From a standstill the rising ones bring their own hop; in a jump, the jump is enough.
   if (m.up && p.onGround) {
     p.vy = name === 'bigupper' ? -90 - 90 * power : -215;
@@ -343,18 +449,25 @@ function throwOne(button, aim) {
   // ↑ on its own aims straight up.
   if (aim === 'up') {
     const path = onward(hands ? 'u' : 'k');
-    if (hands && !path && !p.onGround && p.airTime > JUST_UP) return begin('skypunch');
+    if (hands && !p.onGround && p.airTime > JUST_UP) {
+      const aloft = onward('u');
+      return begin(aloft ? STRINGS[aloft] : 'skypunch', aloft);
+    }
     return begin(hands ? 'riser' : 'flipkick', path);
   }
   if (!p.onGround) {
     if (!hands && aim === 'down') return begin('stomp');
-    if (hands) return begin('superman');
-    p.kneeNext = !p.kneeNext; // one, then the other
-    return begin(p.kneeNext ? 'flyround' : 'flyknee');
+    // A long way off, he throws himself at them; within reach, it is a string.
+    if (hands && !livePath() && nearestAhead(150) > 62 && nearestAhead(150) < 150) return begin('superman');
+    const path = (livePath()[0] === 'a' && onward(button)) || `a${button}`;
+    return begin(STRINGS[path], path);
   }
   if (isSliding()) return begin('legsweep');
   // ↓ drops his level: a hand goes to the body, a foot to the ankles.
-  if (aim === 'down') return begin(hands ? 'bodyhook' : 'legsweep', onward(hands ? 'l' : 'w') || (hands ? 'SSD' : ''));
+  if (aim === 'down') {
+    const path = onward(hands ? 'l' : 'w') || (hands ? 'l' : '');
+    return begin(path ? STRINGS[path] : 'legsweep', path);
+  }
   // Straight off the shield, before they have their hands back.
   if (hands && game.sceneTime < p.counterUntil) {
     p.counterUntil = 0;
@@ -780,6 +893,11 @@ export function landHand(n) {
   if (!m.light) shake(3);
   if (CALLS[p.hand.path] && STRINGS[p.hand.path] === m.name) award(...CALLS[p.hand.path]);
   else if (TRICKS[m.name]) award(...TRICKS[m.name]);
+  if (m.float && !p.onGround) {
+    p.vy = -m.float;
+    p.fallApexY = p.y;
+    if (n.stun > 0 && !n.boss && !n.undying) n.vy = Math.min(n.vy, -m.float - 45); // and they stay up there with him
+  }
   if (m.air && !p.onGround) {
     // Spring back off the target.
     p.vx = m.down ? p.vx * 0.4 : -away * 70;

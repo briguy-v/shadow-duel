@@ -19,12 +19,12 @@ const HIGH = new Set([
     'upthrust',
     'helix',
   ],
-  ...['whip', 'meteor', 'hammer', 'comet'],
+  ...['whip', 'meteor', 'hammer', 'comet', 'bowcrack', 'haymaker', 'backfist', 'airelbow'],
 ]);
 const LOW = new Set([
-  ...['shin', 'sweep', 'wheel', 'wolf', 'tempest', 'circle', 'millstone', 'gather', 'spinwhip'],
+  ...['shin', 'sweep', 'wheel', 'wolf', 'tempest', 'circle', 'millstone', 'gather', 'spinwhip', 'skiprope', 'bowtrip'],
   // hands and feet
-  ...['bodyhook', 'lowkick', 'legsweep', 'knee', 'teep'],
+  ...['bodyhook', 'bodyjab', 'shovel', 'lowkick', 'legsweep', 'knee', 'teep'],
 ]);
 export const lineOf = (move) => (HIGH.has(move.name) ? 'high' : LOW.has(move.name) ? 'low' : 'mid');
 // The Abbot has only two: his head and his body.

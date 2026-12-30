@@ -234,8 +234,8 @@ function updateWaves(dt) {
 // These fights are long, so nobody dies of one mistake: three hits, or five against fists.
 const FINAL = ['timer', 'out of bounds', 'impact', 'escort lost'];
 export function survives(reason) {
-  // The rival is a long fight too, though only his own blows are counted.
-  const b = world.boss?.alive ? world.boss : world.bare || (reason.startsWith('rival') ? world.duel : null);
+  // The rival is a long fight too.
+  const b = world.boss?.alive ? world.boss : world.bare || world.duel;
   if (!b || FINAL.includes(reason)) return false;
   const near = world.dragon?.head || world.abbot || world.ninjas.find((n) => n.alive && n.moveHit) || p;
   return --b.grit > 0 && !!knockBack(near);
