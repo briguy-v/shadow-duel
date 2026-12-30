@@ -279,9 +279,9 @@ export function mindStep(wanted, onBeat) {
   return SPINS[wanted] || wanted;
 }
 const LIFT_AFTER = 0.22;
-// E: reload, change stance, or the psychic's mind. A tap pushes; held, it takes hold of someone.
+// E: hit with the gun, sneak, change stance, or the psychic's mind. A tap pushes; held, it takes hold of someone.
 export function mindDown() {
-  if (p.who === 'gunslinger') return reload();
+  if (p.who === 'gunslinger') return p.swordLost || p.weaponMode !== 'katana' ? undefined : kitKey('D'); // the butt of the gun
   if (p.who === 'elf') return sneak();
   if (p.who !== 'psion') return specialUse('dual');
   if (p.grasp) return hurl(keys.has('ArrowDown'));

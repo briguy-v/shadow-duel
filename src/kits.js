@@ -2,7 +2,7 @@ import { game, p } from './state.js';
 import { award } from './style.js';
 
 // Strings for everyone but the ninja (rhythm.js) and the boxer (karate.js). A path is the
-// keys so far: S, D and E as they are, P for ↓ + E. Each step is a move in moves.js, or
+// keys so far: S, D and E as they are, P for ↓ + E (the cowboy's D is the E key). Each step is a move in moves.js, or
 // something only heroes.js can do, with the word the strip shows and, at the end of a
 // string, what it is worth.
 const step = (does, label, call) => ({ does, label, call });

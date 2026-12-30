@@ -84,7 +84,7 @@ Each has his own best times.
 | | S | D | Also |
 | --- | --- | --- | --- |
 | Ninja | The rhythm combos | Throw the sword | **W** rope |
-| Cowboy | Shoot where the arrows point; hold to fan | Hit with the gun | Six rounds, then **E** to reload. Shotguns and tommy guns in some of his rooms (`src/guns.js`). No wall jumps: towards a wall and **↑** climbs it. **W** lasso, and he can shoot from any rope |
+| Cowboy | Shoot where the arrows point; hold to fan | Reload | Six rounds, then nothing until he does. **E** hits with the gun. Shotguns and tommy guns in some of his rooms (`src/guns.js`). No wall jumps: towards a wall and **↑** climbs it. **W** lasso, and he can shoot from any rope |
 | Chain scythe | Whip, up, circle; **↑** throw; **↓** circle; hold to wind up and throw far | Drag them in | **W** swings from the same chain. Strikes that follow on gather speed |
 | Elf | Shoot where the arrows point; the longer the draw the further it goes | A short stab, now and then | Hold jump to glide. Hold **E** on the ground and nobody sees him until he jumps, shoots or strikes |
 | Star psychic | Spinning cuts | Throw; it returns | **E** push, **↓ + E** pull, hold **E** to lift someone and hide behind them, **E** again to hurl them. Double tap any arrow to blink |

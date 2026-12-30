@@ -128,7 +128,9 @@ function dot(x, y, r) {
 
 // The strings of kits.js: what has been pressed, what the next key would do, and at rest a
 // few of the named ones. The cowboy's cylinder has the left end of the strip.
+// The cowboy's second key is E: his D reloads.
 const KEYS = { S: 'S', D: 'D', E: 'E', P: '↓E' };
+const keyFor = (token, who = p.who) => (who === 'gunslinger' && token === 'D' ? 'E' : KEYS[token]);
 const TINT = { S: TEAL, D: GOLD, E: '#c9a2ff', P: '#c9a2ff' };
 const HINTS = {
   gunslinger: [
@@ -157,7 +159,7 @@ const LISTS = Object.fromEntries(
       ...HINTS[who],
       ...Object.entries(kit)
         .filter(([, step]) => step.call)
-        .map(([path, step]) => [[...path].map((q) => KEYS[q]).join(' '), step.call[0]]),
+        .map(([path, step]) => [[...path].map((q) => keyFor(q, who)).join(' '), step.call[0]]),
     ],
   ]),
 );
@@ -169,7 +171,7 @@ function keyBadge(token, x, y, lit) {
   c.fillStyle = '#1c1922';
   c.textAlign = 'center';
   c.font = '900 11px ui-monospace,monospace';
-  c.fillText(KEYS[token], x, y + 4);
+  c.fillText(keyFor(token), x, y + 4);
 }
 function panel(x, y, width, height, radius) {
   c.fillStyle = 'rgba(28,25,34,.82)';
@@ -196,7 +198,7 @@ function drawKit() {
       c.font = '900 12px ui-monospace,monospace';
       c.fillStyle = reload > 0 || !rounds ? (reload > 0 ? GOLD : RED) : GOLD;
       c.fillText(
-        reload > 0 ? 'LOADING' : rounds ? `${rounds} / ${spare}` : view.phone ? 'RELOAD!' : 'E: RELOAD',
+        reload > 0 ? 'LOADING' : rounds ? `${rounds} / ${spare}` : view.phone ? 'RELOAD!' : 'D: RELOAD',
         left + 14,
         y + 4,
       );
@@ -205,14 +207,14 @@ function drawKit() {
       c.fillStyle = TEAL;
       c.fillText(spec.auto ? 'HOLD S' : 'S · ↓ S JUMPS', left + 236, y + 4);
       c.fillStyle = GOLD;
-      c.fillText('D  GUN BUTT', left + 390, y + 4);
+      c.fillText('E  GUN BUTT', left + 390, y + 4);
       c.restore();
       return;
     }
     if (reload > 0 || !rounds) {
       c.font = '900 12px ui-monospace,monospace';
       c.fillStyle = reload > 0 ? GOLD : RED;
-      c.fillText(reload > 0 ? 'LOADING' : view.phone ? 'RELOAD!' : 'E: RELOAD', left + 56, y + 4);
+      c.fillText(reload > 0 ? 'LOADING' : view.phone ? 'RELOAD!' : 'D: RELOAD', left + 56, y + 4);
     } else
       for (let i = 0; i < 6; i++) {
         c.fillStyle = i < rounds ? GOLD : '#4a4553';

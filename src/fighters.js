@@ -14,10 +14,10 @@ export const FIGHTERS = {
   gunslinger: {
     name: 'COWBOY',
     about:
-      'Six shots, then E to reload. Finds shotguns and tommy guns. No wall jumps: he climbs, slowly. W throws his lasso, and he can shoot from it.',
-    keys: 'A PARRY · S SHOOT, HOLD TO FAN · ARROWS AIM · D HIT WITH THE GUN · E RELOAD · ↑ AGAINST A WALL CLIMBS · W LASSO',
-    d: 'GUN BUTT',
-    e: 'RELOAD',
+      'Six shots, then D to reload. Finds shotguns and tommy guns. No wall jumps: he climbs, slowly. W throws his lasso, and he can shoot from it.',
+    keys: 'A PARRY · S SHOOT, HOLD TO FAN · ARROWS AIM · D RELOAD · E HIT WITH THE GUN · ↑ AGAINST A WALL CLIMBS · W LASSO',
+    d: 'RELOAD',
+    e: 'GUN BUTT',
   },
   sickle: {
     name: 'CHAIN SCYTHE',
@@ -82,8 +82,8 @@ export const CONTROLS = {
     ...MOVE.slice(0, 4),
     ['S + ARROWS', 'SHOOT'],
     ['HOLD S', 'FAN, OR FULL AUTO'],
-    ['E', 'RELOAD'],
-    ['D', 'GUN BUTT'],
+    ['D', 'RELOAD'],
+    ['E', 'GUN BUTT'],
     ['A', 'PARRY'],
     ['A + D', 'BOOT'],
     ['→ ↑ AT A WALL', 'CLIMB'],
