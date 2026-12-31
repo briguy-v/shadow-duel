@@ -23,6 +23,7 @@ import { lineOpenForRope } from './rope.js';
 import { pointToSegment, sightClear } from './senses.js';
 import { die } from './session.js';
 import { takeEnemyKatana } from './specials.js';
+import { splash } from './splash.js';
 import { game, hiddenFrom, p, world } from './state.js';
 import { award, awardKill } from './style.js';
 import {
@@ -395,6 +396,7 @@ function takeHits(n) {
   if (handHits(n)) landHand(n);
   if (!n.alive || !p.move || n.lastSlash === p.slashSerial || !slashHits(n)) return;
   n.lastSlash = p.slashSerial;
+  if (p.borrowed) p.borrowed.left--;
   if (p.move.hook) return snag(n);
   if (p.move.boot) return kicked(n);
   if (p.move.zip) return reelTo(n);
@@ -403,7 +405,7 @@ function takeHits(n) {
     ambush = p.ambush === p.slashSerial,
     result = strikeFighter(n, {
       from: p,
-      posture: m.posture * p.beatForce,
+      posture: m.posture * p.beatForce * (p.who === 'sickle' ? 1.35 : 1),
       damage: m.damage + (ambush ? (p.sneaking && !n.boss && !n.rival ? 9 : 2) : 0),
       knock: m.knock * (p.blow || 1),
       lift: m.lift,
@@ -431,6 +433,9 @@ function takeHits(n) {
     );
     if (m.name === 'tiger') slashMark(n.x, n.y - 5, -cutAngle, 46);
   }
+  // The ninja's own endings, each with a look of its own.
+  if (p.who === 'shadow' && result !== 'blocked' && (FLAIR[m.name] || (p.blow > 1.2 && m.damage > 1)))
+    splash(n.x, n.y - 5, { r: 62, knock: 130, posture: 18, except: n, ...FLAIR[m.name] });
   if (m.finish && result !== 'blocked') {
     slowMotion(0.13);
     shake(5);
@@ -440,6 +445,16 @@ function takeHits(n) {
     shake(6);
   }
 }
+const FLAIR = {
+  swallow: { ink: '#8fc7ff', spikes: 5 },
+  heron: { ink: '#dff1ff', spikes: 3, r: 54 },
+  tiger: { ink: '#ff9d3c', spikes: 11, r: 70 },
+  mountain: { ink: '#c8a878', spikes: 6, r: 84, knock: 200 },
+  hornet: { ink: '#ffd23c', spikes: 13, r: 52 },
+  crane: { ink: '#f4f2f6', spikes: 7 },
+  wolf: { ink: '#a9bbd6', spikes: 9, r: 72 },
+  avalanche: { ink: '#cfe9ff', spikes: 15, r: 92, knock: 230 },
+};
 // Two stars, a hand's breadth apart: one parry answers both, one step sideways neither.
 function hurlStars(n) {
   const at = mark(n),

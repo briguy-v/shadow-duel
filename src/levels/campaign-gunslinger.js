@@ -4,7 +4,7 @@ export default [
   {
     name: 'SIX IS PLENTY',
     who: 'gunslinger',
-    tip: 'Six shots. Then A loads six more. Or keep pressing S and use the other end of the gun.',
+    tip: 'Six shots. Then A loads six more. D shoots, and S is the other end of the gun.',
     time: 210,
     mission: { kind: 'hunt' },
     theme: 'canyon',
@@ -226,7 +226,7 @@ export default [
   {
     name: 'TIN CANS',
     who: 'gunslinger',
-    tip: 'Hold an arrow, or two, and press S: eight ways to shoot. Some of them move.',
+    tip: 'Hold an arrow, or two, and press D: eight ways to shoot. Some of them move.',
     time: 210,
     mission: { kind: 'bowTargets' },
     theme: 'canyon',
@@ -515,7 +515,7 @@ export default [
   {
     name: 'ROPE TRICK',
     who: 'gunslinger',
-    tip: 'W throws the lasso. Hang from it and S still shoots.',
+    tip: 'In the air, W throws the lasso. Hang from it and D still shoots.',
     time: 200,
     mission: { kind: 'escape' },
     theme: 'canyon',
@@ -592,7 +592,7 @@ export default [
   {
     name: 'OTHER SIDE OF THE GAP',
     who: 'gunslinger',
-    tip: 'Jump at a rope and hold ↑: climb, swing, and shoot from it.',
+    tip: 'Tap ↑ as you pass a rope: climb, swing, and shoot from it.',
     time: 250,
     mission: { kind: 'hunt' },
     theme: 'canyon',
@@ -667,7 +667,7 @@ export default [
   {
     name: 'EMPTY CHAMBERS',
     who: 'gunslinger',
-    tip: 'Nobody left you any powder. Out of bullets, S is a whip, a whip, and a boot.',
+    tip: 'Nobody left you any powder. Out of bullets, D is a whip, or a boot, or worse.',
     time: 200,
     mission: { kind: 'hunt' },
     theme: 'mine',
@@ -1598,7 +1598,7 @@ export default [
   {
     name: 'THE LONG TRAIN',
     who: 'gunslinger',
-    tip: 'A tommy gun. Hold S. It eats thirty rounds in no time, so count them.',
+    tip: 'A tommy gun. Hold D. It eats thirty rounds in no time, so count them.',
     time: 280,
     mission: { kind: 'hunt' },
     theme: 'train',

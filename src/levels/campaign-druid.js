@@ -1,4 +1,4 @@
-// Thirty rooms for the druid. Same format as the single-room files; see format.js.
+// Thirty rooms for the shaman. Same format as the single-room files; see format.js.
 export default [
   // 1
   {

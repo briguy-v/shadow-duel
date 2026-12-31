@@ -944,6 +944,78 @@ details[open] summary {
   display: none;
 }
 
+/* Every combo, under the list of keys. */
+.combos {
+  align-self: center;
+  justify-self: center;
+  width: min(1080px, 100vw - 24px);
+  margin: 8px calc(50% - min(540px, 50vw - 12px)) 0;
+  font-size: 11px;
+}
+.combos h2 {
+  margin: 0 0 6px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--accent);
+}
+.combos ul {
+  columns: 320px;
+  column-gap: 26px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.combos li {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--line);
+  break-inside: avoid;
+}
+.combos li span {
+  margin-left: auto;
+  text-align: right;
+  font-weight: 700;
+}
+.combos li small {
+  display: none;
+}
+.combos li i {
+  font-style: normal;
+  font-size: 9px;
+  color: var(--soft);
+}
+.combos kbd {
+  min-width: 17px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 4px;
+  background: #d5d1dc;
+  color: #1c1922;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 800;
+}
+.combos .k-s {
+  background: #8fd0d1;
+}
+.combos .k-d {
+  background: #f3d377;
+}
+.combos .k-a {
+  background: #cfb2f8;
+}
+.combos .k-c {
+  background: #f7a877;
+}
+.phone #combosNow {
+  display: none;
+}
+.help .combos {
+  width: auto;
+  margin: 0 0 14px;
+}
 #livesInfo {
   color: #c02a3a;
   letter-spacing: 1px;

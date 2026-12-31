@@ -117,11 +117,16 @@ export function hurtThrall(o, from) {
   shake(3);
   o.vx = away * 200;
   o.vy = -120;
-  o.lives = (o.lives ?? (person ? Math.max(2, o.hp) : 3)) - 1;
+  // A dog on its own is only a dog.
+  o.lives = (o.lives ?? (person ? Math.max(2, o.hp) : o.kind === 'wolf' ? 1 : 3)) - 1;
   if (o.lives > 0) return;
   if (person) slashObject(o);
   else if (world.bats.includes(o)) explodeBird(o);
-  else {
+  else if (o.kind === 'wolf') {
+    o.alive = false;
+    p.thrall = null;
+    burst(o.x, o.y, '#c61b25', 14, 120);
+  } else {
     Object.assign(o, { friend: false, tame: false, bolt: 2.4, face: away, lives: 3 });
     p.thrall = null;
   }

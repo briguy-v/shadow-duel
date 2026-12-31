@@ -1,6 +1,24 @@
-# Shadow / Duel
+# Timestrike
 
-Shadow / 20 rebuilt around its swordplay: 310 rooms and seven fighters, with enemies who guard, feint, flank, panic and learn. Plain HTML, CSS and JavaScript modules; no dependencies, no build step.
+Seven fighters, 310 rooms, and enemies who guard, feint, flank, panic and learn. Plain HTML, CSS and JavaScript modules; no dependencies, no build step.
+
+(It was called Shadow / Duel until version two. The repository, the address and the names things are saved under have not changed.)
+
+## The story
+
+None of this is written anywhere in the game, on purpose. It is here so that whoever adds to it knows what it is about.
+
+Time has been broken into, and somebody has been moving the furniture. Things are where they were never made: trains in the desert, a pagoda in the snow, a clock with somebody living in it. Seven agents, each picked out of the century they were best at, are sent through to put it right. They do not talk about it.
+
+- **The rooms** are moments that went wrong. That is why no two belong to the same place, and why nobody in them is surprised.
+- **The keys** are pieces of the lock on that moment, and the guards were told to hold on to them. They were not told why.
+- **The star** is the thing that should not have been there. Take it out and the moment closes up behind you.
+- **The portal, and the little machine beside it,** is how an agent gets home. It will not start while the moment is still broken.
+- **The nemesis**, who looks like you and wears a violet scarf, is you, from a version where you said yes to them. Every time you kill him there is one version fewer.
+- **The other six**, when they turn up against you, are from versions like that too.
+- **The clock** on a run is real. A moment only stays open so long.
+
+If you write a tip, a room name or a line for somebody to say, let it hint, never explain.
 
 **Play:** https://briguy-v.github.io/shadow-duel/
 
@@ -10,7 +28,7 @@ Shadow / 20 rebuilt around its swordplay: 310 rooms and seven fighters, with ene
 | --- | --- |
 | **S** | Cut, and start the timeline |
 | **Hold S**, release | Heavy cut: breaks guards. Tap **↓** while holding to fake it |
-| **D** | Throw the sword, or drop the bow |
+| **D** | Throw the sword |
 | **↑ + S**, **S**, **↓ + S** face to face | High, middle and low cuts. Good fencers guard one line at a time (`src/lines.js`) |
 | **A + D** | Boot: through any guard |
 | **A** | Guard. Raised within 0.15 s of the blow it is a perfect parry; **S** then ripostes |
@@ -57,7 +75,7 @@ Rooms 1-20 have a file each, and `src/levels/book-2.js` to `book-5.js` hold twen
 A room can name a `theme` (`src/theme.js`: forest, harbor, train, circus and twenty more), which paints its stone, its sky and what is behind it, and list `decor`:
 `[kind, column, row, width, height]` for sails, roofs, trunks, lava and so on. None of that can be touched; the ground is always the map, `forms` and `tracks`. A `mark` track is a target that moves.
 
-Three tracks are for the druid: `seal-paw`, `seal-hand` and `seal-wing` are a plate and the top of the gate it opens (`size` tiles tall),
+Three tracks are for the shaman: `seal-paw`, `seal-hand` and `seal-wing` are a plate and the top of the gate it opens (`size` tiles tall),
 worked only by a beast, a person or a bat he controls; `bramble` is a bank of thorns only animals get through.
 A room that cannot be crossed without a rope says `ropes: true`, and then everybody is given one; otherwise only the ninja, the cowboy and the chain scythe have their own.
 
@@ -90,22 +108,24 @@ as enemies (`w u q l E f z` in a room map), harder to put down than anyone else 
 enemy, crate, button and boss; bullets and arrows fly on their own (`world.playerArrows`). Saved runs remember who was playing.
 Each has his own best times.
 
-| | S | D | A | E | Also |
-| --- | --- | --- | --- | --- | --- |
-| Ninja | The rhythm combos | Throw the sword | Guard | Dual | |
-| Cowboy | Shoot where the arrows point; hold to fan. Empty: a boot, the butt of the gun or a bullwhip, slowly | Gun butt; **↓** boot | Reload | Guard | Two pistols, shotguns and tommy guns in some rooms (`src/guns.js`); **F** goes through what he has. **W** is his lasso. He jumps off walls; towards a wall and **↑** climbs it. |
-| Chain scythe | Whip, up, circle; **↑** throw; **↓** circle; hold to wind up | Drag them in; **↑** zip to them; **↓** gather | Swing from the chain, from gold and nothing else | Guard | Hold jump: propeller, once a jump. A missed string tangles him for a moment; a second scythe doubles everything. Strikes that follow on gather speed |
-| Star psychic | Spinning cuts | Throw; it returns | Push; **↓** pull; hold to lift, again to hurl | Guard | Hold jump to hover. Double tap any arrow to blink; he goes off a wall harder than anyone |
-| Elf | Shoot where the arrows point; the longer the draw the further it goes | A short stab, now and then | Hold: nobody sees him but bats and himself, jumping too. **D** from there kills, silently if nobody is looking | Guard | Hold jump to glide, and **S** shoots left or right |
-| Druid | Staff; hold for a swing all the way round | Thrust; **↑** updraft; **↓** roots | Tap: one creature is his for a few seconds. Hold: play as it. Tap beside an animal: ride | Guard | Jump again and again to stay up, never higher; hold it to glide |
-| Boxer | Hands | Feet | Block, or take hold | | Three hits a life, combos in the air, and he knocks people out |
+| | S, up close | D, from here | A, only his | W | E | Also |
+| --- | --- | --- | --- | --- | --- | --- |
+| Ninja | The rhythm combos | Throw the sword | Guard and parry | Rope | Dual | |
+| Cowboy | The butt of the gun; **↓** boot | Shoot where the arrows point; hold to fan. Empty: a boot, the butt or a bullwhip, slowly | Reload | Next gun; a lasso in the air | Guard | Two pistols, shotguns and tommy guns in some rooms (`src/guns.js`). Climbs walls. Does not run as fast as the rest |
+| Chain scythe | Whip, up, circle; **↑** throw; **↓** circle; hold to wind up | Drag them in, harder on the run; **↑** zip to them; **↓** gather | Spin, and up; the arrows lean it | Swing from gold | Guard | A missed string tangles him for a moment. A second scythe doubles everything |
+| Star psychic | Spinning cuts | Throw; it returns | Push; **↓** pull; hold to lift, again to hurl | free | Guard | Hold jump to hover. Double tap any arrow to blink |
+| Elf | The knife, now and then; otherwise the end of the bow | Shoot where the arrows point; the longer the draw the further it goes | Hold: nobody sees him but bats and himself, jumping too, but not gliding | free | Guard | Hold jump to glide, and **D** shoots left or right |
+| Shaman | Staff; hold for a swing all the way round | Throw the staff; **↑** updraft; **↓** roots | Tap: one creature is his, and goes for whoever is nearest. Hold: play as it. Tap beside an animal: ride | free | Guard | Jump again and again to stay up, never higher. Does not run as fast as the rest. In the code he is still `druid` |
+| Boxer | Hands | Feet | Block, or take hold | free | | Three hits a life. The best strings end in a splash (`src/splash.js`). Walks over a dropped sword to borrow it |
+
+Strings are made of the same keys and mean the same things. The page lists every one of them under the board (`src/combo-list.js`).
 
 The strings for the cowboy, the chain, the elf and the psychic are one table, `src/kits.js`. The
 strip under the board (`src/draw-rhythm.js`) is the same for everybody: what was pressed and when, the window for the next key, and what it would do.
 
 ### Things to ride
 
-A horse (`3` in a map, cowboy rooms mostly), a stag (`4`), a small dragon (`5`) and any dog the druid has charmed (`src/thrall.js`). Walk into the
+A horse (`3` in a map, cowboy rooms mostly), a stag (`4`), a small dragon (`5`) and any dog the shaman has charmed (`src/thrall.js`). Walk into the
 horse to get on. She never stops: **←** **→** turn her, **↑** is an enormous jump, **↑** against a wall sends her back off it, **↓** gets off. The dragon
 flies and breathes fire (**S**) and leaves after a while. Being hit costs the ride, not a heart. The code is `src/mounts.js` and `src/druid.js`.
 
@@ -219,7 +239,7 @@ From room 24 on, some guards are specialists:
 | Chain and scythe | Throws it straight out, brings it over the top, or whirls it round his feet | Duck the throw, parry the overhead, jump the whirl. Go in while it comes home |
 | Gunslinger | Six shots along a thin red line, sometimes three at once, then a two second reload | Duck or slide under the line, or parry the bullet back. Go in on the click |
 | Star psychic | Spins, pushes you away, pulls you in, throws a blade that returns, and blinks to a new side as he attacks | Smoke shows where he will be, a raised hand what he will do. Guard to brace, parry the blade back, parry the dive from either side |
-| The other six | A ninja, a cowboy, a chain scythe, a star psychic, an elf, a boxer or a druid, with a name over his head. The elf shoots along a thin green line and is hard to see between arrows. The boxer's light punches only rock you, but the fourth in a row, or the big one, ends it | What works on you |
+| The other six | A ninja, a cowboy, a chain scythe, a star psychic, an elf, a boxer or a shaman, with a name over his head. The elf shoots along a thin green line and is hard to see between arrows. The boxer's light punches only rock you, but the fourth in a row, or the big one, ends it | What works on you |
 | Berserker | Two blades, three cuts in a row, no guard. Faster once hurt | Move or parry, then strike after the third |
 | The Unbroken | Slow, and steel only rings on it. Once it has seen you it keeps coming | A dozen good cuts crack the plate, and then it falls to one. Or walk away. It never carries a key |
 

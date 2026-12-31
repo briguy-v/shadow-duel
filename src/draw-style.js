@@ -90,12 +90,31 @@ function drawBanner({ grade, score, note, t }, field) {
   if (note) words(note, 16, '#1f6f5c', y + 40);
   c.restore();
 }
+function drawNotice({ text, t }, field) {
+  const age = 2.4 - t,
+    pop = 1 + 0.7 * Math.max(0, 1 - age / 0.16),
+    lit = age < 1.1 && Math.floor(age / 0.11) % 2 === 0;
+  c.save();
+  c.globalAlpha = Math.min(1, t * 2.5);
+  c.translate(field.x + field.width / 2, field.y + (view.phone ? 104 : 84));
+  c.scale(pop, pop);
+  c.font = `900 ${Math.min(38, field.width / 13)}px ui-monospace,monospace`;
+  c.textAlign = 'center';
+  c.lineJoin = 'round';
+  c.lineWidth = 9;
+  c.strokeStyle = '#1c1922';
+  c.strokeText(text, 0, 0);
+  c.fillStyle = lit ? '#ffffff' : '#6ff0c9';
+  c.fillText(text, 0, 0);
+  c.restore();
+}
 export function drawStyle() {
   const s = world.style,
     field = viewport();
   if (!s) return;
   c.save();
   if (game.banner && !game.replaying) drawBanner(game.banner, field);
+  if (game.notice) drawNotice(game.notice, field);
   if (p.dead && p.deadT < 0.4 && !game.replaying && !view.phone) {
     c.textAlign = 'center';
     c.lineJoin = 'round';

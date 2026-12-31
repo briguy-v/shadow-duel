@@ -1,6 +1,6 @@
 import { circlePoly, nearby, pointInSolid } from './collision.js';
 import { PHYS } from './config.js';
-import { hostiles, petBite } from './druid.js';
+import { petBite, quarries } from './druid.js';
 import { makeNoise, strikeFighter } from './duel.js';
 import { burst, shake } from './effects.js';
 import { clamp } from './math.js';
@@ -148,14 +148,14 @@ function roam(o, dt) {
     beastRuns(o, dt);
     return settle(o, dt);
   }
-  const foe = o.tame && o.kind === 'wolf' && !(o.bolt > 0) && hostiles(o, 230)[0],
+  const foe = o.tame && !o.ridden && o.kind !== 'horse' && !(o.bolt > 0) && quarries(o, 560)[0],
     gap = p.x - o.x,
     follow = o.tame && !foe && Math.abs(gap) > 64 && Math.abs(gap) < 700,
     way = o.bolt > 0 ? o.face : foe ? Math.sign(foe.x - o.x) : follow ? Math.sign(gap) : 0,
     top = PHYS.groundMax * (o.bolt > 0 || foe ? 1.2 : 0.95);
   if (way) o.face = way;
   o.vx = way ? clamp(o.vx + way * 900 * dt, -top, top) : o.vx * Math.exp(-7 * dt);
-  if (way && o.onGround && (pointInSolid(o.x + way * 20, o.y, 5) || (follow && p.y < o.y - 70 && Math.abs(gap) < 160))) o.vy = -430; // prettier-ignore
+  if (way && o.onGround && (pointInSolid(o.x + way * 20, o.y, 5) || (follow && p.y < o.y - 70 && Math.abs(gap) < 160) || (foe && foe.y < o.y - 40 && Math.abs(foe.x - o.x) < 130))) o.vy = foe ? -510 : -430; // prettier-ignore
   if (foe) petBite(o, foe);
   settle(o, dt);
 }

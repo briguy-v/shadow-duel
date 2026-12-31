@@ -239,10 +239,10 @@ layer.addEventListener('contextmenu', (e) => e.preventDefault());
 // ---------------------------------------------------------------- each frame
 const STRIKE = {
   shadow: 'SLASH',
-  gunslinger: 'SHOOT',
+  gunslinger: 'BUTT',
   sickle: 'WHIP',
   psion: 'SLASH',
-  elf: 'SHOOT',
+  elf: 'KNIFE',
   boxer: 'PUNCH',
   druid: 'STAFF',
 };
@@ -259,17 +259,8 @@ export function updateTouch() {
     bare = p.swordLost && !bow,
     { queue, dual } = p.specials;
   const words = {
-    KeyS: bow ? (p.who === 'elf' ? 'SHOOT' : 'DRAW') : bare ? 'PUNCH' : STRIKE[p.who],
-    KeyD:
-      p.who === 'elf' && bow && game.sceneTime < p.stabAt
-        ? '· · ·'
-        : bow && p.who !== 'elf'
-          ? 'DROP'
-          : bare
-            ? clinching()
-              ? 'KNEE'
-              : 'KICK'
-            : FIGHTERS[p.who].d,
+    KeyS: bow && p.who !== 'elf' ? 'DRAW' : bare ? 'PUNCH' : STRIKE[p.who],
+    KeyD: bow && p.who !== 'elf' ? 'DROP' : bare ? (clinching() ? 'KNEE' : 'KICK') : FIGHTERS[p.who].d,
     KeyA: possessing()
       ? 'BE ME'
       : thrall()
@@ -280,22 +271,28 @@ export function updateTouch() {
             ? 'HURL'
             : p.forceAt >= 0
               ? 'LIFT'
-              : p.rope && p.who === 'sickle'
-                ? 'LET GO'
-                : bare
-                  ? 'BLOCK'
-                  : FIGHTERS[p.who].a,
-    KeyW: p.rope ? 'LET GO' : p.who === 'gunslinger' ? 'LASSO' : 'HOOK',
+              : bare
+                ? 'BLOCK'
+                : FIGHTERS[p.who].a,
+    KeyW: p.rope
+      ? 'LET GO'
+      : p.who === 'gunslinger'
+        ? p.onGround && p.guns?.length > 1
+          ? 'GUNS'
+          : 'LASSO'
+        : p.who === 'sickle'
+          ? 'CHAIN'
+          : 'HOOK',
     KeyE: FIGHTERS[p.who].e,
-    KeyF: gating() ? 'GATE' : p.who === 'gunslinger' ? 'GUNS' : 'CHAIN',
+    KeyF: gating() ? 'GATE' : 'CHAIN',
     KeyQ: (unseen() || barrierUp() ? 'END' : queue.pending[0] || 'POWER').toUpperCase().slice(0, 8),
     Dash: p.who === 'psion' ? 'BLINK' : 'DASH',
   };
   const shown = {
     KeyQ: queue.pending.length > 0 || unseen() || barrierUp(),
     KeyE: guardKey() === 'KeyE' || dual.active > 0,
-    KeyW: (hasRope() || !!p.rope) && p.who !== 'sickle',
-    KeyF: gating() || p.rangedMode === 'chain' || p.guns?.length > 1,
+    KeyW: hasRope() || !!p.rope,
+    KeyF: gating() || p.rangedMode === 'chain',
   };
   for (const b of buttons) {
     const code = b.dataset.key,

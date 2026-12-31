@@ -11,14 +11,14 @@
       name="description"
       content="Sword duels against enemies who guard, feint, flank and learn. 310 rooms, seven fighters and a level editor."
     />
-    <title>Shadow / Duel</title>
+    <title>Timestrike</title>
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2336333d'/%3E%3Cpath d='M7 25 25 7' stroke='%23e6e4e9' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E"
     />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="Shadow Duel" />
+    <meta name="apple-mobile-web-app-title" content="Timestrike" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="format-detection" content="telephone=no" />
     <link rel="apple-touch-icon" href="icon.png" />
@@ -29,7 +29,7 @@
   <body>
     <main class="shell">
       <header class="header">
-        <h1 class="brand">SHADOW <span>/ DUEL</span></h1>
+        <h1 class="brand">TIME<span>STRIKE</span></h1>
         <button id="levelInfo" title="Choose a level"></button>
         <div class="hud">
           <span id="speedrunInfo" title="Current time / personal best"></span
@@ -41,9 +41,9 @@
             id="speedrunToggle"
             data-action="speedrun"
             aria-pressed="false"
-            title="Race the shadow of your best time in this room. Restarts the room."
+            title="Race the ghost of your best time in this room. Restarts the room."
           >
-            SHADOW OFF
+            GHOST OFF
           </button>
           <button id="fighterButton" data-action="fighters" title="Choose who to play as">NINJA ▾</button>
           <button data-action="runs" title="Watch or race your saved runs">RUNS</button>
@@ -122,6 +122,7 @@
         >COMBO BOX <input type="range" data-tune="comboBox" min="120" max="520" step="10" /><output></output
       ></label>
       <p id="keysNow" aria-label="Controls for this fighter"></p>
+      <section id="combosNow" class="combos" aria-label="Every combo for this fighter"></section>
 
       <div id="bowChargeWrap" class="bowCharge" hidden role="progressbar" aria-label="Bow power">
         <span>BOW</span>
@@ -133,7 +134,7 @@
       </div>
 
       <nav class="controls" aria-label="Actions">
-        <button data-action="a" title="Sword, or draw and release the bow">刀 <kbd>S</kbd></button>
+        <button data-action="a" title="Up close">刀 <kbd>S</kbd></button>
         <button data-control="guard" title="A: guard, or whatever is his own">
           <b id="ownLabel">GUARD</b> <kbd>A</kbd>
         </button>
@@ -147,7 +148,7 @@
           <span><b id="dualLabel">DUAL</b> <kbd>E</kbd></span
           ><span class="specialValue"></span>
         </button>
-        <button data-special="star" class="specialSlot" title="Throw the katana, or drop the bow">
+        <button data-special="star" class="specialSlot" title="Throw, or shoot">
           <span><b id="starLabel">THROW</b> <kbd>D</kbd></span
           ><span class="specialValue"></span>
         </button>
@@ -288,6 +289,12 @@
         <details class="panel">
           <summary>Controls</summary>
           <dl class="keys">
+            <dt>Everybody</dt>
+            <dd>
+              S is what a fighter does up close, D is what he throws or shoots, A is what nobody else can do, and W is a
+              rope for those who carry one. The boxer has hands on S and feet on D. Combos are made of the same keys,
+              and mean the same things.
+            </dd>
             <dt>← →</dt>
             <dd>Move. Double-tap to dash.</dd>
             <dt>↑ / Space</dt>
@@ -375,24 +382,24 @@
             </dd>
             <dt>Cowboy</dt>
             <dd>
-              S shoots, aimed with the arrows, up to eight ways. Hold S to fan the hammer: fast and wild. Six shots,
-              then A reloads. While it is empty S is his boot, the butt of the gun or a bullwhip, whichever comes to
-              hand, and none of them is quick. D is always the butt of the gun, ↓ + D the boot, S + D the whip, W his
-              lasso, E guards.
+              S hits with the gun, ↓ + S is the boot. D shoots, aimed with the arrows, up to eight ways; hold it to fan
+              the hammer, fast and wild. Six shots, then A reloads. With nothing in it D is his boot, the butt of the
+              gun or a bullwhip, whichever comes to hand, and none of them is quick. S + D is the whip on purpose. E
+              guards.
             </dd>
             <dt>Cowboy: other guns</dt>
             <dd>
-              Crates hold two pistols, a shotgun or a tommy gun. He keeps all of them, and F goes from one to the next.
-              The shotgun is for close up, and fired at the floor it throws him into the air. Hold S for the tommy gun.
-              A gun is thrown away when the last of its ammunition is gone. All bullets, his and theirs, can be seen
-              coming: aim ahead of anyone moving.
+              Crates hold two pistols, a shotgun or a tommy gun. He keeps all of them, and W goes from one to the next.
+              In the air W is his lasso. The shotgun is for close up, and fired at the floor it throws him into the air.
+              Hold D for the tommy gun. A gun is thrown away when the last of its ammunition is gone. All bullets, his
+              and theirs, can be seen coming: aim ahead of anyone moving.
             </dd>
             <dt>Cowboy: getting about</dt>
             <dd>Jump at a wall and jump again to kick off it, or hold towards it and ↑ to climb it, slowly.</dd>
             <dt>Cowboy: the horse</dt>
             <dd>
               She is small, she never stops running, and she can jump over nearly anything. Run into her to get on. ← →
-              turn her, ↑ jumps, ↑ against a wall sends her back off it, ↓ gets off. S still shoots. A hit costs you the
+              turn her, ↑ jumps, ↑ against a wall sends her back off it, ↓ gets off. D still shoots. A hit costs you the
               saddle, not a heart.
             </dd>
             <dt>Ropes</dt>
@@ -411,32 +418,34 @@
             </dd>
             <dt>Chain scythe: A</dt>
             <dd>
+              Hold it, and the scythe goes round him on the end of its chain and takes him up a little. The arrows lean
+              the whole circle over, and he goes the way it leans: it has weight, so lean early. It cuts everybody in
+              reach each time round, but it does not stop bullets. Once a jump.
+            </dd>
+            <dt>Chain scythe: W</dt>
+            <dd>
               The same chain is his rope, and reaches much further that way. Aim with arrows. It holds on to gold and
               nothing else: look for the gold rings.
             </dd>
-            <dt>Chain scythe: hold jump</dt>
-            <dd>
-              In the air the chain goes round over his head like a propeller. It lifts him, then lets him down slowly,
-              and nothing small gets through it from above. Once a jump: it comes back on the ground.
-            </dd>
             <dt>Elf</dt>
             <dd>
-              S draws the bow, letting go shoots, and the arrows aim. A tap drops an arrow just in front of him; the
-              longer the draw, the further and harder it goes. Let go in the narrow band and it goes through everybody.
-              D is a short stab, and then the knife stays in its sheath for a few seconds. E guards. In combos he has
-              trick shots: arrows that pin, bounce, drop from above, go straight through, reel somebody in on a vine,
-              burst into a gale or skip from one enemy to the next.
+              D draws the bow, letting go shoots, and the arrows aim; the combo bar shows how far it is drawn. A tap
+              drops an arrow just in front of him; the longer the draw, the further and harder it goes. Let go in the
+              narrow band and it goes through everybody. S is a short stab, and then the knife stays in its sheath for a
+              few seconds and S is the end of the bow instead. E guards. In combos he has trick shots: arrows that pin,
+              bounce, drop from above, go straight through, reel somebody in on a vine, burst into a gale or skip from
+              one enemy to the next.
             </dd>
             <dt>Elf: hold jump</dt>
             <dd>
-              On the way down his cloak opens and he glides. Rising wind lifts him, sometimes a little and sometimes a
-              lot. S shoots while he does it, left or right only.
+              On the way down his cloak opens and he glides, for everybody to see. Rising wind lifts him, sometimes a
+              little and sometimes a lot. D shoots while he does it, left or right only.
             </dd>
             <dt>Elf: hold A</dt>
             <dd>
-              Sneak. Nobody sees him, on the ground or in the air, until he shoots or strikes: nobody but bats, and
-              himself, if he turns up. D from there kills, and if nobody was looking his way he is still hidden
-              afterwards.
+              Sneak. Nobody sees him, on the ground or in a jump, until he shoots, strikes or opens his cloak: nobody
+              but bats, and himself, if he turns up. S from there kills, and if nobody was looking his way he is still
+              hidden afterwards.
             </dd>
             <dt>Star psychic</dt>
             <dd>
@@ -451,39 +460,41 @@
               Lift the nearest enemy and hold them in front of you. Whatever is aimed at you hits them instead. A or S
               hurls them. A boss, the Unbroken and a raised tower shield will not be lifted.
             </dd>
-            <dt>Druid: control</dt>
+            <dt>Shaman: control</dt>
             <dd>
               Tap A and the nearest creature in front of him is his: a bat, a dog, a stag, a person. One at a time.
-              Leave it alone and it fights for him for a few seconds, then forgets. Hold A and he <i>is</i> it: arrows,
-              jump and S are the creature's for as long as you hold on, while he stands there with his eyes shut. The
-              others know, and go for it. On a phone, A stays down by itself; tap it again to come back.
+              Leave it alone and it goes for whoever is nearest, for a few seconds, then forgets; a dog on its own does
+              not take much killing. Hold A and he <i>is</i> it: arrows, jump and S are the creature's for as long as
+              you hold on, while he stands there with his eyes shut. The others know, and go for it. On a phone, A stays
+              down by itself; tap it again to come back.
             </dd>
-            <dt>Druid: doors</dt>
+            <dt>Shaman: doors</dt>
             <dd>
               A plate with a paw, a hand or a wing on it opens for a beast, a person or a bat, if it is his. Animals go
               through thorns. Some ledges only a stag can jump to.
             </dd>
-            <dt>Druid: riding</dt>
+            <dt>Shaman: riding</dt>
             <dd>
               Tap A beside an animal to get on, ↓ to get off. A small dragon, when there is one, flies as high as she
               likes.
             </dd>
-            <dt>Druid: wings</dt>
+            <dt>Shaman: wings</dt>
             <dd>
               Jump, then jump again and again. They hold him up; they take him no higher than where he opened them. Hold
               jump to come down slowly.
             </dd>
-            <dt>Druid: staff</dt>
+            <dt>Shaman: staff</dt>
             <dd>
-              He shoots nothing. S swings, D thrusts, and with the arrows they make over forty combos. Hold S for a big
-              one all the way round. ↑ + D is an updraft, ↓ + D roots that hold whoever is close. S D S D A, all of it
-              in time, and six bats come and fight for him for a few seconds. Another druid can end his control: hit him
-              while he is saying so.
+              S swings it and D throws it, and it comes back; with the arrows they make over forty combos. Hold S for a
+              big one all the way round. ↑ + D is an updraft, ↓ + D roots that hold whoever is close. S D S D A, all of
+              it in time, and six bats come and fight for him for a few seconds. Another shaman can end his control: hit
+              him while he is saying so.
             </dd>
             <dt>Boxer</dt>
             <dd>
-              No sword, ever. Three hits before he goes down. Enough clean hits knock anyone out cold. Everything under
-              “No sword” is his.
+              Three hits before he goes down. Enough clean hits knock anyone out cold, and the last blow of a long combo
+              sends everybody near it flying. When somebody's sword or spear is on the floor, walk over it: it is his
+              until it breaks, S cuts, and D throws it. Everything under “No sword” is his.
             </dd>
             <dt>No sword: S</dt>
             <dd>
@@ -547,8 +558,8 @@
             <dd>Throw your sword. Everybody keeps to his own weapons: nobody picks up anybody else's.</dd>
             <dt>Q / E / F</dt>
             <dd>
-              Power-up / dual blades, or guard for those who use A for something else / the cowboy's next gun, the
-              scythe's long chain, or the gate gun.
+              Power-up / dual blades, or guard for those who use A for something else / the scythe's long chain from a
+              crate, or the gate gun.
             </dd>
             <dt>The run</dt>
             <dd>

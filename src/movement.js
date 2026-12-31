@@ -6,11 +6,12 @@ import { circlePoly, nearby, polygonInfo } from './collision.js';
 import { COMBAT, DASH, DT, PHYS, SLIDE, STEALTH_JUMP_SCALE, STEALTH_SPEED_SCALE, TUNING } from './config.js';
 import { carryRound, moveContraption, thump } from './contraptions.js';
 import { burst } from './effects.js';
-import { HOPS, blink, glide } from './heroes.js';
+import { HOPS, blink, glide, paceOf } from './heroes.js';
 import { updateHands } from './karate.js';
 import { TAU, clamp, distance, lerp } from './math.js';
 import { Momentum } from './momentum.js';
 import { flap, ride, steer } from './mounts.js';
+import { phaseOf } from './moves.js';
 import { passPlayer } from './portals.js';
 import { updateDeathRagdoll } from './ragdoll.js';
 import { updateAltWeapons } from './ranged.js';
@@ -18,7 +19,7 @@ import { grabRope, leaveRope, ropeEndpoint, ropeSpent, throwRope, updateRope } f
 import { die } from './session.js';
 import { updateSpecials } from './specials.js';
 import { game, keys, p, unseen, world } from './state.js';
-import { updateSword } from './sword.js';
+import { moveTime, updateSword } from './sword.js';
 
 export function beginSlide() {
   if (p.mount) return;
@@ -387,6 +388,11 @@ export function registerDashTap(dir) {
   if (ride()?.always) return false;
   // Every independent double tap triggers: no hidden cooldown or cooldown gate.
   p.dashStartup = DASH.startup;
+  // A blow that has landed need not be stood and admired.
+  if (paceOf().dash > 1 && p.move && phaseOf(p.move, moveTime()).name === 'recover') {
+    p.move = null;
+    p.slash = p.slashCD = 0;
+  }
   p.sneaking = false;
   p.dashDir = dir;
   p.dashCooldown = 0;
@@ -404,12 +410,10 @@ export function updateDash(dt) {
     if (p.dashStartup === 0 && !p.dead && !unseen() && !p.rope && !p.batCarrier && !p.heldDog) {
       const dir = p.dashDir || p.face;
       // Add to existing velocity; do not zero momentum from slopes or jumps.
-      const boost = p.onGround ? DASH.groundImpulse : DASH.airImpulse;
-      p.vx = clamp(
-        p.vx + dir * boost,
-        -PHYS.groundMax * DASH.maxSpeedMultiplier,
-        PHYS.groundMax * DASH.maxSpeedMultiplier,
-      );
+      const { run, dash } = paceOf(),
+        boost = (p.onGround ? DASH.groundImpulse : DASH.airImpulse) * dash,
+        most = PHYS.groundMax * DASH.maxSpeedMultiplier * run;
+      p.vx = clamp(p.vx + dir * boost, -most, most);
       p.dashActive = DASH.active;
       p.runCharge = Math.max(p.runCharge, 0.64);
       burst(p.x - dir * 8, p.y + 10, '#b9b5bc', 4, 24);
@@ -566,19 +570,22 @@ export function updatePlayer(dt) {
               : p.charge > 0 || p.handCharge > 0
                 ? 0.6
                 : 1;
-    const dogControl = holdingDog ? 0.5 : 1;
+    const dogControl = holdingDog ? 0.5 : 1,
+      nimble = paceOf();
     const accel =
       (p.onGround
         ? PHYS.groundAccel * (0.58 + 0.42 * Momentum.smooth(p.runCharge)) * traction
         : PHYS.airAccel * (HOPS[p.who]?.reach || 1)) *
       stealthScale *
       dogControl *
+      nimble.quick *
       (TUNING.horizontalControl / 100);
     const normalMax =
       (mount ? PHYS.groundMax * mount.speed : p.onGround ? PHYS.groundMax : PHYS.airMax * (HOPS[p.who]?.reach || 1)) *
       stealthScale *
       (p.birdSlow > 0 ? 0.62 : 1) *
-      dogControl;
+      dogControl *
+      nimble.run;
     const maxSpeed =
       normalMax + (p.dashActive > 0 || p.dashStartup > 0 ? PHYS.groundMax * (DASH.maxSpeedMultiplier - 1) : 0);
     if (p.onGround && !p.rope && p.groundNormal.y < -0.4) {

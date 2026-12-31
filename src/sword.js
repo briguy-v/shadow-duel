@@ -9,13 +9,13 @@ import {
   aimChain,
   bladeStep,
   chainUp,
+  clubDown,
   gatherSpeed,
   keepsWeapon,
   kitKey,
   mindStep,
   shieldTakes,
-  triggerDown,
-  triggerUp,
+  shoots,
   watched,
 } from './heroes.js';
 import { answerBare, askBlock, releaseHand, startBlock, startHand } from './karate.js';
@@ -148,8 +148,11 @@ export function startSwordStrike(name, { onBeat = false, perfect = false, drawn 
     ? 2
     : (keepsWeapon() && p.specials.dual.active > 0 ? 1.6 : 1) *
       (move.links ? (p.twin ? 0.86 : 0.74) + 0.28 * p.whirl : 1) * // a chain takes its time
+      (move.hook ? 1.3 : 1) *
+      (move.name === 'orbit' ? 0.8 : 1) *
       (p.slowClub ? 0.62 : 1);
   if (move.links) gatherSpeed(move);
+  if (move.thrown) p.castAngle = clamp(p.castAngle, -1.6, 1.6);
   // Everything is brisk, and each step of a string is brisker than the last.
   p.flow = game.sceneTime < (p.flowUntil || 0) ? Math.min(4, (p.flow || 0) + 1) : 0;
   p.slashDuration = total(move) / (TUNING.swingSpeed / 100) / pace / (TEMPO + p.flow * 0.05);
@@ -344,7 +347,7 @@ export function askPlunge() {
   return true;
 }
 export function swordButtonDown() {
-  if (!p || p.weaponMode !== 'katana' || game.state !== 'playing' || p.dead) return;
+  if (!p || (p.weaponMode !== 'katana' && p.who !== 'elf') || game.state !== 'playing' || p.dead) return;
   if (game.lock) {
     game.lock.press = true;
     return;
@@ -357,7 +360,7 @@ export function swordButtonDown() {
     p.mount.fire = true;
     return;
   }
-  if (p.who === 'gunslinger') return triggerDown();
+  if (shoots()) return clubDown();
   if (p.swordHeld) return;
   if ((keys.has('ArrowDown') || game.sceneTime - p.downAt < 0.12) && askPlunge()) return;
   p.swordHeld = true;
@@ -382,7 +385,7 @@ export function swordButtonUp(cancel = false) {
     p.mount.fire = false;
     return;
   }
-  if (p.who === 'gunslinger') return triggerUp();
+  if (shoots()) return;
   const swing = p.swordHeld && !cancel && !p.rushed && !p.dead && game.state === 'playing' && !game.lock,
     full = p.charge >= 1;
   p.swordHeld = false;
@@ -501,7 +504,8 @@ function bladeHits(o, extra, through = false) {
     if (bladeHits({ x: 2 * p.x - o.x, y: o.y, r: o.r, item: o.item, mirror: o }, extra)) return true;
   const t = moveTime();
   if (phaseOf(p.move, t).name !== 'active') return false;
-  const radius = (o.item !== undefined ? 13 : Math.max(0, o.r || 0)) + clamp(extra * 0.42, 0, 5) + 9;
+  const radius =
+    (o.item !== undefined ? 13 : Math.max(0, o.r || 0)) + clamp(extra * 0.42, 0, 5) + (p.who === 'sickle' ? 17 : 9);
   const front = (o.x - p.x) * p.face > -8;
   const around = p.move.around || p.move.name === 'plunge';
   for (const second of p.dualSweep ? [false, true] : [false]) {

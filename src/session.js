@@ -46,6 +46,7 @@ export function fresh(i, resetDeaths = false, seed = SPEEDRUN.seedFor(i) ?? Math
   world.initialTime = Math.round((world.initialTime || 105) * (world.sandbox || endless ? 1 : 1.3));
   game.time = world.initialTime;
   game.bank = 0;
+  game.notice = null;
   game.transition = 0;
   game.particles = [];
   game.state = 'playing';
@@ -291,6 +292,7 @@ export function tick(dt) {
     game.tickNo++;
   }
   if (game.banner && (game.banner.t -= dt) <= 0) game.banner = null;
+  if (game.notice && (game.notice.t -= dt) <= 0) game.notice = null;
   if (game.offer && game.state === 'playing' && !game.replaying && (game.offer.t -= dt) <= 0) game.offer = null;
   if (game.state === 'playing' && !game.lock) updateRhythm(dt);
   if (game.state === 'playing') tickRun(dt);

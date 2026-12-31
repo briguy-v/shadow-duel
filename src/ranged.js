@@ -3,7 +3,7 @@ import { DT } from './config.js';
 import { hostiles } from './druid.js';
 import { burst } from './effects.js';
 import { FIGHTERS } from './fighters.js';
-import { arrowLands, elfShot, keepsWeapon, nextGun } from './heroes.js';
+import { arrowLands, elfShot, keepsWeapon } from './heroes.js';
 import { renderHUD } from './hud.js';
 import { clamp, distance, lerp } from './math.js';
 import { claimChainPayload, claimNinjaKeyDrop, openCrate } from './missions.js';
@@ -36,11 +36,11 @@ export const ALT_WEAPONS = {
 // is how far he has drawn it.
 const ELF_BOW = {
   ...ALT_WEAPONS.bow,
-  minSpeed: 285,
+  minSpeed: 350,
   maxSpeed: 800,
   gravity: 330,
-  drawTime: 1.25,
-  cooldown: 0.45,
+  drawTime: 1.05,
+  cooldown: 0.34,
   perfectStart: 0.88,
 };
 export const bowSpec = () => (p?.who === 'elf' ? ELF_BOW : ALT_WEAPONS.bow);
@@ -133,7 +133,7 @@ export function renderWeaponButtons() {
     fill = document.getElementById('bowChargeFill'),
     value = document.getElementById('bowChargeValue');
   if (meter) {
-    meter.hidden = p.rangedMode !== 'bow';
+    meter.hidden = p.rangedMode !== 'bow' || p.who === 'elf'; // his is on the combo bar
     if (fill) fill.style.width = (100 * clamp(p.bowCharge / bowSpec().drawTime, 0, 1)).toFixed(1) + '%';
     const perfect = bowPerfectPower();
     meter.classList.toggle('perfect', perfect);
@@ -214,8 +214,6 @@ export function altWeaponDown() {
     recallBladeChain();
     return;
   }
-  // The cowboy's other guns. With a gate gun among them, ↓ and F.
-  if (p.who === 'gunslinger' && (!gating() || keys.has('ArrowDown')) && !p.weaponHold) return nextGun();
   if (gating()) {
     fireGate();
     return;

@@ -13,7 +13,7 @@ import { MINDS } from './profiles.js';
 import { lineOpenForRope } from './rope.js';
 import { game, keys, p, world } from './state.js';
 import { award } from './style.js';
-import { startSwordStrike } from './sword.js';
+import { slashObject, startSwordStrike } from './sword.js';
 import {
   asked,
   batFlies,
@@ -37,6 +37,11 @@ export const hostiles = (from, reach) =>
     .filter(
       (n) => n.alive && n !== from && !(n.charm > 0) && !n.undying && Math.hypot(n.x - from.x, n.y - from.y) < reach,
     )
+    .sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y));
+// What an animal of his goes for: whoever is nearest, on two legs or four or none.
+export const quarries = (from, reach) =>
+  [...hostiles(from, reach), ...world.dogs, ...world.bats]
+    .filter((o) => o.alive && !o.friend && o !== from && Math.hypot(o.x - from.x, o.y - from.y) < reach)
     .sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y));
 const touching = (o) => Math.hypot(o.x - p.x, o.y - p.y) < 46;
 const seat = () => world.mounts.find((m) => !m.ridden && touching(m) && !(m.bolt > 0) && !m.leaving);
@@ -109,6 +114,11 @@ export function askNature() {
 export function petBite(pet, foe) {
   if (Math.hypot(pet.x - foe.x, pet.y - foe.y) > 26 || game.sceneTime < (pet.biteAt || 0)) return;
   pet.biteAt = game.sceneTime + (pet.swarm ? 2.1 : 0.85);
+  if (!world.ninjas.includes(foe)) {
+    if (p.heldDog === foe) p.heldDog = null;
+    slashObject(foe);
+    return award('GOOD BOY', 40);
+  }
   const how = strikeFighter(foe, { from: pet, posture: pet.swarm ? 18 : 34, damage: 1, knock: 90, lift: 60 });
   foe.stun = Math.max(foe.stun, 0.35);
   burst(foe.x, foe.y, '#bf3a48', 5, 70);
@@ -118,7 +128,7 @@ export function petBite(pet, foe) {
 export function flyPet(b, dt) {
   if (led(b)) return batFlies(b, dt);
   // A swarm does not all go for the same man.
-  const near = hostiles(b, b.swarm ? 420 : 300),
+  const near = quarries(b, 620),
     foe = near[b.swarm ? b.place % near.length : 0],
     [dx, dy] = b.swarm ? [(b.place - 2.5) * 15, b.place % 2 ? -16 : 0] : [0, 0],
     x = foe ? foe.x + dx * 0.3 : p.x + dx - p.face * 26 + Math.sin(b.phase * 0.5) * 16,

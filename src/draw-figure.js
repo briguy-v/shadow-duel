@@ -27,6 +27,7 @@ const SCALE = 0.82;
 const bodyTurn = (facing) => (facing < 0 ? -1 : 1) * Math.max(0.34, Math.abs(facing));
 
 let lit = 0; // how brightly the druid's staff is burning
+let lent = null; // what the boxer has picked up, if it has a shape of its own
 let wielding = null; // whose weapon is being drawn, for drawBlade()
 const flipTurn = (a) => a.flipDir * TAU * Momentum.smooth(1 - a.flipT / FLIP_TIME);
 export function drawFigure(a, enemy = false) {
@@ -58,6 +59,7 @@ export function drawFigure(a, enemy = false) {
     ground = pose === 'idle' || pose === 'run' || pose === 'brake' || pose === 'land';
   const unseenPlayer = !enemy && unseen();
   wielding = enemy ? a.type : a.who;
+  lent = (!enemy && a.borrowed?.kind) || null;
   lit = enemy ? (a.forceT > 0 ? 0.8 : 0) : Math.max(a.charge || 0, a.forceT > 0 ? 0.8 : 0);
   let head = [0, -10],
     hip = [0, 5],
@@ -1177,7 +1179,6 @@ export function drawFigure(a, enemy = false) {
   if (!enemy && kind === 'elf' && (!stroke || a.swordLost)) return; // the knife is out only while it cuts
   if (!enemy && kind !== 'elf' && (a.swordLost || a.weaponMode !== 'katana')) return; // No weapon drawn once BOTH swords have been thrown.
   if (a.psi?.saber) return; // on its way back to him
-  if (a.hovering && kind === 'sickle') return; // it is going round over his head
   if (!enemy && kind === 'gunslinger' && pose !== 'stealth') return;
 
   if (a.mount?.kind === 'dragon') return; // both hands full
@@ -1191,6 +1192,13 @@ export function drawFigure(a, enemy = false) {
     const wound = enemy ? 0 : Math.max(a.charge || 0, a.swordHeld ? 0.15 : 0);
     if (a.twin === true) drawTwinChain(a, hand, stroke, wound);
     return drawLiveChain(a, hand, stroke, wound);
+  }
+  if (stroke && a.move.thrown && stroke.phase === 'active') {
+    // It is out there, going round.
+    const turn = game.sceneTime * 26 * face,
+      long = kind === 'psion' ? 30 : 38,
+      from = { x: stroke.tip.x - (Math.cos(turn) * long) / 2, y: stroke.tip.y - (Math.sin(turn) * long) / 2 };
+    return drawBlade(from, turn, long, bladeColor);
   }
   if (stroke) {
     drawCut(a, enemy, stroke);
@@ -1498,6 +1506,7 @@ function drawTowerShield(a, dropped) {
 function drawBlade(hand, angle, length, color, width = 2.8, kind = null) {
   if (wielding === 'psion') return drawBeam(hand, angle, length);
   if (wielding === 'druid') return drawStaff(hand, angle, length, lit);
+  kind ??= lent;
   const x = Math.cos(angle),
     y = Math.sin(angle);
   if (kind === 'unbroken') width = 4.4;

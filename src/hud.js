@@ -1,4 +1,5 @@
 import { canvas } from './canvas.js';
+import { comboList } from './combo-list.js';
 import { TUNING, resetTuning, updateTuning } from './config.js';
 import { depth, endlessBest, lightLeft, metres } from './endless.js';
 import { CONTROLS, FIGHTERS, HANDS } from './fighters.js';
@@ -103,10 +104,17 @@ function specialState(id) {
 let listed = null;
 function renderKeys() {
   const bow = p.rangedMode === 'bow' && p.who !== 'elf',
-    list = p.swordLost && !bow ? HANDS : CONTROLS[p.who],
+    list =
+      p.swordLost && !bow
+        ? p.who === 'boxer'
+          ? CONTROLS.boxer
+          : HANDS
+        : p.who === 'boxer'
+          ? CONTROLS.borrowed
+          : CONTROLS[p.who],
     extra = [
       ...(bow ? [['BOW: HOLD S', 'DRAW'], ['D', 'DROP BOW']] : []), // prettier-ignore
-      ...(hasRope() && p.who !== 'sickle' && !list.some(([key]) => key === 'W')
+      ...(hasRope() && !list.some(([key]) => key.startsWith('W'))
         ? [['W', p.who === 'gunslinger' ? 'LASSO' : 'ROPE']]
         : []),
       ...(gating() ? [['F', 'GATE']] : p.rangedMode === 'chain' ? [['F', 'CHAIN']] : []),
@@ -117,6 +125,7 @@ function renderKeys() {
       .join('');
   if (html === listed) return;
   el('keysNow').innerHTML = `<b>${FIGHTERS[p.who].name}</b>` + html;
+  el('combosNow').innerHTML = comboList();
   listed = html;
 }
 export function renderHUD() {
@@ -305,7 +314,7 @@ function runList() {
       `<div class="run-row"><span><b>${q.level >= 0 ? number(q.level) + ' ' : ''}${escapeHTML(q.name)}</b>` +
       `<small>${clock(q.ticks / 120)} · ${escapeHTML(how)}${q.metres ? ` · ${q.metres} m` : ''} · ${ago(q.date)}</small></span>` +
       does('watch', '▶', 'Watch this run') +
-      does('race', 'RACE', 'Race the shadow of this run') +
+      does('race', 'RACE', 'Race the ghost of this run') +
       does('keep', q.keep ? '★' : '☆', q.keep ? 'Stop keeping this run' : 'Keep this run for good') +
       does('forget', '×', 'Delete this run') +
       '</div>'
@@ -339,7 +348,7 @@ function renderReplay() {
   write(
     el('replayInfo'),
     `REPLAY · ${seen.name} · ${clock(Math.min(game.tickNo, seen.ticks) / 120)} / ${clock(seen.ticks / 120)}` +
-      (replay.drifted ? ' · the game has changed since: follow the grey shadow' : ''),
+      (replay.drifted ? ' · the game has changed since: follow the grey ghost' : ''),
   );
   el('replayProgress').value = Math.min(1, game.tickNo / seen.ticks);
   write(bar.querySelector('[data-replay="pause"]'), replay.paused ? '▶' : '❚❚');
@@ -406,8 +415,8 @@ const OVERLAYS = {
   // The same list the desktop page keeps in a drawer.
   help: () =>
     '<div class="overlay-title">HOW TO PLAY</div>' +
-    '<div class="overlay-note">Buttons carry their letters, and ↑ ↓ ← → are the stick. DASH is the double tap. Roll a thumb across A and S, or A and D, to press both.</div>' +
-    `<div class="scroller help"><dl class="keys">${document.querySelector('.drawers .keys').innerHTML}</dl></div>` +
+    '<div class="overlay-note">Buttons carry their letters, and ↑ ↓ ← → are the stick. DASH is the double tap. Roll a thumb across A and S, A and D, or S and D, to press both.</div>' +
+    `<div class="scroller help"><div class="combos">${comboList()}</div><dl class="keys">${document.querySelector('.drawers .keys').innerHTML}</dl></div>` +
     button('resume', 'BACK'),
   fighters() {
     const card = ([id, f]) => {
@@ -430,7 +439,7 @@ const OVERLAYS = {
   replayOver: () =>
     '<div class="overlay-title">END OF REPLAY</div>' +
     button('replay-again', 'WATCH AGAIN') +
-    button('replay-race', 'RACE THIS SHADOW') +
+    button('replay-race', 'RACE THIS GHOST') +
     button('runs', 'SAVED RUNS') +
     button('replay-close', 'CARRY ON'),
 };

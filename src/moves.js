@@ -50,7 +50,11 @@ export const PLAYER_MOVES = table([
   ['spinwhip', { family: 'butt', butt: true, windup: 0.06, active: 0.17, recover: 0.2, from: -3.6, to: 2, thrust: 8, step: 160, posture: 55, damage: 2, knock: 220, flat: true, around: true, spin: 1, finish: true }], // prettier-ignore
   ['buttlunge', { family: 'butt', butt: true, windup: 0.05, active: 0.13, recover: 0.16, from: -0.3, to: 0.1, thrust: 12, step: 290, posture: 45, knock: 190, lean: 0.4 }], // prettier-ignore
   ['bullwhip', { family: 'chain', shape: 'lash', links: 76, windup: 0.12, active: 0.12, recover: 0.18, posture: 45, knock: 150, step: 20, lean: 0.35 }], // prettier-ignore
+  // Out of the hand, round whoever is there, and back into it: the psychic's blade, the shaman's staff.
+  ['saberthrow', { family: 'cast', shape: 'cast', links: 128, thrown: true, windup: 0.06, active: 0.34, recover: 0.08, posture: 40, knock: 110, lean: 0.35 }], // prettier-ignore
+  ['staffthrow', { family: 'cast', shape: 'cast', links: 108, thrown: true, windup: 0.09, active: 0.4, recover: 0.1, posture: 34, knock: 120, lean: 0.35 }], // prettier-ignore
   // The scythe on its chain, in his own hands: see chainAt().
+  ['orbit', { family: 'chain', shape: 'orbit', links: 54, around: true, windup: 0.03, active: 1.6, recover: 0.14, posture: 26, knock: 120 }], // prettier-ignore
   ['whip', { family: 'chain', shape: 'lash', links: 70, windup: 0.13, active: 0.15, recover: 0.17, posture: 20, knock: 50, step: 30, lean: 0.3, next: 'upwhip' }], // prettier-ignore
   ['upwhip', { family: 'chain', shape: 'rise', links: 70, windup: 0.09, active: 0.15, recover: 0.17, posture: 22, knock: 50, lift: 130, step: 30, lean: 0.2, next: 'circle' }], // prettier-ignore
   ['circle', { family: 'chain', shape: 'whirl', links: 58, around: true, windup: 0.13, active: 0.46, recover: 0.2, posture: 34, knock: 150, lean: 0.1 }], // prettier-ignore
@@ -731,8 +735,19 @@ const reachOf = (a) =>
   (a.type
     ? KATANA.length * (REACH[a.type] || 1)
     : KATANA.playerLength *
-      (a.who === 'psion' ? 1.4 : a.who === 'gunslinger' ? 0.75 : a.who === 'elf' ? 0.8 : a.who === 'druid' ? 1.3 : 1)) *
-  KATANA.attackMultiplier;
+      (a.who === 'psion'
+        ? 1.4
+        : a.who === 'gunslinger'
+          ? 0.75
+          : a.who === 'elf'
+            ? 0.8
+            : a.who === 'druid'
+              ? 1.3
+              : a.borrowed?.kind === 'spearman'
+                ? 1.6
+                : a.who === 'boxer'
+                  ? 1.15
+                  : 1)) * KATANA.attackMultiplier;
 const outCubic = (k) => 1 - (1 - k) ** 3;
 // Draws back a touch past the mark, like a real wind-up.
 const outBack = (k) => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2;
@@ -770,7 +785,7 @@ export function offStroke(a, m, t) {
 // and down in front. Whirl: twice round him at the knee.
 function chainAt(a, m, t) {
   const shape = m.shape || m.name,
-    links = m.links * (1 + 0.14 * (a.whirl || 0)); // the faster it goes, the more he lets out
+    links = m.links * (1 + 0.14 * (a.whirl || 0) + (a.sling || 0)); // the faster it goes, the more he lets out
   const { name, k } = phaseOf(m, t),
     face = a.face || 1,
     turning = t * 21,
@@ -781,7 +796,17 @@ function chainAt(a, m, t) {
   if (name === 'active') {
     commit = m.around ? 0 : 1;
     hand = m.around ? [Math.cos(k * TAU * 2) * 9, -4] : [12, -6];
-    if (shape === 'cast' || shape === 'twin') {
+    if (shape === 'orbit') {
+      // Round and round him, on a plate he can tip with the arrows.
+      const { a: turn, tilt } = a.spin || { a: 0, tilt: 0 },
+        ring = (r) => {
+          const x = Math.cos(turn) * r,
+            y = Math.sin(turn) * r * 0.3;
+          return [face * (x * Math.cos(tilt) - y * Math.sin(tilt)), -5 + x * Math.sin(tilt) + y * Math.cos(tilt)];
+        };
+      hand = ring(9);
+      tip = ring(links * Math.min(1, k * 14));
+    } else if (shape === 'cast' || shape === 'twin') {
       const half = shape === 'twin' ? (k * 2) % 1 : k,
         out = half < 0.5 ? outCubic(half / 0.5) : 1 - ((half - 0.5) / 0.5) ** 2,
         angle = a.castAngle || 0;

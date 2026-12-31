@@ -74,6 +74,12 @@ export function updateObjects(dt, mine = dt) {
   if (!world.quest && world.style.won && !world.exitObjective.done)
     world.exitObjective = { done: true, label: 'WON ON STYLE' };
   world.unlocked = !world.sandbox && world.exitObjective.done;
+  if (world.unlocked && world.quest && !world.told) {
+    world.told = true;
+    game.notice = { text: 'PORTAL OPENED!', t: 2.4 };
+    burst(world.exit.x, world.exit.y - 8, '#6ff0c9', 30, 190);
+    shake(3);
+  }
   if (world.unlocked && !p.dead && distance(p, world.exit) < 26) markClear();
   for (const m of world.mines) {
     if (!m.active) continue;

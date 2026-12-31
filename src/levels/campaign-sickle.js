@@ -78,7 +78,7 @@ export default [
   {
     name: 'A IS FOR ANCHOR',
     who: 'sickle',
-    tip: 'A throws the chain at gold, and only gold. Hold ↑ to wind up it.',
+    tip: 'W throws the chain at gold, and only gold. Hold ↑ to wind up it.',
     time: 280,
     mission: { kind: 'escape' },
     theme: 'harbor',
@@ -146,7 +146,7 @@ export default [
   {
     name: 'LINK BY LINK',
     who: 'sickle',
-    tip: 'A, under anything gold: the chain takes hold. Swing, and jump off at the top.',
+    tip: 'W, under anything gold: the chain takes hold. Swing, and jump off at the top.',
     time: 220,
     mission: { kind: 'hunt' },
     theme: 'mine',
@@ -210,7 +210,7 @@ export default [
   {
     name: 'HELICOPTER',
     who: 'sickle',
-    tip: 'Hold jump in the air and the chain goes round like a propeller. Once a jump.',
+    tip: 'Hold A and the scythe goes round and takes you up with it. Lean it with the arrows. Once a jump.',
     time: 210,
     mission: { kind: 'escape' },
     theme: 'sky',

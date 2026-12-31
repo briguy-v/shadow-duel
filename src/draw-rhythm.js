@@ -6,6 +6,7 @@ import { gun } from './heroes.js';
 import { CALLS, LABELS, STRINGS } from './karate.js';
 import { KITS, kitPath } from './kits.js';
 import { TAU, clamp } from './math.js';
+import { bowPerfectPower, bowSpec } from './ranged.js';
 import { COMBOS, beatWindow, nextBeats } from './rhythm.js';
 import { game, p, world } from './state.js';
 import { bladed } from './sword.js';
@@ -104,25 +105,25 @@ const HINTS = {
     ['→ + S', 'LUNGE'],
   ],
   gunslinger: [
-    ['HOLD S', 'FAN THE HAMMER'],
-    ['ARROWS + S', 'AIM'],
+    ['HOLD D', 'FAN THE HAMMER'],
+    ['ARROWS + D', 'AIM'],
     ['A', 'RELOAD'],
-    ['F', 'NEXT GUN'],
-    ['W', 'LASSO'],
+    ['W', 'NEXT GUN'],
+    ['W IN THE AIR', 'LASSO'],
     ['S + D TOGETHER', 'WHIP'],
-    ['↓ D', 'KICK'],
+    ['↓ S', 'KICK'],
     ['→ ↑ AT A WALL', 'CLIMB'],
   ],
   elf: [
-    ['HOLD S', 'LONG SHOT'],
+    ['HOLD D', 'LONG SHOT'],
     ['HOLD A', 'SNEAK, JUMPING TOO'],
     ['S + D TOGETHER', 'GALE'],
-    ['SNEAKING: D', 'A KILL NOBODY HEARS'],
-    ['HOLD JUMP, FALLING', 'GLIDE, AND S SHOOTS'],
+    ['SNEAKING: S', 'A KILL NOBODY HEARS'],
+    ['HOLD JUMP, FALLING', 'GLIDE, AND D SHOOTS'],
   ],
   sickle: [
-    ['A, UNDER GOLD', 'SWING'],
-    ['HOLD JUMP', 'PROPELLER'],
+    ['HOLD A', 'SPIN, AND LEAN IT WITH THE ARROWS'],
+    ['W, UNDER GOLD', 'SWING'],
     ['HOLD S', 'HEAVY THROW'],
     ['S + D TOGETHER', 'CIRCLE'],
     ['↑ D', 'ZIP IN'],
@@ -148,11 +149,12 @@ const HINTS = {
     ['A + D', 'SWEEP'],
     ['S + D TOGETHER', 'SUPERMAN'],
     ['JUMP, THEN S S', 'FIGHT IN THE AIR'],
+    ['A DROPPED SWORD', 'WALK OVER IT'],
   ],
 };
-const steps = () => (p.swordLost ? STRINGS : KITS[p.who]);
-const labelOf = (path) => (p.swordLost ? LABELS[STRINGS[path]] : KITS[p.who][path]?.label);
-const callOf = (path) => (p.swordLost ? CALLS[path] : KITS[p.who][path]?.call)?.[0];
+const steps = () => (p.swordLost ? STRINGS : KITS[p.who] || {});
+const labelOf = (path) => (p.swordLost ? LABELS[STRINGS[path]] : KITS[p.who]?.[path]?.label);
+const callOf = (path) => (p.swordLost ? CALLS[path] : KITS[p.who]?.[path]?.call)?.[0];
 const pathNow = () =>
   p.swordLost ? p.hand?.path || (game.sceneTime < p.handUntil ? p.handPath : '') || '' : kitPath();
 const ORDER = 'SulDwkxEPACT';
@@ -227,7 +229,7 @@ function drawRounds(left, y) {
       reload > 0
         ? 'LOADING'
         : rounds
-          ? `${spec.name} ${rounds}${spare < 1e9 ? `/${spare}` : ''}${gunsHeld() > 1 && !view.phone ? ' · F' : ''}`
+          ? `${spec.name} ${rounds}${spare < 1e9 ? `/${spare}` : ''}${gunsHeld() > 1 && !view.phone ? ' · W' : ''}`
           : view.phone
             ? 'EMPTY'
             : 'A: RELOAD';
@@ -260,9 +262,10 @@ function drawStrip() {
   panel(left, y - 17, WIDTH, 34, 8);
   c.textAlign = 'center';
   // The blades keep a beat of their own; for everything else it is the keys as they land.
-  const timed = !p.swordLost && (p.who === 'shadow' || p.who === 'psion'),
+  const timed = !p.swordLost && ['shadow', 'psion', 'boxer'].includes(p.who),
     keyed = p.strip && p.strip.shut + 0.25 > game.sceneTime && p.strip.marks.some((m) => m.token !== 'S');
-  if (game.sceneTime < (p.tangled || 0)) drawTangled(left, y);
+  if (p.weaponHold && p.rangedMode === 'bow') drawDraw(left, y);
+  else if (game.sceneTime < (p.tangled || 0)) drawTangled(left, y);
   else if (timed && !keyed) drawBeats(left, y);
   else if (clinching() || p.handCharge > 0) drawHeld(left, y);
   else drawPresses(left, y);
@@ -414,6 +417,24 @@ function drawPresses(left, y) {
   }
   c.restore();
   if (done) nameIt(done, left, y);
+}
+// The bow being drawn: how far it will go, and the narrow band where it goes through everybody.
+function drawDraw(left, y) {
+  const { drawTime, perfectStart, perfectEnd } = bowSpec(),
+    k = p.bowResetT > 0 ? 0 : clamp(p.bowCharge / drawTime, 0, 1),
+    right = bowPerfectPower(),
+    from = left + 92,
+    wide = WIDTH - 112;
+  c.fillStyle = '#6c6776';
+  c.fillRect(from, y - 7, wide, 14);
+  c.fillStyle = 'rgba(143,224,184,.55)';
+  c.fillRect(from + wide * perfectStart, y - 11, wide * (perfectEnd - perfectStart), 22);
+  c.fillStyle = right ? '#8fe0b8' : k > 0.8 ? GOLD : TEAL;
+  c.fillRect(from, y - 7, wide * k, 14);
+  line(from + wide * k, y - 14, from + wide * k, y + 14, 3, '#ffffff');
+  font(13);
+  c.fillStyle = right ? '#8fe0b8' : PALE;
+  c.fillText(p.bowResetT > 0 ? 'AGAIN' : right ? 'NOW' : `${Math.round(k * 100)}%`, left + 48, y + 5);
 }
 // Hold of somebody, or a punch being wound up: one bar, and how full it is.
 function drawHeld(left, y) {

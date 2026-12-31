@@ -1,8 +1,9 @@
+import { clinching } from './clinch.js';
 import { pointInSolid } from './collision.js';
 import { PHYS, STEALTH_SPEED_SCALE } from './config.js';
 import { staffSpell } from './druid.js';
 import { burst } from './effects.js';
-import { chainPull, keepsWeapon, kitKey, takeGun } from './heroes.js';
+import { chainPull, keepsWeapon, kitKey, rangeDown, shoots, takeGun } from './heroes.js';
 import { startHand } from './karate.js';
 import { kitGoes } from './kits.js';
 import { clamp } from './math.js';
@@ -67,6 +68,21 @@ export function grantSpecial(item) {
 
 export const SLOWED = 0.3; // everyone else's pace while the slow-time box runs
 export const DUAL_POWER_SECONDS = 5;
+const BORROWED = 9; // blows until somebody else's sword is in pieces
+export function wearBorrowed() {
+  if (!p.borrowed || p.borrowed.left > 0 || p.swordLost || p.move) return;
+  Object.assign(p, {
+    borrowed: null,
+    swordsHeld: 0,
+    swordLost: true,
+    move: null,
+    slash: 0,
+    slashCD: 0.1,
+    swordHeld: false,
+  });
+  burst(p.x + p.face * 14, p.y - 8, '#cfd3da', 18, 190);
+  award('THAT WAS NOT MINE', 20);
+}
 
 export function activateDualPower() {
   const s = p.specials.dual;
@@ -91,13 +107,20 @@ export function takeEnemyKatana(n, blade) {
     p.dead ||
     !n ||
     !blade ||
-    p.who !== 'shadow' || // a katana is for the one who has always had one
+    !['shadow', 'boxer'].includes(p.who) || // the rest keep to what they carry
     p.swordsHeld >= 2 ||
     p.rangedMode === 'bow'
   )
     return false;
   if (!blade.grounded || Math.hypot(p.x - blade.x, p.y - blade.y) > p.r + 19) return false;
-  if (world.bare) {
+  // A boxer fights with whatever is lying about, until it breaks. D throws it.
+  if (p.who === 'boxer') {
+    if (p.swordsHeld > 0 || clinching()) return false;
+    p.borrowed = { kind: n.type, left: BORROWED };
+    p.hand = null;
+    p.handPath = '';
+    award('FINDERS KEEPERS', 50);
+  } else if (world.bare) {
     n.thrownSword = null;
     burst(blade.x, blade.y, '#cfd3da', 14, 150);
     return true;
@@ -216,8 +239,8 @@ export function specialUse(id) {
   // Consumable powers are only activated through the Q queue.
   if (unseen()) return;
   if (id === 'star') {
+    if (shoots()) return rangeDown();
     if (boot()) return;
-    if (p.who === 'elf' && !p.swordLost) return kitKey('D');
     if (p.rangedMode === 'bow') {
       discardBow();
       return;

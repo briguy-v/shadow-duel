@@ -13,6 +13,7 @@ import { drawBarrier, drawMount, drawMounts, drawNature, drawOrb, drawTrick } fr
 import { drawPortal, drawPrize, drawWants } from './draw-quest.js';
 import { drawRhythm, drawStripBelow } from './draw-rhythm.js';
 import { boxShape, cameraGoal, drawStar, line, tracePoly, viewport } from './draw-shapes.js';
+import { drawSplashes } from './draw-splash.js';
 import { drawStyle } from './draw-style.js';
 import { drawDark, drawNight } from './endless.js';
 import { FIGHTERS } from './fighters.js';
@@ -678,6 +679,7 @@ export function drawWorld() {
     }
   }
   drawWants(p);
+  drawSplashes();
   // Gold key above each required fighter; the key remains visible after defeat.
   for (const n of world.ninjas) {
     if (!n.alive || !n.requiredKey || n.keyReleased) continue;
@@ -848,22 +850,6 @@ export function drawWorld() {
     c.beginPath();
     c.arc(tip.x, tip.y, 2.5, 0, TAU);
     c.fill();
-  }
-  if (p.hovering && p.who === 'sickle') {
-    // The propeller: the chain nearly flat over his head, and what is left of its last few turns.
-    const hub = { x: p.x + p.face * 2.5, y: p.y - 19 },
-      turn = game.worldTime * 27,
-      end = (back) => ({ x: hub.x + Math.cos(turn - back) * 36, y: hub.y - 2 + Math.sin(turn - back) * 6 });
-    c.save();
-    c.strokeStyle = 'rgba(70,66,78,.16)';
-    c.lineWidth = 3;
-    c.beginPath();
-    c.ellipse(hub.x, hub.y - 2, 36, 6, 0, 0, TAU);
-    c.stroke();
-    for (const back of [0.9, 0.6, 0.3]) line(hub.x, hub.y, end(back).x, end(back).y, 1.4, `rgba(70,66,78,${0.34 - back * 0.28})`); // prettier-ignore
-    c.restore();
-    drawHeldChain([end(0), hub]);
-    drawKama(end(0).x, end(0).y, Math.atan2(Math.sin(turn) * 6, Math.cos(turn) * 36), p.face);
   }
   if (p.rope) {
     const rope = p.rope;

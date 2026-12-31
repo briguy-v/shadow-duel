@@ -17,6 +17,7 @@ import { blowOf, markPress, missStep, tooSoon } from './rhythm.js';
 import { fallRival } from './rival.js';
 import { rand } from './rng.js';
 import { lineOpenForRope } from './rope.js';
+import { splash } from './splash.js';
 import { game, keys, p, unseen, world } from './state.js';
 import { award, awardKill, finishing } from './style.js';
 import { PERFECT_PARRY, slashObject } from './sword.js';
@@ -82,6 +83,11 @@ export const HAND_MOVES = table([
   ['skypunch', { windup: 0.05, active: 0.13, recover: 0.13, reach: 24, push: 30, lift: 190, stun: 0.9, damage: 2, through: true, pop: true, up: true, trail: true }], // prettier-ignore
   ['stomp', { windup: 0.07, active: 0.7, recover: 0.16, reach: 15, push: 70, lift: 0, damage: 4, drop: true, through: true, air: true, down: true, slam: true, trail: true }], // prettier-ignore
   ['flipkick', { windup: 0.09, active: 0.3, recover: 0.14, reach: 27, push: 90, lift: 300, damage: 4, drop: true, through: true, up: true, flip: -1, trail: true }], // prettier-ignore
+  // How the best strings end. `splash` is how far the blow is felt.
+  ['meteorfist', { windup: 0.1, active: 0.42, recover: 0.24, reach: 30, push: 90, damage: 6, drop: true, through: true, leap: 285, slam: true, trail: true, splash: 96 }], // prettier-ignore
+  ['thunderclap', { windup: 0.13, active: 0.12, recover: 0.26, reach: 32, step: 150, push: 260, lift: 120, damage: 5, drop: true, through: true, loose: true, trail: true, splash: 112 }], // prettier-ignore
+  ['dragon', { windup: 0.08, active: 0.34, recover: 0.22, reach: 28, push: 70, lift: 400, damage: 6, spin: 2, drop: true, through: true, up: true, leap: 300, trail: true, splash: 78 }], // prettier-ignore
+  ['dropkick', { windup: 0.08, active: 0.32, recover: 0.26, reach: 34, push: 430, lift: 150, damage: 6, drop: true, through: true, leap: 150, trail: true, splash: 82 }], // prettier-ignore
   ['elbow', { windup: 0.06, reach: 22, step: 95, push: 45, stun: 0.65, damage: 2, through: true }],
   [
     'spinelbow',
@@ -135,6 +141,11 @@ export const HAND_MOVES = table([
 export const STRINGS = {
   // A, once a string is going, and S and D together (C), or all three (T).
   SSA: 'twinknee',
+  DDT: 'dropkick',
+  SDT: 'thunderclap',
+  DST: 'dragon',
+  SSSC: 'dropkick',
+  DDC: 'dragon',
   SSAS: 'upelbow',
   SSAD: 'jumpknee',
   SSAC: 'erawan',
@@ -153,22 +164,22 @@ export const STRINGS = {
   SC: 'jumpknee',
   SSC: 'hanuman',
   DC: 'crocodile',
-  SST: 'erawan',
+  SST: 'meteorfist',
   S: 'jab',
   SS: 'reverse',
   SSS: 'hook',
   SSSS: 'upelbow',
-  SSSSS: 'hanuman',
+  SSSSS: 'thunderclap',
   SSSSD: 'question',
   SSSD: 'switchkick',
   SSSDS: 'upelbow',
-  SSSDSS: 'sokti',
+  SSSDSS: 'meteorfist',
   SSSDD: 'crocodile',
   SSD: 'bodyhook',
   SSDS: 'overhand',
   SSDD: 'knee',
   SSDDS: 'upelbow',
-  SSDDSS: 'erawan',
+  SSDDSS: 'meteorfist',
   SSDDD: 'twinknee',
   SSDDDS: 'spinelbow',
   SSDDDD: 'jumpknee',
@@ -176,10 +187,10 @@ export const STRINGS = {
   SDS: 'reverse',
   SDSS: 'shovel',
   SDSSS: 'haymaker',
-  SDSSD: 'question',
+  SDSSD: 'dropkick',
   SDSD: 'switchkick',
   SDSDS: 'elbow',
-  SDSDSS: 'erawan',
+  SDSDSS: 'dragon',
   SDSDD: 'jumpknee',
   SDD: 'backkick',
   SDDS: 'superman',
@@ -190,7 +201,7 @@ export const STRINGS = {
   DDS: 'elbow',
   DDSS: 'spinelbow',
   DDSD: 'twinknee',
-  DDSDS: 'sokti',
+  DDSDS: 'dragon',
   DDSDD: 'jumpknee',
   DS: 'reverse',
   DSS: 'checkhook',
@@ -202,11 +213,11 @@ export const STRINGS = {
   DSDSS: 'sokti',
   DSDD: 'twinknee',
   DSDDD: 'jumpknee',
-  DSDDS: 'erawan',
+  DSDDS: 'thunderclap',
   DSDSD: 'switchkick',
   DSDSDS: 'spinelbow',
   DSDSDSD: 'crocodile',
-  DSDSDSDS: 'hanuman',
+  DSDSDSDS: 'meteorfist',
   // With an arrow: u is ↑ + S, k is ↑ + D, l is ↓ + S, w is ↓ + D.
   Sw: 'legsweep',
   Dk: 'flipkick',
@@ -243,11 +254,11 @@ export const STRINGS = {
   lSD: 'question',
   ll: 'bodyhook',
   llS: 'checkhook',
-  llSS: 'hanuman',
+  llSS: 'dragon',
   llu: 'riser',
   lD: 'lowkick',
   lDS: 'upelbow',
-  lDSS: 'erawan',
+  lDSS: 'meteorfist',
   lDD: 'switchkick',
   lDDS: 'spinelbow',
   lDDD: 'jumpknee',
@@ -270,6 +281,11 @@ export const STRINGS = {
 };
 // The ones a trainer would shout.
 export const CALLS = {
+  DDT: ['BOTH BOOTS, NO WARNING', 300],
+  SDT: ['APPLAUSE', 300],
+  DST: ['UP THROUGH THE CEILING', 300],
+  SSSC: ['OUT WITH THE BATHWATER', 230],
+  DDC: ['LIFT GOING UP', 210],
   SSAS: ['KNEE THE DOOR, ELBOW THE BELL', 210],
   SSAD: ['LADDER WITH NO TOP', 220],
   SSAC: ['UP THE STATUE', 260],
@@ -279,7 +295,7 @@ export const CALLS = {
   DSAD: ['CROCODILE UNDER THE PIER', 220],
   SDAS: ['MONKEY KING', 220],
   CSC: ['OFF THE TOP ROPE', 220],
-  CD: ['REVOLVING DOOR', 130],
+  CD: ['SWING DOOR', 130],
   SC: ['STRAIGHT UP', 140],
   SSC: ['TWO HANDS, ONE CHIN', 200],
   DC: ['THE TAIL OF IT', 150],
@@ -347,6 +363,10 @@ export const CALLS = {
   DSSD: ['KICK OUT, KICK IN', 140],
 };
 export const LABELS = {
+  meteorfist: 'METEOR',
+  thunderclap: 'THUNDERCLAP',
+  dragon: 'DRAGON',
+  dropkick: 'DROPKICK',
   upelbow: 'UP ELBOW',
   sokti: 'ELBOW DOWN',
   hanuman: 'BOTH FISTS',
@@ -745,7 +765,7 @@ export function disarm(n, away = p.face) {
   n.swordLost = true;
   n.throwWindup = 0;
   n.twin = false;
-  if (world.bare || breaks) {
+  if ((world.bare && p.who !== 'boxer') || breaks) {
     n.thrownSword = null;
     burst(n.x + away * 8, n.y - 8, '#cfd3da', 16, 170);
     award(n.type === 'gunslinger' ? 'GUN KNOCKED AWAY' : breaks ? 'CHAIN BROKEN' : 'BLADE BROKEN', 70);
@@ -870,7 +890,9 @@ function outCold(n) {
     return true;
   }
   if (n.rival) return false;
-  n.knocks = (n.knocks || 0) + 1;
+  // One of the big ones is worth several.
+  const m = p.hand?.move;
+  n.knocks = (n.knocks || 0) + (m?.splash ? 3 : m?.damage >= 4 ? 2 : 1);
   if (n.knocks < COUNT[MINDS[n.type].tier] + (n.armored ? 1 : 0)) return false;
   slashObject(n);
   award('OUT COLD', 120);
@@ -960,7 +982,7 @@ export function handHits(o) {
   const { up, down, reach } = h.move,
     above = p.y - o.y;
   const near = up
-    ? Math.abs(ahead - 4) < reach * 0.8 + (o.r || 12) && above > -20 && above < 44 + (o.r || 12)
+    ? Math.abs(ahead - 4) < reach * 0.8 + (o.r || 12) && above > (h.move.splash ? -58 : -20) && above < 44 + (o.r || 12)
     : down
       ? Math.abs(ahead) < reach + (o.r || 12) && above < 6 && above > -26 - (o.r || 12)
       : ahead > -9 && ahead < reach + (o.r || 12) && Math.abs(above) < 30 + (o.tall || 0);
@@ -1010,6 +1032,7 @@ export function landHand(n) {
     far = m.push * (p.hand.blow || 1),
     push = { down: far + 210, back: far + 130, soft: far * 0.6 }[kick] ?? far;
   knockKeyLoose(n, away);
+  const reeling = n.brokenT > 0; // nothing left to stand on: the next good one puts him down
   calm(n);
   n.vx = away * push * (n.invulnerable ? 0.6 : 1);
   if (kick === 'down') {
@@ -1018,7 +1041,7 @@ export function landHand(n) {
   }
   if (kick === 'down' && !m.drop) drop(n, 130);
   else if (kick && kick !== 'down') n.stun = Math.max(n.stun, m.stun, kick === 'back' ? 0.7 : 0.35);
-  else if (m.drop) drop(n, m.lift * (m.name === 'bigupper' ? 0.55 + 0.45 * power : 1));
+  else if (m.drop || (reeling && m.damage >= 2)) drop(n, m.lift * (m.name === 'bigupper' ? 0.55 + 0.45 * power : 1));
   else n.stun = Math.max(n.stun, m.stun);
   if (!n.alive) return;
   if (m.pop) n.vy = -m.lift; // up on his toes, still standing
@@ -1028,7 +1051,17 @@ export function landHand(n) {
     shake(6);
   }
   if (!m.light) shake(3);
-  if (CALLS[p.hand.path] && STRINGS[p.hand.path] === m.name) award(...CALLS[p.hand.path]);
+  const ends = CALLS[p.hand.path] && STRINGS[p.hand.path] === m.name;
+  if (m.splash || (ends && p.hand.path.length > 3))
+    splash(n.x, n.y - 3, {
+      r: m.splash || 60,
+      knock: m.splash ? 230 : 140,
+      posture: m.splash ? 34 : 16,
+      except: n,
+      ink: m.splash ? '#ff8a4c' : '#ffd76a',
+      spikes: m.splash ? 13 : 7,
+    });
+  if (ends) award(...CALLS[p.hand.path]);
   else if (TRICK_POINTS[m.name]) award(...TRICK_POINTS[m.name]);
   if (m.float && !p.onGround) {
     p.vy = -m.float;

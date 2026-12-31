@@ -39,7 +39,7 @@ export const SPEEDRUN = {
   refresh() {
     const button = document.getElementById('speedrunToggle');
     if (!button) return;
-    button.textContent = this.enabled ? 'SHADOW ON' : 'SHADOW OFF';
+    button.textContent = this.enabled ? 'GHOST ON' : 'GHOST OFF';
     button.setAttribute('aria-pressed', String(this.enabled));
   },
   draw() {

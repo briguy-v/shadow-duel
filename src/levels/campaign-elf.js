@@ -78,7 +78,7 @@ export default [
   {
     name: 'BEHIND YOU',
     who: 'elf',
-    tip: 'Hold A, walk up behind him, press D. If nobody was looking, you are still hidden.',
+    tip: 'Hold A, walk up behind him, press S. If nobody was looking, you are still hidden.',
     time: 350,
     mission: { kind: 'hunt' },
     theme: 'forest',
@@ -156,7 +156,7 @@ export default [
   {
     name: 'TWO TREES AND A STREAM',
     who: 'elf',
-    tip: 'Hold jump on the way down. S still works up there: left or right.',
+    tip: 'Hold jump on the way down. D still works up there: left or right.',
     time: 170,
     mission: { kind: 'escape' },
     theme: 'forest',
@@ -702,7 +702,7 @@ export default [
   {
     name: 'ACORN DROP',
     who: 'elf',
-    tip: '↑ and S: up it goes, and down on whoever is standing there.',
+    tip: 'D, D, then ↑ and D: up it goes, and down on whoever is standing there.',
     time: 200,
     mission: { kind: 'escape' },
     theme: 'forest',
@@ -1142,7 +1142,7 @@ export default [
   {
     name: 'STEPPING STONES',
     who: 'elf',
-    tip: 'S, S, S, S: the fourth one bounces.',
+    tip: 'D, D, D, D: the fourth one bounces.',
     time: 210,
     mission: { kind: 'escape' },
     theme: 'swamp',
@@ -1959,7 +1959,7 @@ export default [
   {
     name: 'MOONLIT GLASSHOUSE',
     who: 'elf',
-    tip: 'D D S: off the floor, off the wall, and in at the side.',
+    tip: 'D D S: two arrows and a vine. In at the side.',
     time: 240,
     mission: { kind: 'hunt' },
     theme: 'snow',

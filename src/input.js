@@ -2,7 +2,7 @@ import { COMBAT } from './config.js';
 import { ShadowEditor } from './editor.js';
 import { ENDLESS, NIGHT } from './endless.js';
 import { chooseFighter } from './fighters.js';
-import { blink, chord, ownDown, ownUp, stringA, tapUpright } from './heroes.js';
+import { blink, chord, ownDown, ownUp, rangeUp, shoots, stringA, tapUpright, wDown } from './heroes.js';
 import { closeOverlay, overlay, showOverlay } from './hud.js';
 import { aimUp } from './karate.js';
 import { spawnLab } from './lab.js';
@@ -11,7 +11,7 @@ import { hopOff } from './mounts.js';
 import { beginSlide, dropThroughPlatform, registerDashTap } from './movement.js';
 import { altWeaponDown, altWeaponUp, bowDrawDown, bowDrawUp, cancelAltWeapon } from './ranged.js';
 import { forget, noteInput, replay, shelf, stopWatching, toggleKeep, watchRun } from './replays.js';
-import { leaveRope, throwRope } from './rope.js';
+import { leaveRope } from './rope.js';
 import { bookOf, bookStart, newRun, ownBook, pickUp, run } from './run.js';
 import { fillScreen } from './screen.js';
 import { fresh } from './session.js';
@@ -54,7 +54,7 @@ const COMMANDS = {
     if (key === 'KeyS') COMMANDS.strike();
     if (key === guardKey()) askGuard();
     else if (key === 'KeyA') ownDown();
-    if (key === 'KeyW') throwRope();
+    if (key === 'KeyW') wDown();
     if (key === 'KeyD') specialUse('star');
     if (key === 'KeyQ') specialUse('queue');
     if (key === 'KeyE' && guardKey() !== 'KeyE') specialUse('dual');
@@ -78,6 +78,7 @@ const COMMANDS = {
   release(key) {
     if (key === 'KeyS') COMMANDS.unstrike();
     if (key === 'KeyF') altWeaponUp();
+    if (key === 'KeyD' && shoots()) rangeUp();
     if (key === 'KeyA') ownUp();
     keys.delete(key);
     if (key === 'Space' || key === 'ArrowUp') {
@@ -87,18 +88,22 @@ const COMMANDS = {
   },
   strike() {
     if (possessing()) return playKey('KeyS');
-    if (p.rangedMode === 'bow') bowDrawDown();
+    if (p.rangedMode === 'bow' && p.who !== 'elf') bowDrawDown();
     else swordButtonDown();
   },
   unstrike(cancel) {
-    if (p.rangedMode === 'bow') bowDrawUp(!!cancel);
+    if (p.rangedMode === 'bow' && p.who !== 'elf') bowDrawUp(!!cancel);
     else swordButtonUp(!!cancel);
   },
   tool: () => altWeaponDown(),
   untool: (cancel) => altWeaponUp(!!cancel),
-  hook: () => throwRope(),
+  hook: () => wDown(),
   power(id) {
-    if (id !== 'dual') return specialUse(id);
+    if (id !== 'dual') {
+      specialUse(id);
+      if (id === 'star' && shoots() && !keys.has('KeyD')) rangeUp();
+      return;
+    }
     if (guardKey() !== 'KeyE') return specialUse(id);
     askGuard();
   },

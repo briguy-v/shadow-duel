@@ -9,13 +9,15 @@ import { KITS, dropString, kitGoes, kitPath, peekKit, takeStep } from './kits.js
 import { clamp } from './math.js';
 import { isSliding } from './movement.js';
 import { PLAYER_MOVES, phaseOf } from './moves.js';
-import { aimWeapon, cancelAltWeapon, looseArrow } from './ranged.js';
+import { aimWeapon, bowDrawDown, bowDrawUp, cancelAltWeapon, looseArrow } from './ranged.js';
 import { GAP, blowOf, missStep, tooSoon } from './rhythm.js';
 import { rand } from './rng.js';
 import { lineOpenForRope, throwRope } from './rope.js';
+import { wearBorrowed } from './specials.js';
+import { updateSplashes } from './splash.js';
 import { game, keys, p, unseen, world } from './state.js';
 import { award, awardKill } from './style.js';
-import { armed, moveTime, slashHits, slashObject, startSwordStrike } from './sword.js';
+import { armed, boot, moveTime, slashHits, startSwordStrike } from './sword.js';
 import { hitCourier } from './thrown-sword.js';
 
 // The keys, for everyone who is not the ninja. A gunshot and a chain are moves like any
@@ -29,7 +31,7 @@ export const gun = () => (p.gun ??= (p.guns = [freshGun()])[0]);
 export function triggerDown() {
   gun().held = game.sceneTime;
   if (gun().rounds <= 0 || (gun().reload > 0 && pistol(gun()))) return club();
-  if (pistol(gun())) return kitKey('S');
+  if (pistol(gun())) return kitKey('D');
   dropString();
   shoot(GUNS[gun().kind].wild || 0);
 }
@@ -70,6 +72,28 @@ export function nextGun() {
   burst(p.x + p.face * 12, p.y - 2, '#ffd76a', 4, 50);
 }
 export const triggerUp = () => (gun().held = -1);
+// The cowboy and the elf: D is the gun and the bow, S the other end of them.
+export const shoots = () => (p.who === 'gunslinger' || p.who === 'elf') && !p.swordLost;
+export function rangeDown() {
+  if (p.dead || game.state !== 'playing' || game.lock || unseen()) return;
+  if (p.mount?.kind === 'dragon') return;
+  if (p.who === 'gunslinger') triggerDown();
+  else bowDrawDown();
+}
+export function rangeUp(cancel = false) {
+  if (p.who === 'gunslinger') triggerUp();
+  else bowDrawUp(cancel);
+}
+export function clubDown() {
+  if (p.who === 'gunslinger' && keys.has('ArrowDown') && boot()) return;
+  if (p.weaponHold) cancelAltWeapon();
+  kitKey('S');
+}
+// W: a rope, for whoever has one. The cowboy's is for the air; on his feet it is the next gun.
+export function wDown() {
+  if (p.who === 'gunslinger' && p.onGround && !p.rope && p.guns?.length > 1) return nextGun();
+  throwRope();
+}
 export function reload() {
   const g = gun();
   const spec = GUNS[g.kind];
@@ -173,6 +197,7 @@ export function judge(token) {
   if (!early && kitGoes(token)) return true;
   const unfinished = !KITS[p.who][p.kitPath].call;
   if (early) missStep();
+  else p.lost = { at: game.sceneTime, path: p.kitPath }; // it may yet turn out to be half of a chord
   dropString();
   return !((early || unfinished) && tangle(0.6));
 }
@@ -234,8 +259,8 @@ function playKit(token) {
   if (!next) return false;
   // One knife, and it goes back in its sheath: until then it is the bow they get.
   if (KNIFE.has(next.does) && game.sceneTime < p.stabAt) {
-    if (next.path.length < 2) return false;
     next.does = 'bowcrack';
+    next.label = 'BOW';
   }
   p.nextBlow = blowOf(next.path, !!next.call);
   if (p.weaponHold) cancelAltWeapon();
@@ -308,7 +333,7 @@ function updateKit() {
 // Out of sight for as long as A is held, in the air as well, until he shoots or strikes. It does not
 // fool bats, who do not look, or himself, who knows how it is done.
 function sneak() {
-  if (p.dead || p.rope || p.staggerT > 0 || p.move) return;
+  if (p.dead || p.rope || p.staggerT > 0 || p.move || p.gliding) return;
   p.sneaking = true;
   p.dashActive = p.dashStartup = 0;
   for (const n of world.ninjas) if (!n.rival) n.alertT = 0;
@@ -316,12 +341,12 @@ function sneak() {
 }
 // An arrow let go. Quick ones are steps of a string; a long draw is only ever itself.
 export function elfShot(loose, dir, charge) {
-  const aim = keys.has('ArrowUp') ? 'u' : keys.has('ArrowDown') ? 'l' : 'S';
-  judge(kitGoes(aim) ? aim : 'S');
+  const aim = keys.has('ArrowUp') ? 'w' : keys.has('ArrowDown') ? 'x' : 'D';
+  judge(kitGoes(aim) ? aim : 'D');
   const
-    next = charge > 0.6 || p.gliding ? null : (aim !== 'S' && kitGoes(aim) && peekKit(aim)) || (aim === 'S' && peekKit('S')) || null; // prettier-ignore
+    next = charge > 0.6 || p.gliding ? null : (aim !== 'D' && kitGoes(aim) && peekKit(aim)) || (aim === 'D' && peekKit('D')) || null; // prettier-ignore
   if (!next) dropString();
-  else takeStep(next, 0.62);
+  else takeStep(next, 0.5);
   const way = Math.sign(dir.x) || p.face;
   if (next?.does === 'slideshot') {
     // Along the floor, at the shins.
@@ -428,6 +453,7 @@ export function glide(dt) {
   if (wind) p.vy -= 520 * wind * dt;
   p.gliding = holding && !(p.glideRest > 0) && (p.vy > 0 || wind);
   if (!p.gliding) return;
+  p.sneaking = false; // there is no hiding under that
   p.jumpActive = false;
   p.fallApexY = p.y;
   if (wind) p.vy += clamp(-(60 + 250 * wind) - p.vy, -1700 * wind * dt - 200 * dt, 700 * dt);
@@ -439,30 +465,31 @@ export function glide(dt) {
 // on the ground.
 const HOVERS = {
   psion: { lasts: 0.95, sink: 6, lift: 0 },
-  sickle: { lasts: 1.25, sink: 34, lift: 95 },
+  sickle: { lasts: 1.25, sink: 34, lift: 105 }, // his is A: see orbit()
 };
 export const hoverLeft = () => clamp(1 - (p.hovered || 0) / HOVERS[p.who].lasts, 0, 1);
 function hover(dt) {
   const { lasts, sink, lift } = HOVERS[p.who];
   if (p.who === 'psion' && p.wallGrip) p.hovered = Math.max(0, (p.hovered || 0) - dt * 3);
-  const held = game.jumpHeld && !p.onGround && !p.rope && !p.wallGrip && !unseen() && p.staggerT <= 0,
+  const spins = p.who === 'sickle',
+    orbiting = p.move?.name === 'orbit',
+    held =
+      (spins ? keys.has('KeyA') : game.jumpHeld) &&
+      !p.onGround &&
+      !p.rope &&
+      !p.wallGrip &&
+      !unseen() &&
+      p.staggerT <= 0,
     was = p.hovering;
-  p.hovering = held && !p.move && (p.hovered || 0) < lasts && (was || p.vy > -30);
-  if (was && !p.hovering && p.who === 'sickle') p.hovered = lasts; // once to a jump
+  p.hovering = held && (!p.move || orbiting) && (p.hovered || 0) < lasts && (was || p.vy > -30);
+  if (was && !p.hovering && spins) p.hovered = lasts; // once to a jump
   if (!p.hovering) return;
   p.hovered = (p.hovered || 0) + dt;
   p.jumpActive = false;
   p.fallApexY = p.y;
   const spent = p.hovered / lasts,
-    wanted = lift && spent < 0.45 ? -lift : sink + 70 * Math.max(0, spent - 0.8);
+    wanted = lift && spent < 0.45 ? -(p.spin?.low ? 40 : lift) : sink + 70 * Math.max(0, spent - 0.8);
   p.vy += clamp(wanted - p.vy, -2300 * dt, 1500 * dt);
-  if (p.who !== 'sickle') return;
-  // Nothing small gets through it from above.
-  for (const b of world.bullets)
-    if (!b.laser && !b.deflected && Math.abs(b.x - p.x) < 32 && b.y < p.y - 8 && b.y > p.y - 40)
-      Object.assign(b, { deflected: true, vx: -b.vx, vy: -Math.abs(b.vy) - 60, life: Math.max(b.life, 0.8) });
-  for (const b of world.bats)
-    if (b.alive && Math.abs(b.x - p.x) < 34 && b.y < p.y - 8 && b.y > p.y - 44) slashObject(b);
 }
 
 // ---------------------------------------------------------------- chain and scythe
@@ -483,7 +510,10 @@ export const chainPull = () => kitKey(keys.has('ArrowUp') ? 'w' : keys.has('Arro
 // It leaves again as soon as he stops.
 export function gatherSpeed(move) {
   if (p.who !== 'sickle') return;
-  p.whirl = Math.min(1, p.whirl + (move.hook ? 0.12 : 0.24));
+  p.whirl = Math.min(1, p.whirl + (move.hook ? 0.16 : 0.24));
+  // However fast he was going goes into the throw, and some of it comes back to him.
+  p.sling = move.family === 'cast' ? Math.min(0.34, Math.abs(p.vx) / 800) : 0;
+  if (move.hook) p.vx += p.face * (45 + 260 * p.sling);
   if (move.climbs) {
     // Round and up, and it takes him with it.
     p.vy = Math.min(p.vy, -move.climbs);
@@ -498,7 +528,50 @@ export function gatherSpeed(move) {
     if (!p.onGround && p.castAngle < -0.3) p.vy = Math.min(p.vy, -150 * -Math.sin(p.castAngle) * (0.6 + p.whirl));
   }
 }
+// A: the scythe goes round him on the end of its chain, and takes him up with it for a moment. The
+// arrows tip the whole plate over, and he goes the way it leans; it has weight, so it leans late
+// and comes back late. Bullets go straight through it.
+function orbit() {
+  if (p.dead || p.rope || p.staggerT > 0 || p.guardT > 0 || p.batCarrier || unseen()) return;
+  if (game.sceneTime < (p.tangled || 0) || (p.hovered || 0) >= HOVERS.sickle.lasts || busy()) return;
+  dropString();
+  p.move = null;
+  p.slash = p.slashCD = 0;
+  if (!startSwordStrike('orbit')) return;
+  // From the floor it only lifts him clear of it; off a jump it takes him further.
+  p.spin = { a: 0, tilt: 0, v: 0, again: 0, low: p.onGround };
+  if (!p.onGround) return;
+  p.vy = -105;
+  p.onGround = false;
+  p.coyote = 0;
+  p.fallApexY = p.y;
+}
+function updateOrbit(dt) {
+  const s = p.spin;
+  if (p.move?.name !== 'orbit' && p.onGround) p.spin = null;
+  if (p.move?.name !== 'orbit' || !s) return;
+  const way = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0),
+    lift = (keys.has('ArrowDown') ? 1 : 0) - (keys.has('ArrowUp') ? 1 : 0);
+  s.a += (17 + Math.abs(p.vx) * 0.012) * dt;
+  s.v += (way * 15 - s.tilt * 9 - s.v * 3) * dt;
+  s.tilt = clamp(s.tilt + s.v * dt, -1.3, 1.3);
+  p.vx = clamp(p.vx + (way * 260 + Math.sin(s.tilt) * 420) * dt, -345, 345);
+  p.vy += lift > 0 ? 900 * dt : lift < 0 && p.vy > -150 ? -240 * dt : 0;
+  p.blow = 1 + Math.hypot(p.vx, p.vy) / 420;
+  // Every time round is another blow.
+  if ((s.again += dt) > 0.27) {
+    s.again = 0;
+    p.slashSerial++;
+  }
+  const over = !keys.has('KeyA') || (p.hovered || 0) >= HOVERS.sickle.lasts || (p.onGround && s.a > 1.5);
+  if (over) p.slash = Math.min(p.slash, p.slashDuration * 0.08);
+}
 function updateChain(dt) {
+  updateOrbit(dt);
+  if (p.hovering && !p.move && !busy()) {
+    p.spin ??= { a: 0, tilt: 0, v: 0, again: 0 };
+    startSwordStrike('orbit');
+  }
   if (p.charge > 0)
     p.whirl = Math.min(1, p.whirl + dt * 1.1); // winding up is the quick way
   else if (!p.move) p.whirl = Math.max(0, p.whirl - dt * 0.75);
@@ -526,7 +599,10 @@ export function snag(n) {
   n.vx = side * weight * Math.min(430, Math.abs(p.x - n.x) * 3.1);
   n.vy = -95 * weight;
   n.onGround = false;
-  strainFighter(n, 12);
+  // Pulled on the run, it is more of a wrench.
+  n.vx += p.vx * 0.55;
+  strainFighter(n, 24 + 90 * (p.sling || 0));
+  if ((p.sling || 0) > 0.24) hurt(n, ['PULLED OFF HIS FEET', 70]);
   award('REELED IN', 40);
 }
 // Over his shoulder and into whoever is behind him.
@@ -576,6 +652,17 @@ const SPINS = {
   heavy: 'maelstrom',
   dash: 'tempest',
 };
+// How quick on their feet. The cowboy and the shaman walk; everyone else gets about.
+//   run   top speed      quick  how soon he is at it      dash  how hard the double tap throws him
+const PACES = {
+  shadow: { run: 1.15, quick: 1.4, dash: 1.2 },
+  boxer: { run: 1.12, quick: 1.35, dash: 1.18 },
+  psion: { run: 1.1, quick: 1.3, dash: 1.1 },
+  elf: { run: 1.13, quick: 1.38, dash: 1.18 },
+  sickle: { run: 1.1, quick: 1.3, dash: 1.15 },
+};
+const PLODS = { run: 1, quick: 1, dash: 1 };
+export const paceOf = () => (p.mount ? PLODS : PACES[p.who] || PLODS);
 // Who jumps higher, hangs longer, goes further through the air, and lands from higher up.
 export const HOPS = {
   psion: { jump: 1.17, float: 0.8, drop: 1.5 },
@@ -604,7 +691,7 @@ const LIFT_AFTER = 0.22;
 // A, for those who do not guard with it: load, throw the chain, sneak, or the psychic's mind.
 export function ownDown() {
   if (p.who === 'gunslinger') reload();
-  if (p.who === 'sickle') throwRope();
+  if (p.who === 'sickle') orbit();
   if (p.who === 'elf') sneak();
   if (p.who === 'psion') mindDown();
   if (p.who === 'druid') askDown();
@@ -897,6 +984,8 @@ export function smoke(x, y) {
 
 // ---------------------------------------------------------------- each tick
 export function updateHero(dt) {
+  updateSplashes(dt);
+  wearBorrowed();
   if (world.ripples) for (const q of world.ripples) q.t += dt;
   if (world.ripples) world.ripples = world.ripples.filter((q) => q.t < 0.45);
   p.forceCD = Math.max(0, p.forceCD - dt);

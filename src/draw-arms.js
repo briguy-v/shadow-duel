@@ -17,9 +17,9 @@ export function drawKama(x, y, angle, side = 1) {
   line(-7, 0, 3, 0, 2.6, '#4a3a34');
   c.fillStyle = STEEL;
   c.beginPath();
-  c.moveTo(1, -2);
-  c.quadraticCurveTo(13, -2, 14, 12);
-  c.quadraticCurveTo(8, 4, 1, 2.5);
+  c.moveTo(1, -2.5);
+  c.quadraticCurveTo(17, -3, 18.5, 15);
+  c.quadraticCurveTo(10.5, 5, 1, 3);
   c.fill();
   c.restore();
 }

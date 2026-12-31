@@ -299,7 +299,7 @@ export default [
   {
     name: 'WASHING LINES',
     who: 'boxer',
-    tip: 'Blades break when they fall. A disarmed guard only wants to get away.',
+    tip: 'Any blade on the floor will do. Walk over it before he does.',
     time: 200,
     mission: { kind: 'escape' },
     theme: 'city',
