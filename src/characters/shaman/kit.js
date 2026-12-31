@@ -70,4 +70,9 @@ export default {
   lS: step('staffback', 'AND BACK'),
   lSS: step('stafforbit', 'ORBIT', ['MULCH', 200]),
   lD: step('staffhook', 'UPROOT', ['WEEDING', 150]),
+  // The great ones: six keys, and a long rest after.
+  SDSDS: step('stafftwirl', 'TWIRL'),
+  SDSDSA: step('hypnosis', 'ONE IN THREE', ['ONE IN THREE', 350]),
+  DDDSS: step('stafftwirl', 'TWIRL'),
+  DDDSSS: step('worldtree', 'WORLD TREE', ['WORLD TREE', 350]),
 };

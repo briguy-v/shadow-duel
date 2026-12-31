@@ -5,7 +5,16 @@ import { aimUp } from '../fight/karate.js';
 import { hopOff } from '../fight/mounts.js';
 import { altWeaponDown, altWeaponUp, bowDrawDown, bowDrawUp, cancelAltWeapon } from '../fight/ranged.js';
 import { specialUse } from '../fight/specials.js';
-import { askGuard, askPlunge, facingFoe, feint, swordButtonDown, swordButtonUp, tapDirection } from '../fight/sword.js';
+import {
+  askGuard,
+  askPlunge,
+  canTurn,
+  facingFoe,
+  feint,
+  swordButtonDown,
+  swordButtonUp,
+  tapDirection,
+} from '../fight/sword.js';
 import { playKey, possessing } from '../fight/thrall.js';
 import { ENDLESS, NIGHT } from '../room/endless.js';
 import { beginSlide, dropThroughPlatform, registerDashTap } from '../room/movement.js';
@@ -63,7 +72,7 @@ const COMMANDS = {
     if (key === 'ArrowLeft' || key === 'ArrowRight') {
       const dir = key === 'ArrowRight' ? 1 : -1;
       // No dead first press: facing and momentum are set synchronously.
-      if (!p.move && !p.hand) p.face = dir;
+      if (canTurn()) p.face = dir;
       if (Math.abs(p.vx) < 65) p.vx = dir * 85;
       if (game.sceneTime > 0.3) registerDashTap(dir);
       tapDirection(dir);

@@ -91,10 +91,10 @@ function drawBanner({ grade, score, note, t }, field) {
   c.restore();
 }
 // Up out of nothing, quickly, and letters drifting apart as it stays: thin rules either side.
-function drawNotice({ text, t }, field) {
+function drawNotice({ text, t, ink = '#8ff0d6' }, field) {
   const age = 2.4 - t,
     k = 1 - (1 - Math.min(1, age / 0.28)) ** 3,
-    size = Math.min(27, field.width / 22),
+    size = Math.min(27, field.width / 22, (field.width * 1.15) / text.length),
     wide = size * (0.34 + age * 0.05),
     x = field.x + field.width / 2,
     y = field.y + (view.phone ? 104 : 88) + 16 * (1 - k);
@@ -117,13 +117,13 @@ function drawNotice({ text, t }, field) {
   c.fillRect(x - total, y - total, total * 2, total * 2);
   c.restore();
   let at = x - total / 2;
-  c.fillStyle = '#eafff8';
+  c.fillStyle = '#fbfaff';
   letters.forEach((q, i) => {
     c.fillText(q, at, y);
     at += widths[i];
   });
-  const rule = 26 + 70 * k;
-  c.strokeStyle = '#8ff0d6';
+  const rule = Math.max(0, Math.min(26 + 70 * k, field.width / 2 - total / 2 - 34));
+  c.strokeStyle = ink;
   c.lineWidth = 1.2;
   for (const side of [-1, 1]) {
     c.beginPath();

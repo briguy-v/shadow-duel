@@ -59,8 +59,8 @@ const covers = (n, from) =>
   (n.guard > 0 || shielded(n, from)) && n.stun <= 0 && n.brokenT <= 0 && (from.x - n.x) * n.face > -4;
 
 // One blow against one fighter. Returns 'blocked', 'armour', 'wounded' or 'killed'.
-export function strikeFighter(n, { from, posture, damage, knock = 0, lift = 0, pierce = false }) {
-  if (n.shieldT > 0 || n.leaving > 0) return 'blocked';
+export function strikeFighter(n, { from, posture, damage, knock = 0, lift = 0, pierce = false, again = false }) {
+  if ((n.shieldT > 0 && !(again && n.shieldT < 0.4)) || n.leaving > 0) return 'blocked';
   const away = Math.sign(n.x - from.x) || -n.face,
     mind = MINDS[n.type];
   n.alertT = Math.max(n.alertT, 3);
@@ -119,7 +119,11 @@ export function strikeFighter(n, { from, posture, damage, knock = 0, lift = 0, p
     strainFighter(n, posture);
     return 'armour';
   }
-  return woundFighter(n, damage + (n.brokenT > 0 ? 1 : 0));
+  const { vx } = n,
+    end = woundFighter(n, damage + (n.brokenT > 0 ? 1 : 0));
+  // Something that keeps coming round does not wait for him to come up for air, or throw him clear.
+  if (again && end === 'wounded') Object.assign(n, { vx, guard: 0, stun: Math.max(n.stun, 0.35) });
+  return end;
 }
 export function woundFighter(n, damage) {
   if (n.undying) {

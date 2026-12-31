@@ -119,9 +119,9 @@ export function takeEnemyKatana(n, blade) {
   )
     return false;
   if (!blade.grounded || Math.hypot(p.x - blade.x, p.y - blade.y) > p.r + 19) return false;
-  // A boxer fights with whatever is lying about, until it breaks. D throws it.
+  // A boxer may fight with what is lying about, until it breaks, but he has to stoop for it. D throws it.
   if (has('fists')) {
-    if (p.swordsHeld > 0 || clinching()) return false;
+    if (p.swordsHeld > 0 || clinching() || p.hand || !keys.has('ArrowDown')) return false;
     p.borrowed = { kind: n.type, left: BORROWED };
     p.hand = null;
     p.handPath = '';

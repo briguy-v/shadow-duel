@@ -19,7 +19,6 @@ Things that have been decided on, but not yet.
 
 ## Tidying
 
-- `ARCHITECTURE.md` still describes the code as it was before the engines.
 - `game/draw/draw-figure.js` draws everybody. Each character's clothes and weapon could move into his own folder.
 - `game/fight/heroes.js` holds six skills. Each could be a file.
 

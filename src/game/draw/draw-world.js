@@ -22,6 +22,7 @@ import { drawCord, drawHeldChain } from './draw-chain.js';
 import { drawContraptions, drawCovers, drawForms, drawPointers } from './draw-contraptions.js';
 import { drawBat, drawCourier, drawDervish, drawDog } from './draw-creatures.js';
 import { ENEMY_INK, OUTLINE, drawFallen, drawFigure, drawNinja } from './draw-figure.js';
+import { drawMajor } from './draw-majors.js';
 import { drawBarrier, drawMount, drawMounts, drawNature, drawOrb, drawTrick } from './draw-mounts.js';
 import { drawPortal, drawPrize, drawWants } from './draw-quest.js';
 import { drawRhythm, drawStripBelow } from './draw-rhythm.js';
@@ -602,6 +603,7 @@ export function drawWorld() {
   if (world.courier?.alive) drawCourier(world.courier);
   for (const dog of world.dogs) if (dog.alive) drawDog(dog);
   for (const d of world.demons) if (d.alive) drawDervish(d);
+  drawMajor(false);
   drawBodies();
   drawMounts();
   for (const n of world.ninjas) {
@@ -922,6 +924,7 @@ export function drawWorld() {
     c.lineWidth = 1.9;
     c.stroke();
   }
+  drawMajor(true);
   game.particles.forEach(pen.particle);
   SPEEDRUN.draw();
   if (p.dead) drawDeathRagdoll();

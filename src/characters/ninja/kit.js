@@ -46,4 +46,10 @@ export default {
   SSC: step('wolf', 'WOLF', ['THE WHOLE PACK', 210]),
   SDC: step('hornet', 'HORNET', ['BOOT AND STING', 210]),
   SST: step('avalanche', 'AVALANCHE', ['EVERYTHING AT ONCE', 290]),
+  // The great ones: six keys, and a long rest after.
+  SDSD: step('boot', 'BOOT'),
+  SDSDS: step('crane', 'CRANE'),
+  SDSDSD: step('cuts', 'A THOUSAND CUTS', ['A THOUSAND CUTS', 350]),
+  SSDSD: step('boot', 'BOOT'),
+  SSDSDD: step('shadows', 'EIGHT SHADOWS', ['EIGHT SHADOWS', 350]),
 };

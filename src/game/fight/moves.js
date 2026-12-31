@@ -37,7 +37,7 @@ export const PLAYER_MOVES = table([
   // The cowboy. These are only the arm: the bullet is on its own once it has left (guns.js).
   [
     'shot',
-    { family: 'shot', shot: true, windup: 0.01, active: 0.05, recover: 0.12, posture: 34, knock: 110, lean: -0.12 },
+    { family: 'shot', shot: true, windup: 0.01, active: 0.05, recover: 0.26, posture: 34, knock: 110, lean: -0.12 },
   ],
   ['deadeye', { family: 'shot', shot: true, windup: 0.05, active: 0.05, recover: 0.2, posture: 80, damage: 2, knock: 230, lean: -0.2 }], // prettier-ignore
   ['pointblank', { family: 'shot', shot: true, windup: 0.02, active: 0.05, recover: 0.2, posture: 70, damage: 2, knock: 300, lean: -0.25 }], // prettier-ignore
@@ -54,7 +54,7 @@ export const PLAYER_MOVES = table([
   ['saberthrow', { family: 'cast', shape: 'cast', links: 128, thrown: true, windup: 0.06, active: 0.34, recover: 0.08, posture: 40, knock: 110, lean: 0.35 }], // prettier-ignore
   ['staffthrow', { family: 'cast', shape: 'cast', links: 108, thrown: true, windup: 0.09, active: 0.4, recover: 0.1, posture: 34, knock: 120, lean: 0.35 }], // prettier-ignore
   // The scythe on its chain, in his own hands: see chainAt().
-  ['orbit', { family: 'chain', shape: 'orbit', links: 52, around: true, windup: 0.03, active: 1.6, recover: 0.14, posture: 17, knock: 90 }], // prettier-ignore
+  ['orbit', { family: 'chain', shape: 'orbit', links: 54, around: true, windup: 0.02, active: 1.9, recover: 0.12, posture: 24, knock: 24 }], // prettier-ignore
   ['whip', { family: 'chain', shape: 'lash', links: 70, windup: 0.13, active: 0.15, recover: 0.17, posture: 20, knock: 50, step: 30, lean: 0.3, next: 'upwhip' }], // prettier-ignore
   ['upwhip', { family: 'chain', shape: 'rise', links: 70, windup: 0.09, active: 0.15, recover: 0.17, posture: 22, knock: 50, lift: 130, step: 30, lean: 0.2, next: 'circle' }], // prettier-ignore
   ['circle', { family: 'chain', shape: 'whirl', links: 58, around: true, windup: 0.13, active: 0.46, recover: 0.2, posture: 34, knock: 150, lean: 0.1 }], // prettier-ignore
@@ -788,7 +788,7 @@ function chainAt(a, m, t) {
           return [face * (x * Math.cos(tilt) - y * Math.sin(tilt)), -5 + x * Math.sin(tilt) + y * Math.cos(tilt)];
         };
       hand = ring(9);
-      tip = ring(links * Math.min(1, k * 14));
+      tip = ring(links * Math.min(1, k * 34));
     } else if (shape === 'cast' || shape === 'twin') {
       const half = shape === 'twin' ? (k * 2) % 1 : k,
         out = half < 0.5 ? outCubic(half / 0.5) : 1 - ((half - 0.5) / 0.5) ** 2,

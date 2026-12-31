@@ -16,7 +16,7 @@ export const roster = createRoster({
     guard: 'KeyE',
     keeps: false,
     pace: { run: 1, quick: 1, dash: 1 },
-    hop: { jump: 1, float: 1, reach: 1, drop: 1 },
+    hop: { jump: 1, float: 1, reach: 1, drop: 1, again: 0 },
     reach: 1,
     words: { S: 'STRIKE', A: 'OWN', D: 'THROW', E: 'GUARD', W: 'HOOK' },
     rooms: [],

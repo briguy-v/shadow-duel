@@ -33,4 +33,11 @@ export default {
   PE: step('slam', 'SLAM', ['SIT DOWN', 120]),
   PP: step('pull', 'PULL'),
   PPE: step('nova', 'NOVA', ['TIDE OUT', 180]),
+  // The great ones: six keys, and a long rest after.
+  SDSD: step('saberthrow', 'THROW'),
+  SDSDS: step('comet', 'COMET'),
+  SDSDSE: step('singularity', 'SINGULARITY', ['SINGULARITY', 350]),
+  ESSD: step('saberthrow', 'THROW'),
+  ESSDS: step('comet', 'COMET'),
+  ESSDSD: step('starfall', 'STARFALL', ['STARFALL', 350]),
 };

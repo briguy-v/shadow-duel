@@ -83,7 +83,7 @@ export const SLIDE = {
 };
 
 export const COMBAT = {
-  singleRecovery: 0.17,
+  singleRecovery: 0.04,
   perfectParry: 0.205,
   alertDuration: 3.4,
   rollWindow: 0.19,
@@ -108,7 +108,7 @@ export const DEFAULT_TUNING = Object.freeze({
   gravity: 90,
   horizontalControl: 100,
   swingSpeed: 100,
-  swingRest: 85,
+  swingRest: 40,
   comboSpeed: 100, // how fast one step of a combo follows another, and the blows with it
   comboBox: 150, // half the width, in milliseconds, of the box a press has to land in
 });

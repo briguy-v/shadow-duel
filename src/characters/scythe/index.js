@@ -14,6 +14,12 @@ export default {
   pace: { run: 1.1, quick: 1.3, dash: 1.15 },
   hover: { lasts: 1.25, sink: 34, lift: 100 }, // hold jump: the propeller takes him up, then lets him down
   words: { S: 'WHIP', A: 'SPIN', D: 'DRAG IN', E: 'GUARD', W: 'CHAIN' },
+  // What six keys or more end in: seconds before it can be done again, what it is worth, and the plain
+  // blow that stands in for it until then. What they do is in game/fight/majors.js.
+  majors: {
+    harvest: { rest: 14, worth: 350, instead: 'millstone', pose: 'propeller' },
+    blackmoon: { rest: 16, worth: 350, instead: 'meteor', pose: 'tail' },
+  },
   controls: [
     ...MOVE,
     ['HOLD JUMP', 'PROPELLER'],

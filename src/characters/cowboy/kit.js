@@ -41,4 +41,9 @@ export default {
   SD: step('pointblank', 'POINT BLANK'),
   SDS: step('spinwhip', 'SPIN WHIP', ['KISS GOODNIGHT', 130]),
   SDD: step('fanfire', 'FAN THREE', ['EMPTY THE DRUM', 160]),
+  // The great ones: six keys, and a long rest after.
+  SDSDS: step('spinwhip', 'SPIN WHIP'),
+  SDSDSD: step('highnoon', 'TWELVE O CLOCK', ['TWELVE O CLOCK', 350]),
+  DSDSD: step('pointblank', 'POINT BLANK'),
+  DSDSDS: step('stampede', 'STAMPEDE', ['STAMPEDE', 350]),
 };

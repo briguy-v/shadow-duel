@@ -10,7 +10,12 @@ import { line, pen } from './draw-shapes.js';
 
 // What the druid and the cowboy ride, and the druid's wings and staff. A mount's feet are 11 below
 // its centre, like a dog's.
-const COATS = { horse: ['#7a5236', '#3a241a'], stag: ['#8a6a48', '#4a3524'], dragon: ['#3f7d5c', '#24503b'] };
+const COATS = {
+  ghost: ['#f4fff8', '#cfeedd'],
+  horse: ['#7a5236', '#3a241a'],
+  stag: ['#8a6a48', '#4a3524'],
+  dragon: ['#3f7d5c', '#24503b'],
+};
 const curve = (width, [x, y], ...points) => {
   c.lineWidth = width;
   c.beginPath();
@@ -36,7 +41,7 @@ function drawWolf(m) {
   c.restore();
 }
 function drawHoofed(m) {
-  const [coat, dark] = COATS[m.kind],
+  const [coat, dark] = COATS[m.coat || m.kind],
     speed = Math.min(1, Math.abs(m.vx) / 260),
     air = !m.onGround,
     beat = (m.step / 46) * TAU * 0.5,

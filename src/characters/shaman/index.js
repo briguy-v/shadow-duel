@@ -14,6 +14,12 @@ export default {
   hop: { jump: 1.2, reach: 1.18, drop: 1.7 },
   reach: 1.3,
   words: { S: 'STAFF', A: 'CHARM', D: 'THROW', E: 'GUARD' },
+  // What six keys or more end in: seconds before it can be done again, what it is worth, and the plain
+  // blow that stands in for it until then. What they do is in game/fight/majors.js.
+  majors: {
+    hypnosis: { rest: 20, worth: 350, instead: 'staffhook' },
+    worldtree: { rest: 16, worth: 350, instead: 'stafforbit' },
+  },
   controls: [
     ...MOVE,
     ['JUMP, JUMP, JUMP', 'STAY IN THE AIR'],

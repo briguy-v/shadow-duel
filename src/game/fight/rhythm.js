@@ -6,7 +6,7 @@ import { TUNING } from '../core/config.js';
 import { game, p } from '../core/state.js';
 import { award } from './style.js';
 
-const GAP = { S: 0.3, L: 0.62 };
+const GAP = { S: 0.27, L: 0.55 };
 // COMBO SPEED under the board: the beats and the blows together, or they would come apart.
 export const comboPace = () => TUNING.comboSpeed / 100;
 export const gapOf = (letter) => GAP[letter] / comboPace();

@@ -1,6 +1,7 @@
 import { CALLS, LABELS, STRINGS } from '../../characters/boxer/hands.js';
 import { game, p } from '../core/state.js';
 import { kitOf, kitPath } from '../fight/kits.js';
+import { majorOf } from '../fight/majors.js';
 import { COMBOS } from '../fight/rhythm.js';
 
 // Every string with a name, for whoever is being played, in the words of the page under the board.
@@ -11,8 +12,8 @@ const KEYS = {
 const FEET = { k: ['↑D', 'd'], w: ['↓D', 'd'] },
   KIT = { w: ['↑D', 'd'], x: ['↓D', 'd'] };
 const key = ([text, tone]) => `<kbd class="k-${tone}">${text}</kbd>`;
-const row = ([keys, name, ends, path]) =>
-  `<li data-path="${path}">${keys}<span>${name}</span><small>${ends}</small></li>`;
+const row = ([keys, name, ends, path, major]) =>
+  `<li data-path="${path}"${major ? ' class="major"' : ''}>${keys}<span>${name}</span><small>${ends}</small></li>`;
 // Shortest first, and alphabetically by keys within a length.
 const sorted = (paths) => paths.sort((a, b) => a.length - b.length || (a < b ? -1 : 1));
 const spell = (path, special) => [...path].map((q) => key(special[q] || KEYS[q])).join('');
@@ -38,8 +39,11 @@ export function comboList() {
       call[0],
       (bare ? LABELS[STRINGS[path]] : kit[path].label) || '',
       path,
+      !!majorOf(bare ? STRINGS[path] : kit[path].does),
     ]);
   }
+  // The great ones first: they are the point of all the others.
+  rows.sort((a, b) => !!b[4] - !!a[4]);
   return `<h2>ALL ${rows.length} COMBOS</h2><ul>${rows.map(row).join('')}</ul>`;
 }
 

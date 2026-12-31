@@ -413,12 +413,13 @@ function takeHits(n) {
       damage: m.damage + (ambush ? ((p.sneaking || behind) && !n.boss && !n.rival ? 9 : 2) : 0),
       knock: m.knock * (p.blow || 1),
       lift: m.lift,
-      pierce: m.pierce || ambush,
+      pierce: m.pierce || ambush || (m.name === 'orbit' && p.spin?.t > 0.35), // a guard does not hold it for long
+      again: has('chain'),
     });
   if (result === 'blocked') {
     // Steel on a raised guard jars the arm, unless the cut was on the beat
     // or a second blade is already following it.
-    if (!p.onBeat && !p.dualSweep) {
+    if (!p.onBeat && !p.dualSweep && m.name !== 'orbit') {
       p.vx = -p.face * 90;
       p.queued = false;
       p.comboNext = null;

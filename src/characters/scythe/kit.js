@@ -72,4 +72,10 @@ export default {
   x: step('gather', 'GATHER'),
   xS: step('millstone', 'MILLSTONE', ['ROUND UP', 150]),
   xu: step('cyclone', 'CYCLONE', ['HAY BALER', 170]),
+  // The great ones: six keys, and a long rest after.
+  SSSDS: step('tail', 'TAIL WHIP'),
+  SSSDSS: step('harvest', 'THE HARVEST', ['THE HARVEST', 350]),
+  DDSD: step('zip', 'ZIP IN'),
+  DDSDS: step('cyclone', 'CYCLONE'),
+  DDSDSS: step('blackmoon', 'BLACK MOON', ['BLACK MOON', 350]),
 };

@@ -15,7 +15,7 @@ import { flap, ride, steer } from '../fight/mounts.js';
 import { phaseOf } from '../fight/moves.js';
 import { updateAltWeapons } from '../fight/ranged.js';
 import { updateSpecials } from '../fight/specials.js';
-import { moveTime, updateSword } from '../fight/sword.js';
+import { canTurn, moveTime, updateSword } from '../fight/sword.js';
 import { dogDragTarget } from '../foes/beasts.js';
 import { circlePoly, nearby, polygonInfo } from './collision.js';
 import { carryRound, moveContraption, thump } from './contraptions.js';
@@ -272,7 +272,7 @@ export function resolveCollisions() {
   p.groundObject = groundObject;
   p.groundNormal = groundNormal;
   if (grounded) {
-    p.airJumpCharge = p.doubleJump ? 1 : 0;
+    p.airJumpCharge = (p.doubleJump ? 1 : 0) + FIGHTERS[p.who].hop.again;
     if (!previouslyGrounded && p.airTime > 0.05) {
       p.landT = 0.05;
       // Landing cancels the remaining *recovery*, not an active blade sweep.
@@ -530,13 +530,13 @@ export function updatePlayer(dt) {
   if (p.onGround) carryRound(p.groundObject, p, dt);
   const horizontal = steer((keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0)),
     mount = ride();
-  // A committed cut keeps its facing; everything else turns at once.
+  // He faces where he is told to, in the middle of a blow as well: canTurn() has the exceptions.
   // Off a wall he faces the way he is going, whatever is still held, until he comes about.
   // (The wall is still in reach for a moment after he has left it.)
   const settled = p.onGround || p.rope || (p.wall && game.sceneTime - (p.lastWallJumpAt ?? -50) > 0.15);
   if (p.turned && (settled || p.vx * p.face < 20)) p.turned = false;
   p.flipT = settled || p.move || p.hand || p.guardT > 0 ? 0 : Math.max(0, p.flipT - dt);
-  if (horizontal && !p.move && !p.hand && !p.turned) p.face = horizontal;
+  if (horizontal && canTurn() && !p.turned) p.face = horizontal;
   // Holding Down makes a controlled, quiet low stance. At speed, the
   // existing slide still takes precedence, and thin platforms still drop.
   // A slide always ends on its feet: Down must be pressed afresh to crouch.
@@ -725,7 +725,7 @@ export function updatePlayer(dt) {
       p.wallCoyote = 0;
       p.fallApexY = Math.min(p.fallApexY, p.y);
       jumped = true;
-    } else if (!unseen() && p.doubleJump && p.airJumpCharge > 0) {
+    } else if (!unseen() && !mount && p.airJumpCharge > 0) {
       p.airJumpCharge--;
       p.vy = -PHYS.jumpSpeed * 0.91 * (holdingDog ? Math.SQRT1_2 : 1);
       p.onGround = false;
@@ -733,8 +733,13 @@ export function updatePlayer(dt) {
       p.jumpActive = true;
       p.fallApexY = p.y;
       p.doubleJumpFlash = 0.25;
+      // Heels over head, and whatever he was throwing goes round with him.
+      const flips = FIGHTERS[p.who].hop.again > 0;
+      if (flips) p.vx = horizontal ? horizontal * Math.max(Math.abs(p.vx), 190) : p.vx;
       burst(p.x, p.y + 8, '#d7d2f5', 10, 75);
       jumped = true;
+      if (flips)
+        Object.assign(p, { hand: null, flipT: FLIP_TIME, flipDir: horizontal && horizontal !== p.face ? -1 : 1 });
     }
     if (jumped) {
       p.jumpBufferT = 0;

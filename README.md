@@ -1,6 +1,6 @@
 # Timestrike
 
-Seven fighters, 310 rooms, and enemies who guard, feint, flank, panic and learn. Plain HTML, CSS and JavaScript modules; no dependencies, no build step.
+Seven fighters, 310 rooms, and enemies who guard, feint, flank, panic and learn. Plain HTML, CSS and JavaScript modules; no dependencies, no build step. How it is built: [Architecture](ARCHITECTURE.md).
 
 (It was called Shadow / Duel until version two. The repository, the address and the names things are saved under have not changed.)
 
@@ -22,35 +22,130 @@ If you write a tip, a room name or a line for somebody to say, let it hint, neve
 
 **Play:** https://briguy-v.github.io/shadow-duel/
 
-## Fighting
+## Controls
 
-| Input | Move |
-| --- | --- |
-| **S** | Cut, and start the timeline |
-| **Hold S**, release | Heavy cut: breaks guards. Tap **↓** while holding to fake it |
-| **D** | Throw the sword |
-| **↑ + S**, **S**, **↓ + S** face to face | High, middle and low cuts. Good fencers guard one line at a time (`src/game/fight/lines.js`) |
-| **A + D** | Boot: through any guard |
-| **A** | Guard. Raised within 0.15 s of the blow it is a perfect parry; **S** then ripostes |
-| **↑ + S** | Quick thrust straight up. With S held first, a backflip launcher |
-| **↓ + S in the air** | Plunge that bounces off its target |
-| **S** in the air | Somersault cut, all the way round |
-| **S** while reversing direction | Pirouette, striking both sides |
-| **← or → + S** pressed together | Straight lunge |
-| **↑ and ← or → + S** | Diagonal lunge, for enemies above you |
-| **S** while dashing or sliding | Through-cut; low sweep |
+The same four keys for everybody. **S** is what he does up close, **D** is what he does from a distance, **A** is what nobody else can do, and **W** is a rope, for those who carry one.
 
-### Every room
+| Key                        |                                                                           |
+| -------------------------- | ------------------------------------------------------------------------- |
+| **← →**                    | Move. Twice quickly: dash. In the middle of an attack they turn him round |
+| **↑** or **Space**         | Jump. Against a wall, jump off it                                         |
+| **↓**                      | Slide while running, drop through a ledge                                 |
+| **S**, **D**, **A**, **W** | See the table                                                             |
+| **S + D**, **A + S + D**   | Keys of their own, on their own or inside a combo                         |
+| **E**                      | Guard, for whoever has something else on **A**                            |
+| **Q**, **F**               | Whatever came out of a crate                                              |
+| **T**, **P**               | Start the room again, pause                                               |
 
-Three or so of the people in a room carry its keys, bosses always among them, and somewhere there is a star. Both, plus whatever else the room asks for, open the portal. If the nemesis turns up he has to die first (he has two thirds of the health he used to). `src/game/room/quest.js` holds the rules; who carries the keys and where the star is come from `src/levels/quests.js`, which a program wrote after getting to each of them. Rooms made in the editor keep the rules they are given.
+|                  | S, up close                                        | D, from here                                                              | A, only his                                                                                                                   | W                 | Also                                                                                  |
+| ---------------- | -------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------- |
+| **Ninja**        | The sword, in rhythm                               | Throws it                                                                 | Guard. Whatever lands on it, he cuts straight back out of it, and **S**, **D** or **A** in time carries that on               | Rope              | **A + D** boot, **S + D** charge                                                      |
+| **Cowboy**       | The butt of the gun; **↓** boot                    | Shoots where the arrows point; hold to fan. Empty: boot, butt or bullwhip | Reloads                                                                                                                       | Lasso             | **Q** picks up a gun or changes guns. Climbs walls. Slower on his feet                |
+| **Chain scythe** | Whip; **↑** throw; **↓** circle; hold to wind up   | Drags them in; **↑** zip to them; **↓** gather                            | Hold: it goes round him, five cuts a second to everybody on the circle, guard or no guard, and he runs faster. Arrows lean it | Swings from gold  | Hold jump for the propeller. A combo gone wrong tangles him, briefly                  |
+| **Star psychic** | Red blade                                          | Throws it; it returns                                                     | Push; **↓** pull; hold to lift, again to hurl                                                                                 | Teleport, any way | Hold jump to hover. Any arrow twice: blink                                            |
+| **Elf**          | A knife. On somebody who has not seen him, the end | Bow; the longer the draw the further it goes                              | Hold: unseen, but not by bats                                                                                                 |                   | Hold jump to glide                                                                    |
+| **Shaman**       | Staff; hold for a swing all the way round          | Throws it; **↑** updraft; **↓** roots                                     | Tap: one creature is his. Hold: he is it. Beside an animal: ride                                                              |                   | Jump again and again to stay up, never higher. Slower on his feet                     |
+| **Boxer**        | Hands                                              | Feet                                                                      | Hold: slips every blow while his wind lasts. Up close: takes hold                                                             |                   | **↑** twice: a flip, higher. Three hits a life. **↓** over a dropped sword borrows it |
 
-At the end of a room its muns, style, speed and body count flash up (`drawBanner()` in `src/game/draw/draw-style.js`) and are added to the strip above the board.
+What is done with the hands is quicker than what is thrown or shot, except for the elf, who lives by the bow (`TEMPO` in `src/game/fight/sword.js`).
 
-### The combo box
+## Combos
 
-One box for every fighter and every step (`TUNING.comboBox`, half its width in milliseconds; the slider under the board). A press inside it carries the string on; early, or on the wrong key, and the string is over. What makes a long string hard is where the box is: `drift()` in `src/game/fight/rhythm.js` moves it further off the beat with every step after the second. The last blow of a named string sends people further the longer it is (`blowOf()`). In `src/game/fight/kits.js` and `STRINGS`, `A` is A inside a string, `C` is S and D together, and `T` is all three.
+Every key leaves its mark on the bar under the board, and the next one has to land inside the lit box. Early, or on the wrong key, and the combo is over. The box is the same size for everybody and every step; what makes a long combo hard is that the box moves further off the beat with every step after the second. Two sliders under the board change its width and the speed of the whole thing. Every combo your fighter has is listed there too, and lights up as you go.
 
-### The run
+The longer it is, the harder the last blow and the further they fly. A kill with it is worth most of all.
+
+### The great ones
+
+Combos of six keys or more end in something enormous. Its name goes across the sky, it is worth hundreds of style points, and nothing touches him while it lasts. Then it has to rest: the stars at the right of the bar fill up as they come back, and until then the last key is an ordinary blow (NOT YET).
+
+|              | Combo                                             | What happens                                                                               | Rests |
+| ------------ | ------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----- |
+| Ninja        | **S D S D S D**                                   | A thousand cuts: behind each of them in turn, and then they notice                         | 16 s  |
+|              | **S S D S D D**                                   | Eight shadows: four of him run left, four right                                            | 14 s  |
+| Cowboy       | **S D S D S D**                                   | Twelve o'clock: everybody stops, and he has not missed yet                                 | 16 s  |
+|              | **D S D S D S**                                   | Stampede: he whistles                                                                      | 14 s  |
+| Chain scythe | **S S S D S S**                                   | The harvest: all the chain there is goes out, and comes back with everybody in it          | 14 s  |
+|              | **D D S D S S**                                   | Black moon: a blade the size of the room, over and back                                    | 16 s  |
+| Star psychic | **S D S D S A**                                   | Singularity: everything falls into one place, and out again                                | 16 s  |
+|              | **A S S D S D**                                   | Starfall                                                                                   | 14 s  |
+| Elf          | **D D D D S S**                                   | Every arrow in the forest                                                                  | 16 s  |
+|              | **S S D S D S**                                   | The white stag                                                                             | 14 s  |
+| Boxer        | **S S D D S S**, **D S D S D S D S**              | Eight limbs: everybody within reach at once                                                | 16 s  |
+|              | **S S S D S S**, **S S D D D S**, **S D S D S S** | Earthquake: up, and down on one fist                                                       | 14 s  |
+|              | **S S D D D D**, **D S D S S ↓D**                 | Whirlwind: steer it with the arrows                                                        | 14 s  |
+| Shaman       | **S D S D S A**                                   | One in three: a third of the people, dogs and bats on the screen are his for eight seconds | 20 s  |
+|              | **D D D S S S**                                   | World tree: it throws them up, and gives him back a heart                                  | 16 s  |
+
+### The ninja's rhythm
+
+After the first cut, letting go of **S** on a short beat (0.27 s) or a long one (0.55 s) picks the combo.
+
+| Combo     | Rhythm              | Finisher                                        |
+| --------- | ------------------- | ----------------------------------------------- |
+| Swallow   | short, short, long  | Backflip launcher                               |
+| Heron     | short, long, short  | Pirouette into a long thrust, through any guard |
+| Tiger     | long, short, short  | Triple spinning cyclone                         |
+| Mountain  | long, long, short   | High front flip into a smash                    |
+| Hornet    | short, short, short | Flurry of stabs                                 |
+| Crane     | short, long, long   | Rising cut                                      |
+| Wolf      | long, short, long   | Low, long lunge                                 |
+| Avalanche | long, long, long    | Slow, crushing drop                             |
+
+### Swordplay
+
+- Emptying the yellow posture bar breaks a guard and opens a finisher. A red blade cannot be blocked. A blow that glints is real; a fake never does.
+- Good fencers guard one line at a time: **↑ + S** goes high, **S** through the middle, **↓ + S** at the shins.
+- Hold **S** and let go for a heavy cut, which breaks a guard. **↓** while holding fakes it.
+- Cut at the same moment as somebody else and the blades meet. That is a parry too.
+- **↓ + S** in the air plunges and bounces. **S** while turning back strikes both sides. **S** while sliding is a low sweep.
+
+### The boxer
+
+He hits faster than anybody, and hurts them through a guard. A few clean ones knock people out cold for good; the better the fighter, the more it takes. If somebody is at his back and nobody is in front, he turns round by himself. Holding a combo together takes him off the ground and back without breaking it.
+
+Up close **A** takes hold: **S** punch, **D** knee, **← →** walk him about, **A** throw. Anyone who loses his sword fights with the same hands, more slowly.
+
+## Things to ride
+
+A horse (cowboy rooms mostly), a stag, a small dragon, and any dog the shaman has charmed (`src/game/fight/thrall.js`). Walk into the
+horse to get on. She never stops: **←** **→** turn her, **↑** is an enormous jump, **↑** against a wall sends her back off it, **↓** gets off. The dragon
+flies and breathes fire (**S**) and leaves after a while. Being hit costs the ride, not a heart. The code is `src/game/fight/mounts.js` and `src/game/fight/druid.js`.
+
+## Rooms
+
+Rooms 1-20 have a file each, and `src/levels/book-2.js` to `book-5.js` hold twenty each. After them come the campaigns, thirty rooms each, in `src/characters/<name>/rooms.js`, in the order `src/characters/index.js` lists them. All use the same text format. A room with a `who` is always played as that fighter. Rooms with `ropes: true` cannot be crossed without a rope, so there everyone carries one.
+
+A room can name a `theme` (`src/game/draw/theme.js`: forest, harbor, train, circus and twenty more), which paints its stone, its sky and what is behind it, and list `decor`:
+`[kind, column, row, width, height]` for sails, roofs, trunks, lava and so on. None of that can be touched; the ground is always the map, `forms` and `tracks`. A `mark` track is a target that moves.
+
+Three tracks are for the shaman: `seal-paw`, `seal-hand` and `seal-wing` are a plate and the top of the gate it opens (`size` tiles tall),
+worked only by a beast, a person or a bat he controls; `bramble` is a bank of thorns only animals get through.
+A room that cannot be crossed without a rope says `ropes: true`, and then everybody is given one; otherwise only the ninja, the cowboy and the chain scythe have their own.
+
+## Endless
+
+The ENDLESS button starts a corridor that never stops, going right and up, with the dark closing in from behind and speeding up. The ground is made as you go (`src/game/room/endless.js`): chunks of gaps, crumbling bridges, ledges, saws and shafts, guarded by whoever suits how deep you are. Distance and style each keep a best.
+
+**Dark mode** (the DARK button) is the same way seen by a failing light. The circle he can see shrinks by the second and every piece of gold widens it. Gold and enemies' eyes glimmer beyond it.
+
+## Slow time and the gate gun
+
+The hourglass box (used with **Q**) runs everyone but the ninja at 30% speed for five seconds. It is in rooms 7, 11 and 18.
+
+The gate gun (**F**, aimed with the arrows) opens two linked gates on flat stone (`src/game/room/portals.js`). Everything keeps its speed going through, so a long fall becomes a long jump. An arrow that passes through belongs to whoever is on the other side, enemies walk or can be kicked in, and a cut made at one gate lands on anyone standing at the other. It is in rooms 8, 12 and 15. Both turn up in Endless.
+
+## On a phone or tablet
+
+A touch screen gets a full-screen board, a floating stick (put your left thumb down anywhere on the left) and buttons on
+the right, each with its key's letter. Up on the stick jumps, like **↑**, and so does **JUMP**; the pause menu has a switch to make up on the stick only aim. (On a keyboard **↑** always jumps.) **DASH** is the double tap.
+A thumb laid across **A** and **S**, or **A** and **D**, presses both. Power, dual, push and tool buttons appear when there
+is something for them to do. Upright, the controls sit under the board; sideways, in its top corners. The combo bar is always along the bottom of the
+screen. **⟳** lays the game on its side where the app around it will not turn with the phone. **FULL SCREEN** in the pause menu hides the browser's bars on Android; on an iPhone, Share then Add to Home Screen does the same.
+The game pauses when you switch away. The code is `src/game/ui/touch.js`, `src/game/core/screen.js` and `src/game/core/view.js`; the level editor
+is for larger screens only.
+
+## Progress
 
 Each fighter has a campaign of thirty rooms: an hour, deaths included, with its own saved place and its own best time. The first hundred rooms belong to nobody in particular and come in five books of twenty, forty minutes each; they are hidden until **LEVELS → EVERY ROOM IN THE GAME** is switched on. The strip above the board counts the time down and races you against your best finished run and the world record. `BOOKS` and `RUN_LIMIT` are in `src/game/core/run.js`.
 
@@ -62,157 +157,30 @@ There is no server, so the world record lives in `src/game/core/world-record.js`
 
 **The rival** (`src/game/foes/rival.js`) is you: whoever is being played, with a violet scarf. He is in every room marked ★ (`rival: true` in a campaign room, every fourth of the first hundred). Beating him opens the portal (with the keys and the star) and adds 45 seconds. He is back in the next room marked ★ with more moves, and remembers the attack you used most.
 
-### Saved runs
+## Saved runs
 
 Every attempt is saved (the RUNS button, or **R** after dying). A run is its random seed plus the keys pressed and when, so watching one is the game running again, and it takes about 40 KB a minute. Any run can also be raced as a grey shadow.
 
 That only works while nothing outside `COMMANDS` in `src/game/core/input.js` changes a fight and all chance comes from `src/game/core/rng.js`. If the rules change later, old runs may play out differently; the game notices and shows the shadow of what really happened.
 
-### Rooms
-
-Rooms 1-20 have a file each, and `src/levels/book-2.js` to `book-5.js` hold twenty each. After them come the campaigns, thirty rooms each, in `src/characters/<name>/rooms.js`, in the order `src/characters/index.js` lists them. All use the same text format. A room with a `who` is always played as that fighter. Rooms with `ropes: true` cannot be crossed without a rope, so there everyone carries one.
-
-A room can name a `theme` (`src/game/draw/theme.js`: forest, harbor, train, circus and twenty more), which paints its stone, its sky and what is behind it, and list `decor`:
-`[kind, column, row, width, height]` for sails, roofs, trunks, lava and so on. None of that can be touched; the ground is always the map, `forms` and `tracks`. A `mark` track is a target that moves.
-
-Three tracks are for the shaman: `seal-paw`, `seal-hand` and `seal-wing` are a plate and the top of the gate it opens (`size` tiles tall),
-worked only by a beast, a person or a bat he controls; `bramble` is a bank of thorns only animals get through.
-A room that cannot be crossed without a rope says `ropes: true`, and then everybody is given one; otherwise only the ninja, the cowboy and the chain scythe have their own.
-
-### Endless
-
-The ENDLESS button starts a corridor that never stops, going right and up, with the dark closing in from behind and speeding up. The ground is made as you go (`src/game/room/endless.js`): chunks of gaps, crumbling bridges, ledges, saws and shafts, guarded by whoever suits how deep you are. Distance and style each keep a best.
-
-**Dark mode** (the DARK button) is the same way seen by a failing light. The circle he can see shrinks by the second and every piece of gold widens it. Gold and enemies' eyes glimmer beyond it.
-
-### Slow time and the gate gun
-
-The hourglass box (used with **Q**) runs everyone but the ninja at 30% speed for five seconds. It is in rooms 7, 11 and 18.
-
-The gate gun (**F**, aimed with the arrows) opens two linked gates on flat stone (`src/game/room/portals.js`). Everything keeps its speed going through, so a long fall becomes a long jump. An arrow that passes through belongs to whoever is on the other side, enemies walk or can be kicked in, and a cut made at one gate lands on anyone standing at the other. It is in rooms 8, 12 and 15. Both turn up in Endless.
-
-### On a phone or tablet
-
-A touch screen gets a full-screen board, a floating stick (put your left thumb down anywhere on the left) and buttons on
-the right, each with its key's letter. Up on the stick jumps, like **↑**, and so does **JUMP**; the pause menu has a switch to make up on the stick only aim. (On a keyboard **↑** always jumps.) **DASH** is the double tap.
-A thumb laid across **A** and **S**, or **A** and **D**, presses both. Power, dual, push and tool buttons appear when there
-is something for them to do. Upright, the controls sit under the board; sideways, in its top corners. The combo bar is always along the bottom of the
-screen. **⟳** lays the game on its side where the app around it will not turn with the phone. **FULL SCREEN** in the pause menu hides the browser's bars on Android; on an iPhone, Share then Add to Home Screen does the same.
-The game pauses when you switch away. The code is `src/game/ui/touch.js`, `src/game/core/screen.js` and `src/game/core/view.js`; the level editor
-is for larger screens only.
-
-### Playing as someone else
-
-The button with your fighter's name (or the pause menu) offers seven, each with thirty rooms of his own. The other six are in them
-as enemies (`w u q l E f z` in a room map), harder to put down than anyone else of their kind. Who they are is in `src/characters`, a folder each, and its README says how to add one; what a skill lets anyone do is in `src/game/fight/heroes.js`. A chain is an entry in `src/game/fight/moves.js` like any cut, so it works on every
-enemy, crate, button and boss; bullets and arrows fly on their own (`world.playerArrows`). Saved runs remember who was playing.
-Each has his own best times.
-
-| | S, up close | D, from here | A, only his | W | E | Also |
-| --- | --- | --- | --- | --- | --- | --- |
-| Ninja | The rhythm combos | Throw the sword | Guard and parry; after a perfect parry he cuts back by himself, and **S**, **D** or **A** in time carries it on | Rope | Dual | |
-| Cowboy | The butt of the gun; **↓** boot | Shoot where the arrows point; hold to fan. Empty: a boot, the butt or a bullwhip, slowly | Reload | Lasso | Guard | **Q** picks up a gun at his feet, or changes guns; **F** uses what came out of a crate. Two pistols, shotguns and tommy guns in some rooms, and off cowboys he beats (`src/game/fight/guns.js`). Climbs walls. Does not run as fast as the rest |
-| Chain scythe | Whip, up, circle; **↑** throw; **↓** circle; hold to wind up | Drag them in, harder on the run; **↑** zip to them; **↓** gather | Spin it round himself, and run faster with it; the arrows lean it | Swing from gold | Guard | Hold jump for the propeller. A missed string tangles him for a moment. A second scythe doubles everything |
-| Star psychic | Spinning cuts | Throw; it returns | Push; **↓** pull; hold to lift, again to hurl | Teleport, whichever way you hold | Guard | Hold jump to hover. Double tap any arrow to blink |
-| Elf | The knife. On somebody who has not seen him it is the end, and he stays hidden unless somebody near was facing it | Shoot where the arrows point; the longer the draw the further it goes | Hold: nobody sees him but bats and himself, jumping too, but not gliding | free | Guard | Hold jump to glide, and **D** shoots left or right |
-| Shaman | Staff; hold for a swing all the way round | Throw the staff; **↑** updraft; **↓** roots | Tap: one creature is his, and goes for whoever is nearest. Hold: play as it. Tap beside an animal: ride | free | Guard | Jump again and again to stay up, never higher. Does not run as fast as the rest. In the code he is still `druid` |
-| Boxer | Hands | Feet | Held by itself: slips every blow, while his balance lasts. Up close, takes hold | free | | Three hits a life. The best strings end in a splash (`src/game/fight/splash.js`). Walks over a dropped sword to borrow it |
-
-Strings are made of the same keys and mean the same things. The page lists every one of them under the board (`src/game/ui/combo-list.js`).
-
-The strings for the cowboy, the chain, the elf and the psychic are in each one's `kit.js`. The
-strip under the board (`src/game/draw/draw-rhythm.js`) is the same for everybody: what was pressed and when, the window for the next key, and what it would do.
-
-### Things to ride
-
-A horse (`3` in a map, cowboy rooms mostly), a stag (`4`), a small dragon (`5`) and any dog the shaman has charmed (`src/game/fight/thrall.js`). Walk into the
-horse to get on. She never stops: **←** **→** turn her, **↑** is an enormous jump, **↑** against a wall sends her back off it, **↓** gets off. The dragon
-flies and breathes fire (**S**) and leaves after a while. Being hit costs the ride, not a heart. The code is `src/game/fight/mounts.js` and `src/game/fight/druid.js`.
-
-### Bare hands
-
-With no sword left, Muay Thai and judo take over, and the boxer has nothing else. Nothing here kills; it drops, stuns, shoves or disarms (enough clean hits from the boxer do knock a fighter out for good), and any clean hit or throw knocks loose the key its target carries. Moves are in `src/characters/boxer/hands.js`, and what they do in `src/game/fight/karate.js`, poses in `src/game/draw/draw-hands.js`.
-
-| Input | Move |
-| --- | --- |
-| **S** ×5 | Jab, cross, hook, uppercut, leaping hook. An arrow held on the third makes it an elbow |
-| **D**, **D**, **D** | Kick (a knee up close, a push kick from afar), spinning back kick, axe kick |
-| **S D S S D** | Jab, low kick, cross, hook, head kick |
-| **S D S S S** | Jab, low kick, cross, shovel hook, haymaker |
-| **S S D D S S** | Jab, cross, body hook, knee, elbow, spinning elbow |
-| **S S D S** | Jab, cross, body hook, overhand |
-| **S S S S D** | Ends in a head kick |
-| **D S S D** | Kick, cross, hook, head kick |
-| **D S D S S** | Kick, cross, knee, elbow, uppercut |
-| **S S S D**, **S D D D**, **D S D D** | Ends in a scorpion kick |
-| **D D S**, **S D D S** | Ends in a superman punch: stuns, and knocks the weapon loose |
-| Hold **S**, let go | Charged uppercut. Fully loaded, it knocks the weapon loose |
-| **↓ + S** | Body jab; again, body hook, through a guard |
-| **↑ + S**, **↑ + D** | Rising uppercut, flip kick. Both kill bats |
-| **↑ + S** already in the air | Punch straight up |
-| **↓ + D** in the air | Heel straight down; springs back up off whoever it hits |
-| **S ↓D**, **D ↑D** | Two-hit strings: jab and sweep, kick and flip kick |
-| **S S ↑S**, **S ↓S ↑S**, **S ↓S S**, **S D ↓D** | Three-hit strings |
-| **S ↓S D S** | Jab, body hook, knee, spinning elbow |
-| **S D S D S** | Jab, low kick, cross, back kick, superman punch |
-| **D S D S S D** | Kick, cross, knee, elbow, uppercut, head kick |
-| **D S D S S S D S** | Kick, cross, knee, elbow, uppercut, hook, low kick, overhand |
-| **S** just after a block | Overhand counter |
-| **S** dashing, or in the air from far off | Superman punch |
-| **S** and **D** in the air | A string of their own (paths starting with `a` in `STRINGS`): jab, cross, hook, diving elbow, tornado kick |
-| **A** up close, or **A** down and then **S** | Take hold (`src/game/fight/clinch.js`). Then **S** punch, **D** knee, **←** **→** walk them, **A** throw; hold a direction to choose the side |
-| **A** just as a blow arrives | Catch them with a full grip, whatever they were holding |
-| **A** held | Blocks fists, kicks and a shield bash. No use against anything with an edge, or a bullet |
-| **A + D** | Sweep, often a foot sweep, outer reap or scissor sweep |
-| **↓ + D** | Plain low sweep |
-
-A strike on its own runs at three quarters of the speed of one inside a string (`ALONE`).
-
-The seven takedowns are `HOLDS` in `src/game/fight/karate.js` (where they send the enemy) and `HOLD_ART` in `src/game/draw/draw-hands.js`
-(what he does): shoulder throw, stomach throw, back throw, outer reap, foot sweep, scissor sweep and flying
-guillotine. The same one never comes twice running.
-
-Thrown and swept fighters drop their weapon and get up again. Take it before they do. The strings are one table,
-`STRINGS` in `src/characters/boxer/hands.js`. The boxer's campaign is bare hands only: there, dropped blades break.
-
-### Combos
-
-Swings and beats count from the moment S is released. After a cut, release S again as the line crosses a lit beat. The window is ±65 ms (adjustable under Tuning). Each gap is short (210 ms) or long (460 ms):
-
-| Combo | Rhythm | Finisher |
-| --- | --- | --- |
-| Swallow | short, short, long | Backflip launcher |
-| Heron | short, long, short | Pirouette into a long thrust, through any guard |
-| Tiger | long, short, short | Triple spinning cyclone |
-| Mountain | long, long, short | High front flip into a smash |
-| Hornet | short, short, short | Flurry of stabs |
-| Crane | short, long, long | Rising cut |
-| Wolf | long, short, long | Low, long lunge |
-| Avalanche | long, long, long | Slow, crushing drop |
-
-Press off the beat and the combo drops, with 200 ms added to the cooldown; the next press starts a new one. Two swords waive the penalty, and while running forward they swipe twice as fast (hold S to keep swiping). The second blade has its own part: it crosses the first on plain cuts, opposes it in spins and flips, follows it in lunges, and turns to cover your back when someone is behind you (`offStroke` in `src/game/fight/moves.js`). Rhythms are defined in `src/game/fight/rhythm.js`.
-
-Emptying the yellow posture bar breaks a fighter's guard and opens a finisher. A red blade cannot be blocked. A blow that glints is real; a fake never glints. 
-Cut at the same moment as an enemy and the blades meet: a parry, with **S** ready to riposte. The window is 0.16 s from letting go of S, 0.1 s against a red blade. A heavy cut that meets a trained blade can lock with it: tap S to win.
-
 ## Enemies
 
-| Tier | Who | Behaviour |
-| --- | --- | --- |
-| 0 | Novice | Wide, committed swings. Panics when a friend falls. Runs into mines |
-| 1 | Ninja, archer | Guards in beats, keeps its distance, warns others |
-| 2 | Assassin, jetpack ninja | Works round behind you, waits for openings, fakes |
-| 3 | Samurai, knight | Learns an opening you use three times in four, and how you defend |
+| Tier | Who                     | Behaviour                                                           |
+| ---- | ----------------------- | ------------------------------------------------------------------- |
+| 0    | Novice                  | Wide, committed swings. Panics when a friend falls. Runs into mines |
+| 1    | Ninja, archer           | Guards in beats, keeps its distance, warns others                   |
+| 2    | Assassin, jetpack ninja | Works round behind you, waits for openings, fakes                   |
+| 3    | Samurai, knight         | Learns an opening you use three times in four, and how you defend   |
 
 Every book of twenty ends in a boss. You can take three hits in those rooms, five against the Abbot.
 
-| Room | Boss | What works |
-| --- | --- | --- |
-| 20 | The Cyclops | Strike while he recovers. Below half health his fists send waves along the floor: jump them |
-| 40 | The Twins | Beat one and he kneels. Beat the other within twelve seconds or his brother is back |
-| 60 | The Abbot | Bare hands only. Go for whichever of head and body he is not covering, beat him to the punch, take hold of him, or hit him while he is out of breath |
-| 80 | The Paper Dragon | Hook a gold plate with **W**, climb the rope, cut the plate. With all of them gone it falls: go for the head |
-| 100 | Your nemesis | One sword, then two, then three of him. Only one is real |
+| Room | Boss             | What works                                                                                                                                           |
+| ---- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 20   | The Cyclops      | Strike while he recovers. Below half health his fists send waves along the floor: jump them                                                          |
+| 40   | The Twins        | Beat one and he kneels. Beat the other within twelve seconds or his brother is back                                                                  |
+| 60   | The Abbot        | Bare hands only. Go for whichever of head and body he is not covering, beat him to the punch, take hold of him, or hit him while he is out of breath |
+| 80   | The Paper Dragon | Hook a gold plate with **W**, climb the rope, cut the plate. With all of them gone it falls: go for the head                                         |
+| 100  | Your nemesis     | One sword, then two, then three of him. Only one is real                                                                                             |
 
 Rooms 21 to 99 mix one-screen rooms with larger ones that scroll. Arrows at the edge of the screen point to
 what you still need. Things to use there:
@@ -231,17 +199,17 @@ Ice refuses the hook.
 
 From room 24 on, some guards are specialists:
 
-| Who | What it does | What works |
-| --- | --- | --- |
-| Spearman | Strikes at nearly twice a katana's reach | Get inside the point, or slide under the thrust and jump the sweep |
-| Star thrower | Two quick stars, then springs away | Guard or cut as they arrive to send them back |
-| Tower shield | Nothing gets through the front. The bash only knocks you back, to set up the stab | Behind, above, a throw, a side kick, or while its blade is out |
-| Chain and scythe | Throws it straight out, brings it over the top, or whirls it round his feet | Duck the throw, parry the overhead, jump the whirl. Go in while it comes home |
-| Gunslinger | Six shots along a thin red line, sometimes three at once, then a two second reload | Duck or slide under the line, or parry the bullet back. Go in on the click |
-| Star psychic | Spins, pushes you away, pulls you in, throws a blade that returns, and blinks to a new side as he attacks | Smoke shows where he will be, a raised hand what he will do. Guard to brace, parry the blade back, parry the dive from either side |
-| The other six | A ninja, a cowboy, a chain scythe, a star psychic, an elf, a boxer or a shaman, with a name over his head. The elf shoots along a thin green line and is hard to see between arrows. The boxer's light punches only rock you, but the fourth in a row, or the big one, ends it | What works on you |
-| Berserker | Two blades, three cuts in a row, no guard. Faster once hurt | Move or parry, then strike after the third |
-| The Unbroken | Slow, and steel only rings on it. Once it has seen you it keeps coming | A dozen good cuts crack the plate, and then it falls to one. Or walk away. It never carries a key |
+| Who              | What it does                                                                                                                                                                                                                                                                   | What works                                                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Spearman         | Strikes at nearly twice a katana's reach                                                                                                                                                                                                                                       | Get inside the point, or slide under the thrust and jump the sweep                                                                 |
+| Star thrower     | Two quick stars, then springs away                                                                                                                                                                                                                                             | Guard or cut as they arrive to send them back                                                                                      |
+| Tower shield     | Nothing gets through the front. The bash only knocks you back, to set up the stab                                                                                                                                                                                              | Behind, above, a throw, a side kick, or while its blade is out                                                                     |
+| Chain and scythe | Throws it straight out, brings it over the top, or whirls it round his feet                                                                                                                                                                                                    | Duck the throw, parry the overhead, jump the whirl. Go in while it comes home                                                      |
+| Gunslinger       | Six shots along a thin red line, sometimes three at once, then a two second reload                                                                                                                                                                                             | Duck or slide under the line, or parry the bullet back. Go in on the click                                                         |
+| Star psychic     | Spins, pushes you away, pulls you in, throws a blade that returns, and blinks to a new side as he attacks                                                                                                                                                                      | Smoke shows where he will be, a raised hand what he will do. Guard to brace, parry the blade back, parry the dive from either side |
+| The other six    | A ninja, a cowboy, a chain scythe, a star psychic, an elf, a boxer or a shaman, with a name over his head. The elf shoots along a thin green line and is hard to see between arrows. The boxer's light punches only rock you, but the fourth in a row, or the big one, ends it | What works on you                                                                                                                  |
+| Berserker        | Two blades, three cuts in a row, no guard. Faster once hurt                                                                                                                                                                                                                    | Move or parry, then strike after the third                                                                                         |
+| The Unbroken     | Slow, and steel only rings on it. Once it has seen you it keeps coming                                                                                                                                                                                                         | A dozen good cuts crack the plate, and then it falls to one. Or walk away. It never carries a key                                  |
 
 Only one enemy attacks at a time in rooms 1–6, two after that.
 
@@ -252,36 +220,20 @@ keep moving. One on one, a light cut from any of them can be a graze that costs 
 
 EDIT opens it over the game. Pick something from a drawer and put it in the room: ground, curves, people, machines, scenery, or a whole castle at a time. Rooms can be any size up to 260 by 130 tiles. Everything can be selected, moved, changed and undone; any of the game's own rooms can be opened as a copy; PLAY IT tries it, and SHARE gives the whole room as text. The code is `src/editor`.
 
-## How it is put together
-
-```
-src/
-  engine/       seven engines that know nothing about this game: core, physics, maps, characters, ai, scoring, render
-  characters/   who can be played: a folder of data each
-  levels/       rooms for anyone, and what each letter on a map means
-  editor/       the room editor
-  game/         Timestrike itself, on top of all that
-    core/       the clock, input, saved runs, state      fight/   weapons, moves, strings
-    foes/       everyone else, and what they think       room/    ground, machines, goals
-    draw/       everything on the board                  ui/      everything round it
-  main.js       starts it
-examples/alley/ another small game out of the same engines
-```
-
-Each engine has a README with what it is responsible for and everything it offers; start at [src/engine](src/engine/README.md). To use one elsewhere, copy its folder and `core`. Timestrike hands its own numbers and rules to them in thin files (`game/room/collision.js`, `game/foes/nav.js`, `game/fight/style.js`, `game/draw/theme.js`), and that is where to override anything.
-
-Plans are in [TODO.md](TODO.md).
-
-## Tuning
-
-- `src/game/fight/moves.js`: every move's timing, arc and force. Drawing and collision both read it.
-- `src/game/foes/profiles.js`: each fighter's numbers.
-- `src/game/foes/minds.js`: decisions. `src/game/fight/duel.js`: posture, clashes, locks. `src/game/foes/ninjas.js`: movement and landing blows.
-- Rooms are text maps in `src/levels/`; the symbol key is at the top of `src/levels/format.js`.
-
-## Run locally
+## Working on it
 
 ```sh
 npm start   # http://localhost:8000
 npm test
 ```
+
+| To change                                 | Look in                                                                            |
+| ----------------------------------------- | ---------------------------------------------------------------------------------- |
+| Who somebody is, his combos, his rooms    | `src/characters/<name>`; [how to add one](src/characters/README.md)                |
+| How long a blow takes, how far it reaches | `src/game/fight/moves.js`, and `hands.js` for the boxer                            |
+| The great ones                            | `src/game/fight/majors.js` and `src/game/draw/draw-majors.js`                      |
+| How enemies think                         | `src/game/foes/minds.js`; their numbers are in `profiles.js`                       |
+| A room                                    | The editor, or the text maps in `src/levels`; the key is at the top of `format.js` |
+| Speeds, windows, gravity                  | `src/game/core/config.js`                                                          |
+
+[ARCHITECTURE.md](ARCHITECTURE.md) explains how it fits together, [src/engine](src/engine/README.md) the engines it stands on, and [TODO.md](TODO.md) what comes next. Pushing to `main` puts it on GitHub Pages.

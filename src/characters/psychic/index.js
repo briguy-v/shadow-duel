@@ -15,6 +15,12 @@ export default {
   hover: { lasts: 0.95, sink: 6, lift: 0 }, // hold jump, and he hangs there
   reach: 1.4,
   words: { S: 'SLASH', A: 'PUSH', D: 'THROW', E: 'GUARD', W: 'TELEPORT' },
+  // What six keys or more end in: seconds before it can be done again, what it is worth, and the plain
+  // blow that stands in for it until then. What they do is in game/fight/majors.js.
+  majors: {
+    singularity: { rest: 16, worth: 350, instead: 'nova' },
+    starfall: { rest: 14, worth: 350, instead: 'saberthrow' },
+  },
   controls: [
     ...MOVE.filter(([, does]) => does !== 'DASH'),
     ['HOLD JUMP', 'HOVER'],

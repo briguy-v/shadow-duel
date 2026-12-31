@@ -13,6 +13,7 @@ import { makeNoise, strainFighter, woundFighter } from './duel.js';
 import { GUNS, freshGun, pistol, sendBullets } from './guns.js';
 import { handChord } from './karate.js';
 import { dropString, kitGoes, kitOf, kitPath, peekKit, takeStep } from './kits.js';
+import { beginMajor, majorOf, majorReady, updateMajor } from './majors.js';
 import { PLAYER_MOVES, phaseOf } from './moves.js';
 import { aimWeapon, bowDrawDown, bowDrawUp, cancelAltWeapon, looseArrow } from './ranged.js';
 import { blowOf, comboPace, gapOf, missStep, tooSoon } from './rhythm.js';
@@ -126,11 +127,15 @@ export function reload() {
   g.burst = 0;
   g.held = -1;
 }
-function shoot(wild, name = GUNS[gun().kind].move) {
+function shoot(wild, name = GUNS[gun().kind].move, inString = false) {
   const g = gun(),
     spec = GUNS[g.kind];
   if (!armed() || p.staggerT > 0 || p.guardT > 0 || g.reload > 0) return false;
-  if (p.move && phaseOf(p.move, moveTime()).name !== 'recover') return false;
+  const now = p.move && phaseOf(p.move, moveTime());
+  if (now && now.name !== 'recover') return false;
+  // One pistol, one hammer: fanning it is quicker than pulling it, and three at once quicker still.
+  if (now && p.move.shot && pistol(g) && !(g.burst > 0) && now.k < (inString ? 0.45 : wild > 0.2 ? 0.5 : 0.85))
+    return false;
   if (p.move?.name === 'blast' && phaseOf(p.move, moveTime()).k < 0.8) return false; // a pump takes as long as it takes
   if (g.rounds <= 0) {
     // Nothing in it. Nobody will do it for him.
@@ -223,7 +228,7 @@ export function judge(token) {
   if (early) missStep();
   else p.lost = { at: game.sceneTime, path: p.kitPath }; // it may yet turn out to be half of a chord
   dropString();
-  return !((early || unfinished) && tangle(0.6));
+  return !((early || unfinished) && tangle(0.14));
 }
 function tangle(seconds) {
   if (!has('chain')) return false;
@@ -278,8 +283,20 @@ export const threatened = () =>
       Math.abs(n.y - p.y) < 50,
   );
 function playKit(token) {
-  const next = peekKit(token);
-  if (!next) return false;
+  let next = peekKit(token);
+  if (!next || world.major) return false;
+  const major = majorOf(next.does);
+  if (major && majorReady(next.does)) {
+    p.slashCD = 0;
+    p.move = null;
+    if (!startSwordStrike(major.pose || 'conjure')) return false;
+    p.forceT = 0.5;
+    beginMajor(next.does, next.call[0]);
+    takeStep({ ...next, call: null }, 0.4);
+    return true;
+  }
+  // Not rested yet: it is only the next blow.
+  if (major) next = { ...next, does: major.instead, call: ['NOT YET', 30] };
   if (next.does === 'dagger' && game.sceneTime < p.stabAt) return false;
   p.nextBlow = blowOf(next.path, !!next.call);
   if (p.weaponHold) cancelAltWeapon();
@@ -305,9 +322,9 @@ function playKit(token) {
     if (!startSwordStrike('conjure')) return false;
     looseArrow(TRICKS[does](p.face), 0.7);
   } else if (does === 'fanfire') {
-    if (!shoot(0.06)) return false;
+    if (!shoot(0.06, undefined, true)) return false;
     gun().burst = 2;
-  } else if (shots ? !shoot(0, does) : !startSwordStrike(does)) return false;
+  } else if (shots ? !shoot(0, does, next.path.length > 1) : !startSwordStrike(does)) return false;
   if (does === 'dagger') p.stabAt = game.sceneTime + STAB_REST;
   takeStep(next, p.slashDuration);
   return true;
@@ -545,19 +562,30 @@ export function gatherSpeed(move) {
 // A: the scythe goes round him on the end of its chain, very fast, and drags him along with it. The
 // arrows tip the whole plate over; it has weight, so it leans late and comes back late. Bullets go
 // straight through it. Going up is the other one: hold jump.
-export const SPIN_RATE = 31;
-const SPIN_LASTS = 1.15,
-  SPIN_REST = 0.4;
+export const SPIN_RATE = 33;
+export const SPIN_LASTS = 1.4;
+const SPIN_REST = 0.15;
+// Asked for in the middle of something else, it starts the moment that is over, for as long as A is down.
+const spinning = () => p.move?.name === 'orbit';
 function orbit() {
-  if (p.dead || p.rope || p.staggerT > 0 || p.guardT > 0 || p.batCarrier || unseen() || busy()) return;
+  p.spinAsked = true;
+  if (spinning() || p.dead || p.rope || p.staggerT > 0 || p.batCarrier || unseen() || busy()) return;
   if (game.sceneTime < Math.max(p.tangled || 0, p.spinAt || 0)) return;
+  p.guardT = 0;
   dropString();
   p.move = null;
   p.slash = p.slashCD = 0;
   if (!startSwordStrike('orbit')) return;
+  p.spunAt = game.sceneTime;
   p.spin = { a: 0, tilt: 0, v: 0, again: 0, t: 0 };
+  p.spinAsked = false;
 }
 function updateOrbit(dt) {
+  const since = p.keyAt?.KeyA ?? 0;
+  if (!keys.has('KeyA')) p.spinAsked = false;
+  // Pressed as a step of a string and never let go: he meant the other thing as well.
+  else if (has('chain') && since > (p.spunAt || 0) && game.sceneTime - since > 0.4) p.spinAsked = true;
+  if (p.spinAsked && !spinning()) orbit();
   const s = p.spin;
   if (p.move?.name !== 'orbit' || !s) return;
   const way = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0),
@@ -573,7 +601,7 @@ function updateOrbit(dt) {
     p.slashSerial++;
   }
   if (keys.has('KeyA') && s.t < SPIN_LASTS) return;
-  p.slash = Math.min(p.slash, p.slashDuration * 0.08);
+  p.slash = Math.min(p.slash, p.slashDuration * 0.05);
   p.spinAt = game.sceneTime + SPIN_REST;
 }
 function updateChain(dt) {
@@ -717,8 +745,10 @@ const FORCES = {
 function think(token) {
   const next = peekKit(token);
   // In the middle of a string his mind does not need the rest.
-  if (!next || p.dead || (p.forceCD > 0 && next.path.length < 2) || p.staggerT > 0 || unseen()) return;
+  if (!next || p.dead || world.major || (p.forceCD > 0 && next.path.length < 2) || p.staggerT > 0 || unseen()) return;
   p.forceCD = 0;
+  const major = majorOf(next.does);
+  if (major) return void playKit(token);
   FORCES[next.does]();
   takeStep(next, 0.35);
 }
@@ -980,6 +1010,7 @@ export function smoke(x, y) {
 
 // ---------------------------------------------------------------- each tick
 export function updateHero(dt) {
+  updateMajor(dt);
   updateSplashes(dt);
   updateGunDrops(dt);
   p.slipT = Math.max(0, (p.slipT || 0) - dt);

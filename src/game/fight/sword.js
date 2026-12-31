@@ -15,7 +15,6 @@ import { lineOpenForRope } from '../room/rope.js';
 import { staffUp } from './druid.js';
 import { fallenBody, makeNoise, openToFeint, strikeFighter } from './duel.js';
 import {
-  SPIN_RATE,
   aimChain,
   bladeStep,
   chainUp,
@@ -29,7 +28,7 @@ import {
   shoots,
 } from './heroes.js';
 import { answerBare, askBlock, releaseHand, slip, slips, startBlock, startHand } from './karate.js';
-import { dropString, kitGoes, kitPath } from './kits.js';
+import { dropString, kitGoes, kitPath, takeStep } from './kits.js';
 import { lineOf, noteLine } from './lines.js';
 import { PLAYER_MOVES, offMode, offStroke, phaseOf, strokeAt, total } from './moves.js';
 import { comboPace, endBeat, startBeat, tapBeat } from './rhythm.js';
@@ -45,16 +44,26 @@ const CHARGE_AFTER = 0.26,
   AIR_PUSH = 38, // speed a swing adds to a jump
   AIR_PUSH_CAP = 300,
   FLOURISH = 0.55,
-  OFF_BEAT = 0.2, // extra cooldown for a swing that missed the rhythm
+  OFF_BEAT = 0.04, // extra cooldown for a swing that missed the rhythm
   GUARD_REGEN = 34;
 
-const TEMPO = 1.16; // how much faster than their written times blows are struck
+// How much faster than their written times blows are struck. What reaches across the room is slower than
+// what does not, except for the elf, who lives by it.
+const TEMPO = { near: 1.36, far: 0.8, bow: 1.16 };
+const far = (m) => m.shot || m.thrown || m.shape === 'cast' || m.shape === 'twin';
+const tempoOf = (m) => (has('bow') ? TEMPO.bow : far(m) && m.name !== 'conjure' ? TEMPO.far : TEMPO.near);
 const DRAWN_ANGLE = -2.16; // where a held blade waits, as drawn in draw-figure.js
 export const armed = () =>
   p && !p.dead && game.state === 'playing' && !unseen() && bladed() && !p.swordLost && !game.lock;
 // The elf keeps a knife by the bow.
 export const bladed = () => p.weaponMode === 'katana' || has('bow');
 export const moveTime = (a = p) => (a.move ? (1 - a.slash / Math.max(0.001, a.slashDuration)) * total(a.move) : 0);
+
+// Whoever is swinging may still change his mind about which way. Not with somebody in his hands, and
+// not in the first moment of an answer, which goes to whoever asked.
+export const canTurn = () =>
+  !(p.hand && (p.hand.target || p.hand.move.name === 'grab')) &&
+  !(p.move && (p.move.name === 'execute' || (p.kitPath?.[0] === 'A' && has('blade') && moveTime() < 0.16)));
 
 // ---------------------------------------------------------------- choosing a move
 const brokenFoe = () =>
@@ -116,7 +125,7 @@ const OPENERS = new Set([
 export function startSwordStrike(name, { onBeat = false, perfect = false, drawn = false } = {}) {
   if (!armed() || p.staggerT > 0 || p.guardT > 0) return false;
   const horizontal = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0);
-  if (horizontal && !p.move) p.face = horizontal;
+  if (horizontal && canTurn()) p.face = horizontal;
   let wanted = name || chooseMove();
   p.blow = p.nextBlow || 1;
   const steps = p.nextBlow;
@@ -148,15 +157,15 @@ export function startSwordStrike(name, { onBeat = false, perfect = false, drawn 
   const pace = rushing()
     ? 2
     : (keepsWeapon() && p.specials.dual.active > 0 ? 1.6 : 1) *
-      (move.links ? (p.twin ? 0.86 : 0.74) + 0.28 * p.whirl : 1) * // a chain takes its time
-      (move.hook ? 1.3 : 1) *
-      (move.name === 'orbit' ? 0.8 : 1) *
-      (p.slowClub ? 0.62 : 1);
+      (move.links && !far(move) ? 1.4 + 0.3 * p.whirl : 1) * // the faster a chain is going, the faster it goes
+      (move.hook && !far(move) ? 1.15 : 1) *
+      (move.name === 'orbit' ? 0.62 : 1) *
+      (p.slowClub ? 0.85 : 1);
   if (move.links) gatherSpeed(move);
   if (move.thrown) p.castAngle = clamp(p.castAngle, -1.6, 1.6);
   // Everything is brisk, and each step of a string is brisker than the last.
   p.flow = game.sceneTime < (p.flowUntil || 0) ? Math.min(4, (p.flow || 0) + 1) : 0;
-  p.slashDuration = total(move) / (TUNING.swingSpeed / 100) / comboPace() / pace / (TEMPO + p.flow * 0.05);
+  p.slashDuration = total(move) / (TUNING.swingSpeed / 100) / comboPace() / pace / (tempoOf(move) + p.flow * 0.05);
   p.flowUntil = game.sceneTime + p.slashDuration + 0.45;
   // A blade already drawn back by the press has most of its wind-up behind it.
   const ready = drawn ? Math.min((game.sceneTime - p.swordHoldAt) / total(move), (0.6 * move.windup) / total(move)) : 0;
@@ -174,7 +183,7 @@ export function startSwordStrike(name, { onBeat = false, perfect = false, drawn 
   p.missed = false;
   p.finisher = move.damage > 1;
   p.comboNext = move.next || null;
-  p.comboUntil = game.sceneTime + p.slashDuration + COMBAT.singleRecovery + OFF_BEAT + 0.25;
+  p.comboUntil = game.sceneTime + p.slashDuration + COMBAT.singleRecovery + OFF_BEAT + 0.55;
   if (move.name === 'riposte') p.riposteUntil = -1;
   if (move.name === 'plunge') p.vy = Math.max(p.vy, 260);
   if (move.name === 'rise' && p.onGround) p.vx *= 0.6;
@@ -280,12 +289,18 @@ export function boot() {
   return startSwordStrike('boot');
 }
 // The ninja does not wait to be asked: the parry is the first half of a cut.
-function cutBack(from) {
+// Off a plain block it is a quick one, off the back foot: the string that follows is the same.
+function cutBack(from, late = false) {
   if (!has('blade') || p.swordLost || p.dualSweep || Math.hypot(from.x - p.x, from.y - p.y) > 78 || from.stun === undefined) return; // prettier-ignore
   p.face = Math.sign(from.x - p.x) || p.face;
   Object.assign(p, { guardT: 0, move: null, slash: 0, slashCD: 0, swordHeld: false, charge: 0, beat: null });
   dropString();
-  kitKey('A');
+  if (!late) return kitKey('A');
+  p.vx = p.face * 60;
+  p.transformGrace = Math.max(p.transformGrace, 0.2);
+  if (!startSwordStrike('backhand')) return;
+  takeStep({ path: 'A', label: 'BACK AT YOU' }, p.slashDuration);
+  award('BACK AT YOU', 30);
 }
 export function rewardParry(from) {
   p.riposteUntil = game.sceneTime + 0.7;
@@ -324,7 +339,7 @@ export function spendGuard(cost, from) {
   world.defences.push('guard');
   sparks((from.x + p.x) / 2, (from.y + p.y) / 2 - 5, -push, 7);
   makeNoise(p.x, p.y, 240);
-  if (p.posture > 0) return;
+  if (p.posture > 0) return cutBack(from, true);
   p.posture = 45;
   p.guardT = 0;
   p.guardCD = 0.7;
@@ -508,14 +523,13 @@ export function slashHits(o, extra = 0) {
 // the way it has come since the last look. The chain itself only stings close to the hand.
 const HEAD = 15;
 function chainHits(o, extra, through) {
+  if (p.move.name === 'orbit' && p.spin) return spinHits(o, through);
   const t = moveTime(),
     r = (o.item !== undefined ? 13 : Math.max(0, o.r || 0)) + clamp(extra * 0.42, 0, 5),
-    open = (from) => through || lineOpenForRope(from, o.mirror || o),
-    spin = p.move.name === 'orbit' && p.spin;
+    open = (from) => through || lineOpenForRope(from, o.mirror || o);
   for (let i = 0; i < 6; i++) {
     const back = i * 0.0028,
-      a = spin && { ...p, spin: { ...spin, a: spin.a - back * SPIN_RATE } },
-      s = strokeAt(a || p, p.move, Math.max(p.move.windup, t - (spin ? 0 : back))),
+      s = strokeAt(p, p.move, Math.max(p.move.windup, t - back)),
       lean = Math.atan2(s.tip.y - s.hand.y, s.tip.x - s.hand.x),
       head = { x: s.tip.x + Math.cos(lean) * 7, y: s.tip.y + Math.sin(lean) * 7 },
       cut = Math.hypot(o.x - head.x, o.y - head.y) <= r + HEAD,
@@ -526,6 +540,25 @@ function chainHits(o, extra, through) {
     return true;
   }
   return false;
+}
+// Going round him, it cuts whoever is anywhere on the plate as it comes past them, and does it again
+// the next time round.
+function spinHits(o, through) {
+  const { a, tilt } = p.spin,
+    dx = (o.x - p.x) * p.face,
+    dy = o.y - (p.y - 5),
+    out = dx * Math.cos(tilt) + dy * Math.sin(tilt),
+    up = dy * Math.cos(tilt) - dx * Math.sin(tilt),
+    r = o.item !== undefined ? 13 : Math.max(0, o.r || 0),
+    wide = p.move.links + HEAD + r;
+  if (Math.abs(out) > wide || Math.abs(up) > p.move.links * 0.3 + HEAD + r * 0.6) return false;
+  // Where the blade is against where they are, by the shorter way round.
+  const past = Math.atan2(up / 0.3, out) - a * 1,
+    gap = Math.abs(Math.atan2(Math.sin(past), Math.cos(past)));
+  if (gap > 0.75 && Math.hypot(out, up) > 26) return false;
+  if (!through && !lineOpenForRope({ x: p.x, y: p.y - 5 }, o.mirror || o) && !lineOpenForRope({ x: p.x, y: p.y - 5 }, { x: o.x, y: o.y - 10 })) return false; // prettier-ignore
+  p.strikeLanded = true;
+  return true;
 }
 function bladeHits(o, extra, through = false) {
   if (!p.move || p.move.shot || o.alive === false || unseen() || p.swordLost) return false;

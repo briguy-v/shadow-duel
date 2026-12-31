@@ -2,6 +2,7 @@
 // S is the hands, D the feet, A the shield, and A with either is a grip or a sweep.
 // None of it kills. It staggers, drops, shoves and disarms.
 import { CALLS, HAND_MOVES, STRINGS } from '../../characters/boxer/hands.js';
+import { FIGHTERS } from '../../characters/index.js';
 import { PHYS, TUNING } from '../core/config.js';
 import { has, inkOf } from '../core/fighters.js';
 import { clamp } from '../core/math.js';
@@ -18,6 +19,7 @@ import { clinch, clinchKey, clinching, updateClinch } from './clinch.js';
 import { makeNoise, strainFighter, woundFighter } from './duel.js';
 import { threatened } from './heroes.js';
 import { coverLine, fences, guardedLine, lineOf } from './lines.js';
+import { beginMajor, majorOf, majorReady } from './majors.js';
 import { phaseOf, total } from './moves.js';
 import { blowOf, comboPace, markPress, missStep, tooSoon } from './rhythm.js';
 import { splash } from './splash.js';
@@ -83,11 +85,40 @@ const free = () =>
 export const heading = () => (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0);
 const TOGETHER = 0.12; // how far apart two keys can land and still be one press
 
+// A blow thrown for its own sake, in the middle of something bigger.
+export function throwBare(name) {
+  p.hand = {
+    move: HAND_MOVES[name],
+    t: 0,
+    hit: [],
+    target: null,
+    queued: '',
+    path: '',
+    pace: 1.7,
+    blow: 1,
+    shown: true,
+  };
+}
 export function begin(name, path = '', power = 0) {
+  // The end of a very long one is something else altogether, if he has the breath for it.
+  const major = majorOf(name);
+  if (major && majorReady(name)) {
+    beginMajor(name, CALLS[path]?.[0]);
+    name = major.pose;
+  } else if (!HAND_MOVES[name]) {
+    // Not rested yet, or somebody else with empty hands: it is only the next blow.
+    if (major) award('NOT YET', 30);
+    name = FIGHTERS.boxer.majors[name].instead;
+  }
   const m = HAND_MOVES[name],
     before = livePath(),
     last = p.hand;
   if (!p.turned) p.face = heading() || p.face;
+  // Nobody in front and somebody at his back: a boxer does not need telling.
+  if (has('fists') && !heading() && nearestAhead(70) > 70) {
+    p.face *= -1;
+    if (nearestAhead(56) > 56) p.face *= -1;
+  }
   p.hand = {
     move: m,
     t: 0,
@@ -95,7 +126,7 @@ export function begin(name, path = '', power = 0) {
     target: null,
     queued: '',
     path,
-    pace: path.length > 1 ? BRISK + Math.min(4, path.length - 2) * 0.04 : path ? ALONE : 1.05,
+    pace: path.length > 1 ? BRISK + Math.min(4, path.length - 2) * 0.04 : path ? ALONE : 1.25,
     blow: blowOf(path, !!CALLS[path]),
   };
   // Each strike is thrown from where the last one finished, not from a standstill.
@@ -112,7 +143,7 @@ export function begin(name, path = '', power = 0) {
     p.lastStep = { at: game.sceneTime, base: before };
     p.handUntil = markPress(path.at(-1), path.length - (path[0] === 'a') === 1, lasts, path).shut;
   }
-  if (CALLS[path]) finishing(CALLS[path][0], lasts + 0.35);
+  if (CALLS[path] && !major) finishing(CALLS[path][0], lasts + 0.35);
   if (p.rope) return;
   if (m.leap && p.onGround) {
     p.vy = -m.leap;
@@ -182,8 +213,8 @@ const livePath = () => (game.sceneTime < p.handUntil && p.handPath) || '';
 // The string so far with this added, if that leads anywhere.
 const onward = (token, path = livePath()) => (STRINGS[path + token] ? path + token : '');
 // A strike that carries a string on comes at full speed. One on its own takes a little longer.
-const ALONE = 0.9,
-  BRISK = 1.2;
+const ALONE = 1.12,
+  BRISK = 1.5;
 function strike(button, aim = aiming()) {
   throwOne(button, aim);
 }
@@ -205,7 +236,9 @@ function throwOne(button, aim) {
     if (!hands && aim === 'down') return begin('stomp');
     // A long way off, he throws himself at them; within reach, it is a string.
     if (hands && !livePath() && nearestAhead(150) > 62 && nearestAhead(150) < 150) return begin('superman');
-    const path = (livePath()[0] === 'a' && onward(button)) || `a${button}`;
+    // A string begun on the floor goes on over it, if it was the string that took him up.
+    const path = (livePath() && onward(button)) || `a${button}`;
+    if (!STRINGS[path]) return; // A, asked for on the floor and answered in the air, is nothing
     return begin(STRINGS[path], path);
   }
   if (isSliding()) return begin('legsweep');
@@ -221,7 +254,8 @@ function throwOne(button, aim) {
     return begin('overhand');
   }
   const rushing = p.dashActive > 0 || p.dashStartup > 0 || (p.dirTapAt >= 0 && game.sceneTime - p.dirTapAt <= TOGETHER);
-  if (rushing) return begin(hands ? 'superman' : 'backkick');
+  // On top of somebody there is no room to fly: it is simply the next punch.
+  if (rushing && !livePath() && !(nearestAhead(150) < 36)) return begin(hands ? 'superman' : 'backkick');
   const path = onward(button) || (STRINGS[button] ? button : 'S');
   let name = STRINGS[path];
   if (name === 'kick') name = close() ? 'knee' : nearestAhead(92) < 92 && nearestAhead(92) > 50 ? 'teep' : 'kick';
@@ -286,6 +320,7 @@ export function startHand(button = 'S') {
     keys.has('KeyA') &&
     (button === 'S' ? game.sceneTime >= p.counterUntil : game.sceneTime - p.guardAskAt <= TOGETHER);
   if (gripping && (!p.hand || phaseOf(p.hand.move, p.hand.t).name === 'recover')) return grip(button === 'S');
+  if (world.major) return;
   // Outside the box, whatever he was building falls down, and this is the first brick of another.
   if (livePath() && p.lastStep && game.sceneTime - p.lastStep.at <= 0.1) return; // half a chord
   if (livePath() && tooSoon()) {
@@ -298,7 +333,7 @@ export function startHand(button = 'S') {
 // The shield: forearms up and one shin off the floor. Pressed with a strike that has
 // barely begun, it turns it into the grip or the sweep instead.
 export function handChord(token, step) {
-  if (!free() || (!p.onGround && !step) || p.rope || clinching() || (p.hand && !step && phaseOf(p.hand.move, p.hand.t).name !== 'recover')) return false; // prettier-ignore
+  if (!free() || (!p.onGround && !step && !STRINGS[livePath() + token]) || p.rope || clinching() || (p.hand && !step && phaseOf(p.hand.move, p.hand.t).name !== 'recover')) return false; // prettier-ignore
   const base = step ? step.base : livePath();
   if (!step && base && tooSoon()) return false;
   const path = [base + token, base + 'C', base ? '' : 'C'].find((q) => STRINGS[q]);
@@ -525,7 +560,8 @@ export function calm(n) {
   n.lastSeen = { x: p.x, y: p.y };
 }
 // The boxer finishes people with his hands: so many times down, and they stay down.
-const COUNT = [1, 2, 2, 2];
+const COUNT = [1, 1, 2, 2],
+  TAKES = [3, 5, 7, 9]; // clean hits' worth of damage, and he is done whether he has been down or not
 function outCold(n) {
   if (!has('fists') || n === world.abbot || n.undying) return false;
   if (n.boss || n.clone) {
@@ -533,7 +569,7 @@ function outCold(n) {
     return true;
   }
   if (n.rival) return false;
-  // One of the big ones is worth several.
+  // One of the big ones is worth several. (Pummelled long enough, landHand() has counted him out.)
   const m = p.hand?.move;
   n.knocks = (n.knocks || 0) + (m?.splash ? 3 : m?.damage >= 4 ? 2 : 1);
   if (n.knocks < COUNT[MINDS[n.type].tier] + (n.armored ? 1 : 0)) return false;
@@ -541,6 +577,14 @@ function outCold(n) {
   award('OUT COLD', 120);
   awardKill(n, ['KNOCKOUT', 40]);
   return true;
+}
+// He does not have to be knocked down to have had enough.
+function wearDown(n, m, share) {
+  if (!n.alive || !has('fists') || n === world.abbot || n.undying || n.boss || n.rival || n.held) return;
+  n.bruised = (n.bruised || 0) + Math.max(1, m.damage) * share * (n.invulnerable ? 0.7 : 1);
+  if (n.bruised < TAKES[MINDS[n.type].tier] + (n.armored ? 2 : 0)) return;
+  n.knocks = 9;
+  drop(n, Math.max(m.lift, 120));
 }
 export function drop(n, lift) {
   if (n.held || outCold(n)) return;
@@ -614,7 +658,8 @@ function carry(h, m) {
 // True once per move for each thing the fist or foot reaches.
 export function handHits(o) {
   const h = p.hand;
-  if (!h || h.target || p.dead || o.alive === false || o.held || o.downT > 0 || h.hit.includes(o)) return false;
+  if (!h || h.shown || h.target || p.dead || o.alive === false || o.held || o.downT > 0 || h.hit.includes(o))
+    return false;
   if (
     phaseOf(h.move, h.t).name !== 'active' ||
     (h.move.name === 'grab' && o !== world.courier && o !== world.abbot && !world.ninjas.includes(o))
@@ -661,15 +706,18 @@ export function landHand(n) {
   makeNoise(n.x, n.y, 180);
   game.hitStop = Math.max(game.hitStop, m.light ? 0.03 : 0.055);
   const power = p.hand.power || 0;
-  strainFighter(n, m.damage * 6 * (1 + power));
+  strainFighter(n, m.damage * 9 * (1 + power));
   n.hitBy = 'hand';
   const past = guarding && fences(n) && lineOf(m) !== 'mid' && lineOf(m) !== guardedLine(n);
   if (past) coverLine(n, lineOf(m));
   if ((guarding && !m.through && !past) || (master && m.light)) {
-    // Fists on a guard, or on a master, only shift their weight.
-    n.vx += away * m.push * 0.4;
+    // Fists on a guard, or on a master, only shift their weight. A boxer's still hurt through it.
+    n.vx += away * m.push * (has('fists') ? 0.15 : 0.4);
     n.alertT = Math.max(n.alertT, 3);
-    p.vx = -away * 50;
+    if (has('fists')) {
+      strainFighter(n, 6);
+      wearDown(n, m, 0.7 + power);
+    } else p.vx = -away * 50;
     return;
   }
   const kick = kickLands(n, !!n.move),
@@ -687,6 +735,7 @@ export function landHand(n) {
   else if (kick && kick !== 'down') n.stun = Math.max(n.stun, m.stun, kick === 'back' ? 0.7 : 0.35);
   else if (m.drop || (reeling && m.damage >= 2)) drop(n, m.lift * (m.name === 'bigupper' ? 0.55 + 0.45 * power : 1));
   else n.stun = Math.max(n.stun, m.stun);
+  wearDown(n, m, 1 + power);
   if (!n.alive) return;
   if (m.pop) n.vy = -m.lift; // up on his toes, still standing
   if (m.loose && (!p.hand.power || power >= 1)) disarm(n, away);

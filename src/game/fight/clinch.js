@@ -105,7 +105,10 @@ export function updateClinch(dt) {
       award('BEATEN DOWN', 110);
       n.vx = side * 170;
       if (abbot) Object.assign(n, { downT: 0.8, vy: -120, onGround: false });
-      else drop(n, 110);
+      else {
+        n.knocks = 9; // and for good
+        drop(n, 110);
+      }
       return;
     }
   }

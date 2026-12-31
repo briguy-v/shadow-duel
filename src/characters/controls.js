@@ -11,7 +11,7 @@ export const BLADE = [
   ['↓ S', 'LOW'],
   ['HOLD S', 'HEAVY CUT'],
   ['A', 'GUARD, PARRY'],
-  ['A, JUST IN TIME', 'PARRY AND CUT BACK'],
+  ['A, AS IT LANDS', 'CUT STRAIGHT BACK'],
   ['A + D', 'BOOT'],
 ];
 export const HANDS = [

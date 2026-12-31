@@ -949,6 +949,18 @@ details[open] summary {
   opacity: 1;
   background: #fff6d2;
 }
+/* What six keys or more end in. */
+.combos li.major {
+  background: #2d2a33;
+  color: #ffd76a;
+  border-radius: 4px;
+}
+.combos.going li.major.on {
+  background: #4a4454;
+}
+.combos li.major span::after {
+  content: " ★";
+}
 .combos li span {
   margin-left: auto;
   font-size: 10px;

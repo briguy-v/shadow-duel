@@ -1,6 +1,6 @@
 import { inkOf } from '../core/fighters.js';
 import { game, p, world } from '../core/state.js';
-import { hoverLeft } from '../fight/heroes.js';
+import { SPIN_LASTS, hoverLeft } from '../fight/heroes.js';
 import { thrall } from '../fight/thrall.js';
 import { pen } from './draw-shapes.js';
 
@@ -11,7 +11,7 @@ function running() {
   for (const id of ['stealth', 'barrier', 'slow', 'dual'])
     if (s[id].active > 0) out.push(s[id].active / s[id].duration);
   if (p.hovering) out.push(hoverLeft());
-  if (p.move?.name === 'orbit' && p.spin) out.push(1 - p.spin.t / 1.15);
+  if (p.move?.name === 'orbit' && p.spin) out.push(1 - p.spin.t / SPIN_LASTS);
   if (p.grasp) out.push(1 - p.grasp.t / 7);
   if (p.borrowed && !p.swordLost) out.push(p.borrowed.left / 9);
   const swarm = world.bats.find((b) => b.alive && b.swarm);

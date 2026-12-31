@@ -65,4 +65,8 @@ export default {
   SSx: step('slideshot', 'SLIDE SHOT', ['UNDERGROWTH', 150]),
   SSxD: step('echo', 'PASS IT ON', ['DOMINOES', 240]),
   SSxS: step('bowtrip', 'BOW SWEEP', ['OFF YOUR FEET', 200]),
+  // The great ones: six keys, and a long rest after.
+  DDDDSS: step('forest', 'EVERY ARROW', ['EVERY ARROW IN THE FOREST', 350]),
+  SSDSD: step('split', 'STRAIGHT THROUGH'),
+  SSDSDS: step('whitestag', 'THE WHITE STAG', ['THE WHITE STAG', 350]),
 };

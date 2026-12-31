@@ -15,6 +15,12 @@ export default {
   hop: { jump: 1.15, reach: 1.36, drop: 1.4 },
   reach: 0.8,
   words: { S: 'KNIFE', A: 'SNEAK', D: 'SHOOT', E: 'GUARD' },
+  // What six keys or more end in: seconds before it can be done again, what it is worth, and the plain
+  // blow that stands in for it until then. What they do is in game/fight/majors.js.
+  majors: {
+    forest: { rest: 16, worth: 350, instead: 'lastleaf' },
+    whitestag: { rest: 14, worth: 350, instead: 'cartwheel' },
+  },
   controls: [
     ...MOVE,
     ['HOLD JUMP', 'GLIDE'],

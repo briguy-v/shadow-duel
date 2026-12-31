@@ -1,6 +1,7 @@
 import { CALLS, LABELS, STRINGS } from '../../characters/boxer/hands.js';
+import { FIGHTERS } from '../../characters/index.js';
 import { c } from '../core/canvas.js';
-import { has } from '../core/fighters.js';
+import { has, inkOf } from '../core/fighters.js';
 import { TAU, clamp } from '../core/math.js';
 import { game, p, world } from '../core/state.js';
 import { view } from '../core/view.js';
@@ -8,10 +9,11 @@ import { clinching } from '../fight/clinch.js';
 import { GUNS } from '../fight/guns.js';
 import { gun } from '../fight/heroes.js';
 import { kitOf, kitPath } from '../fight/kits.js';
+import { majorOf, restOf } from '../fight/majors.js';
 import { bowPerfectPower, bowSpec } from '../fight/ranged.js';
 import { beatWindow, gapOf, nextBeats } from '../fight/rhythm.js';
 import { bladed } from '../fight/sword.js';
-import { line, viewport } from './draw-shapes.js';
+import { drawStar, line, pen, viewport } from './draw-shapes.js';
 
 // The combo bar, the same for everyone: a line of time with a mark for every press and a window
 // for the next one, and on a tab above it what each key would do now.
@@ -107,7 +109,12 @@ const FISTS = [
     ['C', 'CHARGE'],
   ];
 const steps = () => (p.swordLost ? STRINGS : kitOf() || {});
-const labelOf = (path) => (p.swordLost ? LABELS[STRINGS[path]] : kitOf()?.[path]?.label);
+const doesAt = (path) => (p.swordLost ? STRINGS[path] : kitOf()?.[path]?.does);
+function labelOf(path) {
+  const wait = majorOf(doesAt(path)) ? restOf(doesAt(path)) : 0,
+    word = p.swordLost ? LABELS[STRINGS[path]] : kitOf()?.[path]?.label;
+  return wait > 0 ? `${word} · ${Math.ceil(wait)}s` : word;
+}
 const callOf = (path) => (p.swordLost ? CALLS[path] : kitOf()?.[path]?.call)?.[0];
 const pathNow = () =>
   p.swordLost ? p.hand?.path || (game.sceneTime < p.handUntil ? p.handPath : '') || '' : kitPath();
@@ -227,10 +234,28 @@ function drawStrip() {
   else drawPresses(left, y);
   c.restore();
 }
-const along = (left) => (t) => left + 22 + (t / SPAN) * (WIDTH - 44);
+// However long a string gets, all of it is on the bar: the line is `span` seconds from end to end, and
+// `room` is kept clear on the right for a name.
+const along =
+  (left, span = SPAN, room = 0) =>
+  (t) =>
+    left + 22 + (t / span) * (WIDTH - 44 - room);
+// The great ones: a star each, at the end of the line, that fills up again after it has been used.
+function drawRests(left, y) {
+  const all = Object.keys(FIGHTERS[p.who].majors || {});
+  all.forEach((id, i) => {
+    const x = left + WIDTH - 24 - (all.length - 1 - i) * 25,
+      k = 1 - restOf(id) / majorOf(id).rest,
+      ink = inkOf(p.who);
+    c.fillStyle = '#1c1922';
+    dot(x, y, 11.5);
+    drawStar(x, y, k >= 1 ? 8.5 : 5.5, k >= 1 ? 0.4 : 0, k >= 1 ? GOLD : '#6c6776');
+    pen.ring(x, y, k, k >= 1 ? GOLD : ink, 10);
+  });
+}
 // At rest: the line, the first press, and where the box will be when it comes. It never changes.
 function drawRest(left, y) {
-  const at = along(left),
+  const at = along(left, SPAN, 60),
     half = beatWindow(),
     due = Math.max(gapOf('S'), half + 0.05);
   line(at(0), y, at(SPAN), y, 2, '#6c6776');
@@ -239,6 +264,7 @@ function drawRest(left, y) {
   c.fillStyle = 'rgba(111,195,196,.2)';
   c.fillRect(at(due - half), y - 11, at(due + half) - at(due - half), 22);
   line(at(due), y - 13, at(due), y + 13, 1.5, 'rgba(255,255,255,.35)');
+  drawRests(left, y);
 }
 // Missed it with the chain, and it is round his own feet for a moment.
 function drawTangled(left, y) {
@@ -248,14 +274,14 @@ function drawTangled(left, y) {
 }
 function drawBeats(left, y) {
   const beat = p.beat,
-    slip = beat ? Math.max(0, Math.max(beat.clock || 0, beat.marks.at(-1)?.t || 0) - (SPAN - 0.62)) : 0,
-    at = (t) => along(left)(t - slip);
+    span = beat ? Math.max(SPAN, Math.max(beat.clock || 0, beat.marks.at(-1)?.t || 0) + 0.66) : SPAN,
+    at = along(left, span, beat?.state === 'done' ? 150 : 0);
   if (!beat) return drawRest(left, y);
   c.globalAlpha = beat.state === 'live' ? 1 : clamp(beat.fade * 3, 0, 1);
   c.beginPath();
   c.rect(left + 6, y - 17, WIDTH - 12, 34);
   c.clip();
-  line(at(slip), y, at(slip + SPAN), y, 2, '#6c6776');
+  line(at(0), y, at(span), y, 2, '#6c6776');
   c.fillStyle = PALE;
   dot(at(0), y, 5);
   for (const mark of beat.marks) {
@@ -290,23 +316,34 @@ function nameIt(name, left, y) {
   c.fillStyle = GOLD;
   c.fillText(name, left + WIDTH - 16, y + 6);
 }
+let span = SPAN,
+  shownFrom = -1; // for show only
 function drawPresses(left, y) {
   const s = p.strip,
     now = game.sceneTime,
     fade = s ? clamp((s.shut + 0.25 - now) * 4, 0, 1) : 0;
   if (!(fade > 0)) return drawRest(left, y);
-  // The line runs on under a long string.
-  const slip = Math.max(0, s.shut - s.from - SPAN),
-    at = (t) => along(left)(t - slip),
-    path = pathNow(),
+  const path = pathNow(),
     next = !s.miss && path && onward(path).length > 0,
     done = path && !next && callOf(path);
+  // Closing up as it grows, not jumping.
+  const last = s.marks.at(-1)?.t || 0,
+    want = done ? last + 0.12 : Math.max(SPAN, s.shut - s.from + 0.04);
+  if (shownFrom !== s.from) [shownFrom, span] = [s.from, SPAN];
+  span += (want - span) * 0.3;
+  if (!done && span < s.shut - s.from) span = s.shut - s.from;
+  let room = 0;
+  if (done) {
+    font(17, 900);
+    room = Math.min(WIDTH * 0.62, c.measureText(done).width + 26);
+  }
+  const at = along(left, span, room);
   c.globalAlpha = fade;
   c.save();
   c.beginPath();
   c.rect(left + 6, y - 17, WIDTH - 12, 34);
   c.clip();
-  line(at(slip), y, at(slip + SPAN), y, 2, '#6c6776');
+  line(at(0), y, at(span), y, 2, '#6c6776');
   if (next && now < s.shut) {
     const inside = now >= s.open;
     c.fillStyle = inside ? GOLD : 'rgba(111,195,196,.55)';
@@ -318,7 +355,7 @@ function drawPresses(left, y) {
       c.fillStyle = '#ffffff';
       dot(at(t), y, 11.5);
     }
-    badge(token, at(t), y, 9);
+    badge(token, at(t), y, s.marks.length > 7 ? 8 : 9);
   }
   if (s.miss) {
     const x = at(s.miss - s.from);
