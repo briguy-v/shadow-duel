@@ -132,6 +132,11 @@ function renderKeys() {
 }
 export function renderHUD() {
   if (!view.phone) {
+    const told = `NEXT KEYS: ${settings.nextKeys ? 'ON' : 'OFF'}`;
+    if (el('nextKeys').textContent !== told) {
+      el('nextKeys').textContent = told;
+      el('nextKeys').setAttribute('aria-pressed', settings.nextKeys);
+    }
     renderKeys();
     lightCombos(el('combosNow'));
   }
@@ -392,6 +397,7 @@ const OVERLAYS = {
     button('resume', 'RESUME') +
     button('levels', 'LEVELS') +
     button('fighters', `PLAY AS: ${FIGHTERS[p?.who || game.who].name}`) +
+    button('keys', `NEXT KEYS ON THE COMBO BAR: ${settings.nextKeys ? 'ON' : 'OFF'}`) +
     (view.phone ? button('stick', `STICK UP JUMPS: ${settings.stickJumps ? 'ON' : 'OFF'}`) : '') +
     ({ fill: button('fill', 'FULL SCREEN'), leave: button('fill', 'LEAVE FULL SCREEN') }[screenOffer()] || '') +
     button('restart', 'RESTART ROOM') +

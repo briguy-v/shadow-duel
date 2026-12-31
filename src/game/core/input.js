@@ -28,7 +28,7 @@ import { forget, noteInput, replay, shelf, stopWatching, toggleKeep, watchRun } 
 import { bookOf, bookStart, newRun, ownBook, pickUp, run } from './run.js';
 import { fillScreen } from './screen.js';
 import { fresh } from './session.js';
-import { chooseDifficulty, toggleAllRooms, toggleStickJump } from './settings.js';
+import { chooseDifficulty, toggleAllRooms, toggleNextKeys, toggleStickJump } from './settings.js';
 import { SPEEDRUN } from './speedrun.js';
 import { barrierUp, game, guardKey, jumpKeys, keys, p, unseen } from './state.js';
 
@@ -314,6 +314,10 @@ document.querySelectorAll('[data-action]').forEach((btn) => {
   });
 });
 
+document.getElementById('nextKeys').addEventListener('click', (e) => {
+  toggleNextKeys();
+  e.currentTarget.blur(); // or Space would press it again
+});
 document.getElementById('levelInfo').addEventListener('click', () => {
   game.state = 'paused';
   showOverlay('levels');
@@ -354,6 +358,11 @@ overlay.addEventListener('click', (e) => {
   if (go === 'fill') {
     fillScreen();
     pause();
+    return;
+  }
+  if (go === 'keys') {
+    toggleNextKeys();
+    showOverlay('pause');
     return;
   }
   if (go === 'stick') {

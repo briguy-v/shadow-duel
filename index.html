@@ -116,13 +116,16 @@
         <div id="overlay" class="overlay hidden"><div id="overlayContent" class="dialog"></div></div>
       </section>
 
-      <canvas id="strip" width="780" height="86" aria-hidden="true"></canvas>
+      <canvas id="strip" width="780" height="75" aria-hidden="true"></canvas>
       <label class="comboTune" title="How wide the box is that a press has to land in. The same for everyone."
         >COMBO BOX <input type="range" data-tune="comboBox" min="120" max="520" step="10" /><output></output
       ></label>
       <label class="comboTune" title="How quickly each step of a combo follows the last. The blows keep up with it."
         >COMBO SPEED <input type="range" data-tune="comboSpeed" min="60" max="160" step="5" /><output></output
       ></label>
+      <button id="nextKeys" aria-pressed="true" title="Show, in the box on the combo bar, which keys go on from here">
+        NEXT KEYS: ON
+      </button>
       <section id="combosNow" class="combos" aria-label="Every combo for this fighter"></section>
       <p id="keysNow" aria-label="Controls for this fighter"></p>
 
@@ -259,11 +262,12 @@
             </dd>
             <dt>The combo bar</dt>
             <dd>
-              From the last key a line runs along the bar to the next box, and the next key has to land inside it. The
-              keys that would do are written in the box. Some combos go on after a wait: that is the second box, further
-              along. Above the bar are the keys so far and the name of what they are turning into. It is the same for
-              everybody, the bar is always the same length, and the COMBO BOX and COMBO SPEED sliders under it change
-              how wide and how quick.
+              A line runs along the bar for as long as the combo lasts, every key leaves its mark on it, and the next
+              one has to land inside the box. The keys that would do are written in the box; NEXT KEYS, under the bar,
+              turns that off. It starts again only when a combo breaks, ends or runs out of time. Some combos go on
+              after a wait: that is the second box, further along. Above the bar are the keys so far and the name of
+              what they are turning into. It is the same for everybody, the bar is always the same length, and the COMBO
+              BOX and COMBO SPEED sliders under it change how wide and how quick.
             </dd>
             <dt>Great ones</dt>
             <dd>

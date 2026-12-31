@@ -3,6 +3,7 @@ import { FIGHTERS } from '../../characters/index.js';
 import { c } from '../core/canvas.js';
 import { has, inkOf } from '../core/fighters.js';
 import { TAU, clamp } from '../core/math.js';
+import { settings } from '../core/settings.js';
 import { game, p, world } from '../core/state.js';
 import { view } from '../core/view.js';
 import { clinching } from '../fight/clinch.js';
@@ -11,14 +12,14 @@ import { gun } from '../fight/heroes.js';
 import { kitOf, kitPath } from '../fight/kits.js';
 import { majorOf, restOf } from '../fight/majors.js';
 import { bowPerfectPower, bowSpec } from '../fight/ranged.js';
-import { UNWAITED } from '../fight/rhythm.js';
+import { UNWAITED, comboPace } from '../fight/rhythm.js';
 import { bladed } from '../fight/sword.js';
 import { drawStar, line, pen, viewport } from './draw-shapes.js';
 
-// The combo bar, the same for everyone: a line that runs from the last key to the box the next one has to
-// land in, with the keys that would do written in it. Above it, the keys so far and what they add up to.
-const WIDTH = 520,
-  SPAN = 1.7; // seconds from one end to the other
+// The combo bar, the same for everyone: a line that runs from the first key to the last, a mark for each of
+// them where it landed, and the box the next one has to land in. Above it, the keys so far and what they add up to.
+const WIDTH = view.phone ? 520 : 600,
+  LONGEST = 3.6; // seconds from one end to the other: room for the longest string there is
 const TEAL = '#6fc3c4',
   GOLD = '#ffd76a',
   RED = '#e0566a',
@@ -250,9 +251,10 @@ function drawRounds(left, y) {
 }
 
 // ---------------------------------------------------------------- the bar
-// It is one length, always, and an inch of it is always the same stretch of time. What moves is the line,
-// from the last key towards the box, and where the box is.
-const at = (left, t) => left + 22 + (clamp(t, 0, SPAN) / SPAN) * (WIDTH - 44);
+// The whole of a string from its first key to its last, on a bar that is always one length. An inch of it is
+// always the same stretch of time: nothing on it moves but the line, and it starts again only with a new string.
+const span = () => LONGEST / comboPace();
+const at = (left, t) => left + 22 + (clamp(t, 0, span()) / span()) * (WIDTH - 44);
 function drawStrip() {
   if ((!bladed() && !p.swordLost) || world.sandbox === undefined) return;
   const field = viewport(),
@@ -284,7 +286,7 @@ function drawRests(left, y) {
   });
 }
 const track = (left, y) => {
-  line(at(left, 0), y, at(left, SPAN), y, 2, '#6c6776');
+  line(at(left, 0), y, at(left, span()), y, 2, '#6c6776');
   c.fillStyle = PALE;
   dot(at(left, 0), y, 5);
 };
@@ -298,43 +300,58 @@ function drawTangled(left, y) {
   c.fillStyle = RED;
   c.fillText('TANGLED', left + WIDTH / 2, y + 6);
 }
-// One box, and in it the keys that go on from here.
-function drawBox(left, y, { open, due, shut }, tokens) {
+// One box and, for those who want telling, the keys that go on from here.
+function drawBox(x, y, { open, due, shut }, tokens) {
   const s = p.strip,
     now = game.sceneTime,
     inside = !s.miss && now >= open && now <= shut,
-    x0 = at(left, open - s.last),
-    x1 = at(left, shut - s.last),
-    mid = at(left, due - s.last);
+    [x0, mid, x1] = [open, due, shut].map((t) => x(t - s.from));
   c.fillStyle = inside ? 'rgba(255,215,106,.95)' : 'rgba(111,195,196,.42)';
   c.beginPath();
-  c.roundRect(x0, y - 13, Math.max(2, x1 - x0), 26, 4);
+  c.roundRect(x0, y - 14, Math.max(2, x1 - x0), 28, 4);
   c.fill();
-  line(mid, y - 15, mid, y - 10, 2, '#ffffff');
-  line(mid, y + 10, mid, y + 15, 2, '#ffffff');
-  const step = Math.min(19, (x1 - x0 - 4) / tokens.length),
-    r = Math.min(8, step / 2 - 0.5);
-  tokens.forEach((token, i) => badge(token, (x0 + x1) / 2 + (i - (tokens.length - 1) / 2) * step, y, r));
+  line(mid, y - 16, mid, y - 11, 2, '#ffffff');
+  line(mid, y + 11, mid, y + 16, 2, '#ffffff');
+  if (!settings.nextKeys) return;
+  const rows = tokens.length > 2 ? 2 : 1,
+    across = Math.ceil(tokens.length / rows),
+    step = Math.min(17, (x1 - x0 - 2) / across),
+    r = Math.min(rows > 1 ? 6.2 : 8, step / 2);
+  tokens.forEach((token, i) => {
+    const row = Math.floor(i / across),
+      inRow = Math.min(across, tokens.length - row * across);
+    badge(token, (x0 + x1) / 2 + ((i % across) - (inRow - 1) / 2) * step, y + (rows > 1 ? row * 13 - 6.5 : 0), r);
+  });
 }
 function drawTiming(left, y) {
   const s = p.strip,
     now = game.sceneTime,
     path = pathNow(),
-    next = !s.miss && path ? onward(path) : [];
+    next = !s.miss && path ? onward(path) : [],
+    // Only somebody very slow gets to the end of it. Then it moves along to make room.
+    over = Math.max(0, (next.length ? s.end : s.last + 0.1) - s.from - span()),
+    x = (t) => at(left, t - over);
   c.globalAlpha = clamp((s.end + 0.25 - now) * 4, 0, 1);
   track(left, y);
-  if (!next.length && !s.miss) drawRests(left, y);
   const soon = next.filter((q) => !WAITED_KEYS.has(q)),
     later = next.filter((q) => WAITED_KEYS.has(q));
-  if (soon.length) drawBox(left, y, s, soon);
-  if (later.length && s.later) drawBox(left, y, s.later, later);
+  if (soon.length) drawBox(x, y, s, soon);
+  if (later.length && s.later) drawBox(x, y, s.later, later);
+  for (const { t, token, perfect } of s.marks) {
+    if (t < over) continue;
+    if (perfect) {
+      c.fillStyle = '#ffffff';
+      dot(x(t), y, 10.4);
+    }
+    badge(token, x(t), y, 8.5);
+  }
   if (s.miss) {
-    const x = at(left, s.miss - s.last);
-    line(x - 7, y - 7, x + 7, y + 7, 3.5, RED);
-    line(x + 7, y - 7, x - 7, y + 7, 3.5, RED);
+    const at = x(s.miss - s.from);
+    line(at - 7, y - 7, at + 7, y + 7, 3.5, RED);
+    line(at + 7, y - 7, at - 7, y + 7, 3.5, RED);
   } else if (next.length) {
-    const x = at(left, now - s.last);
-    line(x, y - 17, x, y + 17, 3, '#ffffff');
+    const at = x(now - s.from);
+    line(at, y - 17, at, y + 17, 3, '#ffffff');
   }
 }
 // The bow being drawn: how far it will go, and the narrow band where it goes through everybody.

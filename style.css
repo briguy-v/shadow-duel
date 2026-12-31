@@ -877,9 +877,21 @@ details[open] summary {
 #strip {
   align-self: center;
   justify-self: center;
-  width: min(100%, 520px);
-  aspect-ratio: 780/86;
+  width: min(100%, 620px);
+  aspect-ratio: 780/75;
 }
+#nextKeys {
+  width: max-content;
+  min-height: 0;
+  padding: 5px 12px;
+  align-self: center;
+  justify-self: center;
+  font-size: 11px;
+}
+#nextKeys[aria-pressed="false"] {
+  color: var(--soft);
+}
+.phone #nextKeys,
 .phone #strip {
   display: none;
 }

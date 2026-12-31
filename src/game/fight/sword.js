@@ -418,7 +418,11 @@ const PLAINLY = new Set(['cut', 'backhand', 'cross', 'overhead', 'crescent', 'wh
 function swing() {
   // Out of a guard that has been up a while: the string starts from there all the same.
   if (p.guardT > 0 && has('blade') && armed()) {
-    if (!kitPath()) Object.assign(p, { kitPath: 'A', kitUntil: game.sceneTime + 0.05, strip: null });
+    if (!kitPath()) {
+      takeStep({ path: 'A' });
+      p.strip.open = game.sceneTime;
+      p.lastStep = null; // it went up a while ago: this is not half of two keys at once
+    }
     p.guardT = 0;
   }
   const ready = armed() && p.staggerT <= 0,

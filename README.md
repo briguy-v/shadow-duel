@@ -51,7 +51,7 @@ What is done with the hands is quicker than what is thrown or shot, except for t
 
 ## Combos
 
-From the last key a line runs along the bar under the board towards a box, and the next key has to land inside it. The keys that would do are written in the box. Early, or on the wrong key, and the combo is over. Some combos go on after a wait: that is a second box, further along. The bar is one length and an inch of it is always the same stretch of time; only the line and the boxes move. Above it are the keys so far and the name of what they are turning into.
+A line runs along the bar under the board for as long as the combo lasts. Every key leaves its mark on it, and the next one has to land inside the box. The keys that would do are written in the box, unless **NEXT KEYS** under the bar is off. The line starts again only with a new combo. Early, or on the wrong key, and the combo is over. Some combos go on after a wait: that is a second box, further along. The bar is one length and an inch of it is always the same stretch of time; only the line and the boxes move. Above it are the keys so far and the name of what they are turning into.
 
 Everybody has the same bar and the same boxes. Two sliders under it change how wide they are and how quick the whole thing is, and under those is every combo your fighter has, lighting up as you go. A blow goes with the press, not the release; hold **S** and a big one follows the small one.
 
