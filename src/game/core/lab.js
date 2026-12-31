@@ -17,7 +17,6 @@ import {
 } from './actors.js';
 import { has } from './fighters.js';
 import { clamp } from './math.js';
-import { rand } from './rng.js';
 import { game, p, world } from './state.js';
 
 export function spawnLab(type) {
@@ -49,7 +48,8 @@ export function spawnLab(type) {
   }
   if (type === 'gear') {
     for (const item of ['dual', 'barrier', 'doublejump', 'star']) grantSpecial(item);
-    if (has('guns')) grantSpecial(rand() < 0.5 ? 'shotgun' : 'tommy');
+    if (has('guns')) for (const item of ['shotgun', 'rifle', 'rocketgun']) grantSpecial(item);
+    if (has('bow')) grantSpecial('longbow');
     p.swordsHeld = p.specials.dual.active > 0 ? 2 : 1;
     p.swordLost = false;
     world.thrownSwords = [];

@@ -1,9 +1,9 @@
+import { burst, shake as shakeAll, slashMark } from '../draw/effects.js';
 import { FIGHTERS } from '../../characters/index.js';
 import { inkOf } from '../core/fighters.js';
 import { clamp } from '../core/math.js';
 import { rand } from '../core/rng.js';
 import { game, keys, p, world } from '../core/state.js';
-import { burst, shake, slashMark, slowMotion } from '../draw/effects.js';
 import { pointInSolid } from '../room/collision.js';
 import { knockKeyLoose } from '../room/missions.js';
 import { makeNoise, strikeFighter, woundFighter } from './duel.js';
@@ -24,6 +24,7 @@ import { slashObject, startSwordStrike } from './sword.js';
 // `q` is world.major: { id, t, x, y, face, hits } and whatever the move keeps on it. draw-majors.js
 // draws it from that. One at a time, and nothing can touch whoever is doing it.
 const TAU = Math.PI * 2;
+const shake = (much) => shakeAll(much * 0.45); // big, but the room stays where it is
 export const majorOf = (id, who = p.who) => FIGHTERS[who]?.majors?.[id];
 export const restOf = (id) => Math.max(0, (p.majorAt?.[id] || 0) - game.sceneTime);
 export const majorReady = (id) => !world.major && !p.dead && !p.mount && !p.rope && restOf(id) <= 0;
@@ -35,8 +36,7 @@ export function beginMajor(id, name = id.toUpperCase()) {
   p.sneaking = false;
   MAJORS[id].begin?.(world.major);
   award(name, spec.worth);
-  game.notice = { text: name, t: 2.4, ink: inkOf(p.who) };
-  slowMotion(0.3);
+  game.notice = { text: name, t: 1.15, lasts: 1.15, ink: inkOf(p.who) };
   shake(6);
   makeNoise(p.x, p.y, 420);
 }
@@ -52,14 +52,14 @@ export function updateMajor(dt) {
   tick?.(q, dt);
   if (q.t < lasts) return;
   end?.(q);
-  if (q.hits > 1) award(`${q.hits} AT ONCE`, 25 * q.hits);
+  if (q.hits > 1) award(`${q.hits} AT ONCE`, 15 * q.hits);
   world.major = null;
 }
 
 // ---------------------------------------------------------------- what they have in common
-// Everybody about as far away as the board is wide, nearest first.
-const WIDE = 430,
-  TALL = 340;
+// Everybody within a few strides, nearest first.
+const WIDE = 230,
+  TALL = 150;
 const crowd = (x = p.x, y = p.y, wide = WIDE, tall = TALL) =>
   world.ninjas
     .filter(
@@ -89,7 +89,7 @@ function smite(n, damage, { from = p, knock = 170, lift = 130, how = 'blast' } =
   n.smoteAt = game.sceneTime + 0.4;
   n.shieldT = 0;
   if (!big) loosen(n, 0.7);
-  const end = woundFighter(n, big ? 1 : damage);
+  const end = woundFighter(n, big ? 1 : Math.max(1, damage - 1));
   if (end === 'killed') awardKill(n, ['SWEPT AWAY', 60]);
   if (!n.alive) return;
   n.shieldT = 0.05;
@@ -138,9 +138,9 @@ export const MAJORS = {
   // ---- ninja
   // He is behind each of them in turn, and none of them has noticed yet.
   cuts: {
-    lasts: 1.75,
+    lasts: 1.25,
     begin(q) {
-      q.list = crowd().slice(0, 9);
+      q.list = crowd().slice(0, 4);
       q.lines = [];
       q.ghosts = [];
       q.next = 0.12;
@@ -149,7 +149,7 @@ export const MAJORS = {
     tick(q) {
       p.vx *= 0.8;
       p.vy = Math.min(p.vy, 0);
-      if (q.t >= q.next && q.t < 1.25) {
+      if (q.t >= q.next && q.t < 0.85) {
         q.next += 0.115;
         const n = q.list.filter((o) => o.alive)[q.lines.length % Math.max(1, q.list.length)],
           from = { x: p.x, y: p.y },
@@ -163,7 +163,7 @@ export const MAJORS = {
         if (n && !n.undying) loosen(n, 1);
         burst(p.x, p.y - 6, '#dfe9ff', 5, 90);
       }
-      if (q.t < 1.4 || q.done) return;
+      if (q.t < 0.95 || q.done) return;
       // And now they have.
       q.done = true;
       for (const n of q.list) {
@@ -172,20 +172,19 @@ export const MAJORS = {
         slashMark(n.x, n.y - 5, -0.7, 64);
         clear(n.x, n.y, 60);
       }
-      clear(p.x, p.y, 120);
-      ring(p.x, p.y - 4, 110, { spikes: 17 });
-      game.hitStop = Math.max(game.hitStop, 0.1);
-      slowMotion(0.25);
+      clear(p.x, p.y, 70);
+      ring(p.x, p.y - 4, 62, { spikes: 11 });
+      game.hitStop = Math.max(game.hitStop, 0.05);
       shake(9);
     },
   },
-  // Four of him to the left and four to the right, at a dead run.
+  // Two of him to the left and two to the right, at a dead run.
   shadows: {
-    lasts: 1.15,
+    lasts: 0.62,
     begin(q) {
       q.runners = [];
-      for (const way of [-1, 1]) for (let i = 0; i < 4; i++) q.runners.push({ way, x: p.x - way * i * 26, y: p.y, wait: i * 0.09, hit: new Set() }); // prettier-ignore
-      ring(p.x, p.y, 70);
+      for (const way of [-1, 1]) for (let i = 0; i < 2; i++) q.runners.push({ way, x: p.x - way * i * 26, y: p.y, wait: i * 0.09, hit: new Set() }); // prettier-ignore
+      ring(p.x, p.y, 44);
     },
     tick(q, dt) {
       p.vx *= 0.85;
@@ -208,19 +207,19 @@ export const MAJORS = {
   // ---- cowboy
   // The sun goes behind him, everybody stops, and there are six shots before anybody starts again.
   highnoon: {
-    lasts: 1.75,
+    lasts: 1.2,
     begin(q) {
       const list = crowd();
       q.marks = list.length
-        ? Array.from({ length: Math.max(6, Math.min(9, list.length)) }, (_, i) => list[i % list.length])
+        ? Array.from({ length: Math.min(5, list.length + 1) }, (_, i) => list[i % list.length])
         : [];
       q.shots = [];
-      for (const n of list) if (!n.undying && !n.boss) loosen(n, 1.7);
+      for (const n of list) if (!n.undying && !n.boss) loosen(n, 1.1);
     },
     tick(q) {
       p.vx *= 0.8;
-      const i = Math.floor((q.t - 0.55) / 0.115);
-      if (i < q.shots.length || i < 0 || i >= Math.max(6, q.marks.length)) return;
+      const i = Math.floor((q.t - 0.45) / 0.13);
+      if (i < q.shots.length || i < 0 || i >= Math.max(4, q.marks.length)) return;
       const n = q.marks[i],
         at = n?.alive ? { x: n.x, y: n.y - 6 } : { x: p.x + p.face * 260, y: p.y - 40 + i * 14 };
       p.face = Math.sign(at.x - p.x) || p.face;
@@ -240,10 +239,10 @@ export const MAJORS = {
   },
   // He whistles.
   stampede: {
-    lasts: 2.1,
+    lasts: 1.15,
     begin(q) {
-      q.herd = Array.from({ length: 10 }, (_, i) => ({
-        ...makeMount('horse', p.x - q.face * (430 + i * 58), p.y - 4, { face: q.face, onGround: true }),
+      q.herd = Array.from({ length: 5 }, (_, i) => ({
+        ...makeMount('horse', p.x - q.face * (230 + i * 56), p.y - 4, { face: q.face, onGround: true }),
         pace: 600 + ((i * 37) % 90),
         row: i % 3,
         hit: new Set(),
@@ -274,42 +273,42 @@ export const MAJORS = {
   // ---- chain scythe
   // All the chain there is. It goes out, and comes back with everybody in it.
   harvest: {
-    lasts: 1.7,
+    lasts: 1.3,
     begin: (q) => Object.assign(q, { r: 40, a: 0 }),
     tick(q, dt) {
       p.vx *= 0.88;
       p.vy = Math.min(p.vy, 30);
       q.a += 19 * dt;
-      q.r = q.t < 0.4 ? 40 + 470 * q.t : q.t < 1.2 ? 228 : 228 * (1 - (q.t - 1.2) / 0.55);
+      q.r = q.t < 0.3 ? 40 + 300 * q.t : q.t < 1 ? 130 : 130 * (1 - (q.t - 1) / 0.3);
       Object.assign(q, { x: p.x, y: p.y - 4 });
-      for (const n of crowd(p.x, p.y, 250, 130)) {
+      for (const n of crowd(p.x, p.y, 145, 90)) {
         if (n.undying || n.boss) continue;
         // Round, and in.
         n.stun = Math.max(n.stun, 0.3);
         n.vx += (Math.sign(p.x - n.x) * Math.min(260, Math.abs(p.x - n.x) * 2.4) - n.vx) * 6 * dt;
       }
-      for (const at of [0.35, 0.8, 1.25])
+      for (const at of [0.35, 0.8])
         if (passes(q, dt, at)) {
-          for (const n of crowd(p.x, p.y, 245, 125)) smite(n, 2, { knock: -60, lift: 90, how: 'spun' });
-          clear(p.x, p.y, 230);
+          for (const n of crowd(p.x, p.y, 145, 90)) smite(n, 2, { knock: -60, lift: 90, how: 'spun' });
+          clear(p.x, p.y, 130);
           shake(6);
         }
       if (game.tickNo % 4 === 0) burst(p.x + Math.cos(q.a) * q.r, p.y + Math.sin(q.a) * q.r * 0.3, '#c9bfff', 2, 90);
     },
     end() {
-      ring(p.x, p.y - 4, 130, { spikes: 11 });
-      for (const n of crowd(p.x, p.y, 130, 90)) smite(n, 3, { knock: 320, lift: 230, how: 'spun' });
+      ring(p.x, p.y - 4, 76, { spikes: 9 });
+      for (const n of crowd(p.x, p.y, 90, 70)) smite(n, 3, { knock: 320, lift: 230, how: 'spun' });
       shake(9);
     },
   },
-  // A blade the size of the room, on a chain that goes up out of sight. Over, and back.
+  // A blade as big as he is, on a chain that goes straight up. Over, and back.
   blackmoon: {
-    lasts: 1.9,
+    lasts: 1.6,
     begin: (q) =>
-      Object.assign(q, { long: 300, pivot: { x: p.x, y: p.y - 292 }, trail: [], hit: [new Set(), new Set()] }),
+      Object.assign(q, { long: 165, pivot: { x: p.x, y: p.y - 160 }, trail: [], hit: [new Set(), new Set()] }),
     tick(q, dt) {
       p.vx *= 0.88;
-      const k = clamp((q.t - 0.25) / 1.4, 0, 1),
+      const k = clamp((q.t - 0.15) / 1.3, 0, 1),
         a = -Math.cos(k * TAU) * 1.12 * q.face, // from behind him, over, and home
         head = { x: q.pivot.x + Math.sin(a) * q.long, y: q.pivot.y + Math.cos(a) * q.long, a };
       q.head = head;
@@ -318,7 +317,7 @@ export const MAJORS = {
       if (k <= 0 || k >= 1) return;
       const hit = q.hit[k < 0.5 ? 0 : 1];
       for (const n of world.ninjas) {
-        if (hit.has(n) || Math.abs(n.x - head.x) > 48 || n.y < head.y - 120 || n.y > head.y + 90) continue;
+        if (hit.has(n) || Math.abs(n.x - head.x) > 34 || n.y < head.y - 60 || n.y > head.y + 56) continue;
         hit.add(n);
         smite(n, 4, {
           from: { x: head.x - (k < 0.5 ? q.face : -q.face) * 40, y: head.y },
@@ -329,7 +328,7 @@ export const MAJORS = {
         slashMark(n.x, n.y - 5, a, 70);
         shake(7);
       }
-      clear(head.x, head.y, 70);
+      clear(head.x, head.y, 44);
       if (passes(q, dt, 0.6) || passes(q, dt, 1.3)) {
         burst(head.x, p.y + 8, '#a8a6af', 16, 190);
         shake(8);
@@ -342,7 +341,7 @@ export const MAJORS = {
   singularity: {
     lasts: 1.9,
     begin(q) {
-      const wanted = p.x + p.face * 130;
+      const wanted = p.x + p.face * 90;
       q.at = { x: pointInSolid(wanted, p.y - 34, 12) ? p.x + p.face * 40 : wanted, y: p.y - 38 };
     },
     tick(q, dt) {
@@ -351,7 +350,7 @@ export const MAJORS = {
       q.k = Math.min(1, q.t / 0.4) * (q.t > 1.45 ? Math.max(0, 1 - (q.t - 1.45) / 0.15) : 1);
       const { x, y } = q.at;
       if (q.t < 1.5) {
-        for (const n of crowd(x, y, 330, 260)) {
+        for (const n of crowd(x, y, 175, 130)) {
           if (n.undying || n.boss) continue;
           const gap = Math.hypot(n.x - x, n.y - y) || 1,
             pull = 1 - Math.exp(-7 * dt);
@@ -360,28 +359,26 @@ export const MAJORS = {
           n.vx += (((x - n.x) / gap) * Math.min(460, gap * 5) - (n.y - y) * 3 - n.vx) * pull;
           n.vy += (((y - n.y) / gap) * Math.min(460, gap * 5) + (n.x - x) * 2 - 24 - n.vy) * pull;
         }
-        for (const b of world.bullets) if (!b.laser && Math.hypot(b.x - x, b.y - y) < 240) b.life = 0;
+        for (const b of world.bullets) if (!b.laser && Math.hypot(b.x - x, b.y - y) < 130) b.life = 0;
       }
       if (passes(q, dt, 0.8)) for (const n of crowd(x, y, 90, 90)) smite(n, 1, { knock: 0, lift: 0, how: 'mind' });
       if (!passes(q, dt, 1.55)) return;
-      for (const n of crowd(x, y, 220, 200)) smite(n, 4, { from: q.at, knock: 460, lift: 300, how: 'mind' });
-      clear(x, y, 220);
-      ring(x, y, 190, { spikes: 21 });
-      ring(x, y, 110, { spikes: 0, ink: '#ffffff' });
-      burst(x, y, '#ff8a9a', 34, 420);
-      slowMotion(0.25);
+      for (const n of crowd(x, y, 105, 100)) smite(n, 4, { from: q.at, knock: 460, lift: 300, how: 'mind' });
+      clear(x, y, 100);
+      ring(x, y, 84, { spikes: 13 });
+      burst(x, y, '#ff8a9a', 18, 260);
       shake(12);
     },
   },
   // He looks up. A moment later, so do they.
   starfall: {
-    lasts: 2,
+    lasts: 1.35,
     begin(q) {
       const list = crowd();
-      q.stones = Array.from({ length: 12 }, (_, i) => {
+      q.stones = Array.from({ length: 6 }, (_, i) => {
         const n = list[i % Math.max(1, list.length)],
-          x = n && i < Math.max(6, list.length * 2) ? n.x + (rand() - 0.5) * 26 : p.x + (rand() - 0.5) * 640;
-        return { x, y: floorAt(x, n ? n.y : p.y, 80, 260) ?? (n ? n.y : p.y) + 10, n, at: 0.35 + i * 0.105, size: 7 + rand() * 6, down: false }; // prettier-ignore
+          x = n && i < 5 ? n.x + (rand() - 0.5) * 26 : p.x + (rand() - 0.5) * 320;
+        return { x, y: floorAt(x, n ? n.y : p.y, 80, 260) ?? (n ? n.y : p.y) + 10, n, at: 0.35 + i * 0.13, size: 7 + rand() * 6, down: false }; // prettier-ignore
       });
     },
     tick(q) {
@@ -390,9 +387,9 @@ export const MAJORS = {
         if (s.n?.alive && q.t < s.at - 0.12 && Math.abs(s.n.x - s.x) < 90) s.x += (s.n.x - s.x) * 0.1;
         if (s.down || q.t < s.at) continue;
         s.down = true;
-        for (const n of crowd(s.x, s.y - 12, 58, 74)) smite(n, 2, { from: s, knock: 210, lift: 210 });
-        clear(s.x, s.y, 64);
-        ring(s.x, s.y - 6, 62, { spikes: 9 });
+        for (const n of crowd(s.x, s.y - 12, 40, 56)) smite(n, 2, { from: s, knock: 210, lift: 210 });
+        clear(s.x, s.y, 42);
+        ring(s.x, s.y - 6, 40, { spikes: 7 });
         burst(s.x, s.y - 6, '#ffb08a', 14, 230);
         shake(6);
       }
@@ -402,13 +399,13 @@ export const MAJORS = {
   // ---- elf
   // One arrow, straight up. It comes down with all the others.
   forest: {
-    lasts: 2.1,
+    lasts: 1.6,
     begin(q) {
       const list = crowd();
-      q.arrows = Array.from({ length: 44 }, (_, i) => {
+      q.arrows = Array.from({ length: 18 }, (_, i) => {
         const n = i % 4 < 3 ? list[i % Math.max(1, list.length)] : null,
-          x = n ? n.x + (rand() - 0.5) * 34 : p.x + (rand() - 0.5) * 760;
-        return { x, y: floorAt(x, n ? n.y : p.y, 80, 260) ?? (n ? n.y : p.y) + 10, n, at: 0.5 + i * 0.026 + rand() * 0.05, lean: (rand() - 0.5) * 0.5, down: false }; // prettier-ignore
+          x = n ? n.x + (rand() - 0.5) * 34 : p.x + (rand() - 0.5) * 340;
+        return { x, y: floorAt(x, n ? n.y : p.y, 80, 260) ?? (n ? n.y : p.y) + 10, n, at: 0.4 + i * 0.04 + rand() * 0.05, lean: (rand() - 0.5) * 0.5, down: false }; // prettier-ignore
       });
       burst(p.x, p.y - 18, '#8fd08a', 12, 160);
     },
@@ -428,9 +425,9 @@ export const MAJORS = {
   },
   // It is always there, in rooms with trees in them and rooms without.
   whitestag: {
-    lasts: 1.5,
+    lasts: 0.95,
     begin(q) {
-      Object.assign(q, { sx: p.x - q.face * 470, sy: p.y - 6, step: 0, hit: new Set(), trail: [] });
+      Object.assign(q, { sx: p.x - q.face * 260, sy: p.y - 6, step: 0, hit: new Set(), trail: [] });
     },
     tick(q, dt) {
       p.vx *= 0.88;
@@ -440,13 +437,13 @@ export const MAJORS = {
       if (floor !== null) q.sy += clamp(floor - 26 - q.sy, -560 * dt, 560 * dt);
       if (game.tickNo % 3 === 0) q.trail.push({ x: q.sx, y: q.sy + 22, t: q.t, kind: game.tickNo % 4 });
       for (const n of world.ninjas) {
-        if (q.hit.has(n) || Math.abs(n.x - q.sx) > 52 || Math.abs(n.y - q.sy) > 84) continue;
+        if (q.hit.has(n) || Math.abs(n.x - q.sx) > 36 || Math.abs(n.y - q.sy) > 60) continue;
         q.hit.add(n);
         smite(n, 3, { from: { x: q.sx - q.face * 40, y: q.sy }, knock: 300, lift: 380 });
         burst(n.x, n.y, '#eafff0', 14, 200);
         shake(6);
       }
-      clear(q.sx, q.sy, 66);
+      clear(q.sx, q.sy, 44);
     },
   },
 
@@ -462,7 +459,7 @@ export const MAJORS = {
       const name = ['jab', 'reverse', 'elbow', 'spinelbow', 'knee', 'backkick', 'hook', 'headkick', 'meteorfist'][
           q.n++
         ],
-        near = crowd(p.x, p.y, 125, 80),
+        near = crowd(p.x, p.y, 78, 60),
         n = near[q.n % Math.max(1, near.length)],
         last = q.n === 9;
       if (n) p.face = Math.sign(n.x - p.x) || p.face;
@@ -479,36 +476,34 @@ export const MAJORS = {
       burst(p.x + p.face * 24, p.y - 6, '#ffe08a', 5, 160);
       shake(last ? 10 : 4);
       if (!last) return;
-      for (const m of crowd(p.x, p.y, 170, 110)) smite(m, 4, { knock: 460, lift: 260, how: 'hand' });
-      clear(p.x, p.y, 150);
-      ring(p.x, p.y - 4, 150, { spikes: 8 });
-      slowMotion(0.25);
+      for (const m of crowd(p.x, p.y, 95, 70)) smite(m, 3, { knock: 460, lift: 260, how: 'hand' });
+      clear(p.x, p.y, 84);
+      ring(p.x, p.y - 4, 84, { spikes: 8 });
     },
   },
   // Up, and down on one fist. The floor goes the other way.
   quake: {
-    lasts: 1.7,
+    lasts: 1.35,
     begin: (q) => Object.assign(q, { landed: 0, far: 0, rocks: [], hit: new Set() }),
     tick(q, dt) {
       if (!q.landed) {
         if (q.t > 0.24) p.vy = Math.max(p.vy, 620);
         if (q.t < 0.16 || (!p.onGround && q.t < 0.9)) return;
         Object.assign(q, { landed: q.t, x: p.x, y: p.y });
-        ring(p.x, p.y, 120, { spikes: 7 });
-        burst(p.x, p.y + 9, '#b9a88a', 26, 280);
+        ring(p.x, p.y, 66, { spikes: 7 });
+        burst(p.x, p.y + 9, '#b9a88a', 16, 200);
         shake(13);
-        slowMotion(0.2);
         game.hitStop = Math.max(game.hitStop, 0.08);
       }
       p.vx = 0;
       const was = q.far;
-      q.far = Math.min(360, (q.t - q.landed) * 760);
+      q.far = Math.min(175, (q.t - q.landed) * 520);
       if (Math.floor(q.far / 26) > Math.floor(was / 26))
         for (const way of [-1, 1]) {
           const x = q.x + way * q.far,
             floor = floorAt(x, q.y, 60, 90);
           if (floor !== null)
-            q.rocks.push({ x, y: floor, h: 46 - q.far * 0.07 + ((q.rocks.length * 13) % 14), way, t: q.t });
+            q.rocks.push({ x, y: floor, h: 30 - q.far * 0.08 + ((q.rocks.length * 13) % 14), way, t: q.t });
         }
       for (const n of world.ninjas) {
         const gap = Math.abs(n.x - q.x);
@@ -516,12 +511,12 @@ export const MAJORS = {
         q.hit.add(n);
         smite(n, 3, { from: q, knock: 150, lift: 400, how: 'hand' });
       }
-      if (q.far < 360) for (const way of [-1, 1]) clear(q.x + way * q.far, q.y, 40);
+      if (q.far < 175) for (const way of [-1, 1]) clear(q.x + way * q.far, q.y, 40);
     },
   },
   // He does not stop turning, and there is less and less air for anybody else.
   whirlwind: {
-    lasts: 1.35,
+    lasts: 1.1,
     begin: (q) => Object.assign(q, { a: 0 }),
     tick(q, dt) {
       const way = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0) || q.face;
@@ -531,7 +526,7 @@ export const MAJORS = {
       Object.assign(q, { x: p.x, y: p.y });
       p.face = Math.cos(q.a) > 0 ? 1 : -1;
       if (!p.hand || p.hand.t > 0.16) throwBare('flyround');
-      for (const n of crowd(p.x, p.y, 165, 130)) {
+      for (const n of crowd(p.x, p.y, 100, 90)) {
         if (n.undying || n.boss) continue;
         n.stun = Math.max(n.stun, 0.25);
         n.onGround = false;
@@ -540,13 +535,13 @@ export const MAJORS = {
       }
       for (const at of [0.2, 0.5, 0.8])
         if (passes(q, dt, at))
-          for (const n of crowd(p.x, p.y, 95, 90)) smite(n, 1, { knock: 20, lift: 60, how: 'spun' });
-      clear(p.x, p.y, 74);
+          for (const n of crowd(p.x, p.y, 66, 66)) smite(n, 1, { knock: 20, lift: 60, how: 'spun' });
+      clear(p.x, p.y, 54);
       if (game.tickNo % 10 === 0) shake(3);
     },
     end() {
-      for (const n of crowd(p.x, p.y, 150, 130)) smite(n, 4, { knock: 520, lift: 240, how: 'spun' });
-      ring(p.x, p.y, 130, { spikes: 9 });
+      for (const n of crowd(p.x, p.y, 90, 80)) smite(n, 3, { knock: 380, lift: 200, how: 'spun' });
+      ring(p.x, p.y, 74, { spikes: 9 });
       p.hand = null;
       shake(9);
     },
@@ -557,8 +552,8 @@ export const MAJORS = {
   hypnosis: {
     lasts: 1.5,
     begin(q) {
-      const near = (o) => o.alive && !o.friend && Math.abs(o.x - p.x) < WIDE && Math.abs(o.y - p.y) < TALL,
-        folk = crowd().filter((n) => !n.undying && !n.boss && !n.rival),
+      const near = (o) => o.alive && !o.friend && Math.abs(o.x - p.x) < 320 && Math.abs(o.y - p.y) < 200,
+        folk = crowd(p.x, p.y, 320, 200).filter((n) => !n.undying && !n.boss && !n.rival),
         all = [...folk, ...world.dogs.filter(near), ...world.bats.filter((b) => near(b) && !b.carrying)].sort(
           (a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y),
         );
@@ -581,7 +576,7 @@ export const MAJORS = {
   },
   // It was a seed a moment ago.
   worldtree: {
-    lasts: 2.6,
+    lasts: 2.1,
     begin(q) {
       const x = pointInSolid(p.x + p.face * 90, p.y - 10, 8) ? p.x : p.x + p.face * 90;
       Object.assign(q, { tx: x, ty: floorAt(x, p.y, 50, 200) ?? p.y + 11, hit: new Set() });
@@ -589,9 +584,9 @@ export const MAJORS = {
     },
     tick(q, dt) {
       p.vx *= 0.88;
-      q.far = clamp((q.t - 0.15) / 0.6, 0, 1) * 350;
+      q.far = clamp((q.t - 0.15) / 0.6, 0, 1) * 170;
       for (const n of world.ninjas) {
-        if (q.hit.has(n) || !n.alive || n.charm > 0 || Math.abs(n.x - q.tx) > q.far || Math.abs(n.y - q.ty) > 110)
+        if (q.hit.has(n) || !n.alive || n.charm > 0 || Math.abs(n.x - q.tx) > q.far || Math.abs(n.y - q.ty) > 80)
           continue;
         q.hit.add(n);
         smite(n, 2, { from: { x: n.x, y: n.y + 30 }, knock: 10, lift: 330, how: 'big' });
@@ -599,9 +594,9 @@ export const MAJORS = {
       }
       if (passes(q, dt, 0.5)) shake(9);
       if (passes(q, dt, 1.5)) {
-        for (const n of crowd(q.tx, q.ty - 40, 350, 150))
+        for (const n of crowd(q.tx, q.ty - 30, 170, 90))
           smite(n, 2, { from: { x: q.tx, y: q.ty }, knock: 160, lift: 160 });
-        clear(q.tx, q.ty - 60, 260);
+        clear(q.tx, q.ty - 40, 130);
         if (!p.dead && game.lives < game.maxLives) {
           game.lives++;
           award('SHADE', 60);
@@ -613,7 +608,7 @@ export const MAJORS = {
 };
 
 // ---------------------------------------------------------------- those who were hypnotised
-const UNDER = 8; // seconds
+const UNDER = 6; // seconds
 function charm(o) {
   if (world.ninjas.includes(o)) {
     loosen(o, 0.2);

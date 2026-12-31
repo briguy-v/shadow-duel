@@ -7,7 +7,6 @@ import { updateLock } from '../fight/duel.js';
 import { updateHero } from '../fight/heroes.js';
 import { thrownOff, updateMounts } from '../fight/mounts.js';
 import { bowDrawDown, collectBow, renderWeaponButtons } from '../fight/ranged.js';
-import { updateRhythm } from '../fight/rhythm.js';
 import { SLOWED, absorbShieldHit } from '../fight/specials.js';
 import { updateSplashes } from '../fight/splash.js';
 import { SHOWN, freshStyle, gradeRoom, scoreRoom, setStyleGoal, updateStyle } from '../fight/style.js';
@@ -49,7 +48,7 @@ export function fresh(i, resetDeaths = false, seed = SPEEDRUN.seedFor(i) ?? Math
   world.initialTime = Math.round((world.initialTime || 105) * (world.sandbox || endless ? 1 : 1.3));
   game.time = world.initialTime;
   game.bank = 0;
-  game.notice = null;
+  game.notice = game.feat = null;
   game.transition = 0;
   game.particles = [];
   game.state = 'playing';
@@ -298,8 +297,8 @@ export function tick(dt) {
   }
   if (game.banner && (game.banner.t -= dt) <= 0) game.banner = null;
   if (game.notice && (game.notice.t -= dt) <= 0) game.notice = null;
+  if (game.feat && (game.feat.t -= dt) <= 0) game.feat = null;
   if (game.offer && game.state === 'playing' && !game.replaying && (game.offer.t -= dt) <= 0) game.offer = null;
-  if (game.state === 'playing' && !game.lock) updateRhythm(dt);
   if (game.state === 'playing') tickRun(dt);
   if (game.hitStop > 0) {
     game.hitStop = Math.max(0, game.hitStop - dt);

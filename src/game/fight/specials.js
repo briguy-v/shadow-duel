@@ -10,14 +10,14 @@ import { staffSpell } from './druid.js';
 import { chainPull, dropGun, keepsWeapon, kitKey, rangeDown, shoots, takeGun } from './heroes.js';
 import { startHand } from './karate.js';
 import { kitGoes } from './kits.js';
-import { aimWeapon, discardBow } from './ranged.js';
+import { aimWeapon, discardBow, takeLongbow } from './ranged.js';
 import { award } from './style.js';
 import { boot } from './sword.js';
 
 export function grantSpecial(item, at = null) {
   const s = p.specials;
   // Guns fall out on the floor, for whoever knows how to use one.
-  if (has('guns') && at && ['shotgun', 'tommy', 'twin', 'dual'].includes(item)) {
+  if (has('guns') && at && ['shotgun', 'rifle', 'rocketgun', 'twin', 'dual'].includes(item)) {
     dropGun(at.x, at.y, item === 'dual' ? 'twin' : item);
     return true;
   }
@@ -34,7 +34,8 @@ export function grantSpecial(item, at = null) {
     burst(p.x, p.y, GATE_INKS[1], 12, 90);
     return true;
   }
-  if (item === 'shotgun' || item === 'tommy') {
+  if (item === 'longbow') return takeLongbow() || grantSpecial('barrier');
+  if (['shotgun', 'rifle', 'rocketgun'].includes(item)) {
     if (takeGun(item)) return true;
     item = 'barrier'; // guns are for the one who knows how
   }

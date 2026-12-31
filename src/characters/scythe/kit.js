@@ -72,10 +72,16 @@ export default {
   x: step('gather', 'GATHER'),
   xS: step('millstone', 'MILLSTONE', ['ROUND UP', 150]),
   xu: step('cyclone', 'CYCLONE', ['HAY BALER', 170]),
+  // After a wait.
+  SSs: step('millstone', 'MILLSTONE', ['SLOW HARVEST', 180]),
+  SDs: step('propeller', 'PROPELLER', ['LEFT HANGING', 190]),
+  Dd: step('wrecker', 'OVER THE SHOULDER', ['SLACK, THEN NOT', 130]),
+  DDs: step('meteor', 'METEOR', ['LET HIM LOOK UP', 190]),
+  DSs: step('twinfang', 'TWO BITES', ['TICK, TOCK', 170]),
   // The great ones: six keys, and a long rest after.
   SSSDS: step('tail', 'TAIL WHIP'),
-  SSSDSS: step('harvest', 'THE HARVEST', ['THE HARVEST', 350]),
+  SSSDSS: step('harvest', 'THE HARVEST', ['THE HARVEST', 220]),
   DDSD: step('zip', 'ZIP IN'),
   DDSDS: step('cyclone', 'CYCLONE'),
-  DDSDSS: step('blackmoon', 'BLACK MOON', ['BLACK MOON', 350]),
+  DDSDSS: step('blackmoon', 'BLACK MOON', ['BLACK MOON', 220]),
 };

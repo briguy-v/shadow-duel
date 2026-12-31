@@ -2,6 +2,7 @@ import { FIGHTERS } from '../../characters/index.js';
 import { DT } from '../core/config.js';
 import { has } from '../core/fighters.js';
 import { clamp, distance, lerp } from '../core/math.js';
+import { rand } from '../core/rng.js';
 import { game, keys, p, unseen, world } from '../core/state.js';
 import { burst } from '../draw/effects.js';
 import { circlePoly, nearby, pointInSolid } from '../room/collision.js';
@@ -12,6 +13,7 @@ import { renderHUD } from '../ui/hud.js';
 import { hostiles } from './druid.js';
 import { arrowLands, elfShot, keepsWeapon } from './heroes.js';
 import { grantSpecial } from './specials.js';
+import { splash } from './splash.js';
 import { award } from './style.js';
 import { damageArmoredEnemy, segmentDistance, slashObject } from './sword.js';
 import { hitCourier } from './thrown-sword.js';
@@ -44,7 +46,36 @@ const ELF_BOW = {
   cooldown: 0.34,
   perfectStart: 0.88,
 };
-export const bowSpec = () => (has('bow') ? ELF_BOW : ALT_WEAPONS.bow);
+// Out of a box: heavier to draw, and it goes through people. So many arrows.
+const LONGBOW = {
+  ...ELF_BOW,
+  minSpeed: 430,
+  maxSpeed: 1080,
+  gravity: 210,
+  drawTime: 1.25,
+  cooldown: 0.42,
+  perfectStart: 0.84,
+  perfectEnd: 0.98,
+  steady: 0.45,
+};
+export const LONG_ARROWS = 14;
+export function takeLongbow() {
+  if (!has('bow')) return false;
+  p.longbow = (p.longbow || 0) + LONG_ARROWS;
+  burst(p.x, p.y - 8, '#8fd08a', 16, 110);
+  award('LONGBOW', 40);
+  return true;
+}
+export const bowSpec = () => (!has('bow') ? ALT_WEAPONS.bow : p.longbow > 0 ? LONGBOW : ELF_BOW);
+// No two arrows go quite the same way: a snatched one least of all, a full draw nearly true. Running or in the
+// air is worse.
+function waver(charge) {
+  if (!has('bow')) return 0;
+  const hurry = 0.22 - 0.15 * charge,
+    restless = !p.onGround ? 1.35 : Math.abs(p.vx) > 90 ? 1.2 : 1;
+  return (rand() + rand() - 1) * hurry * restless * (bowSpec().steady || 1);
+}
+const turned = ({ x, y }, a) => ({ x: x * Math.cos(a) - y * Math.sin(a), y: x * Math.sin(a) + y * Math.cos(a) });
 // F opens gates for the elf as well, though the bow never leaves his hand.
 export const gating = () => p.rangedMode === 'gates' || (has('bow') && p.gatesOwned);
 
@@ -275,7 +306,8 @@ export function firePlayerBow() {
   if (aim.x !== 0) p.face = Math.sign(aim.x);
   // Perfect-release arrow is a straight horizontal shot through enemies ahead,
   // rather than another ballistic arrow. Terrain still blocks it.
-  const dir = pierce ? { x: p.face || 1, y: 0 } : aim;
+  const long = has('bow') && p.longbow > 0,
+    dir = pierce ? { x: p.face || 1, y: 0 } : turned(aim, waver(charge));
   const speed = pierce
     ? 1250
     : lerp(bowSpec().minSpeed, bowSpec().maxSpeed, has('bow') ? charge ** 0.8 : Math.sqrt(charge));
@@ -300,7 +332,11 @@ export function firePlayerBow() {
       r: 4,
       gravity: bowSpec().gravity,
       angle: Math.atan2(dir.y, dir.x),
-      damage: ambush ? 3 : has('bow') && charge > 0.8 ? 2 : 1,
+      damage: (ambush ? 3 : has('bow') && charge > 0.8 ? 2 : 1) + (long ? 1 : 0),
+      posture: long ? 70 : undefined,
+      knock: long ? 190 : undefined,
+      through: long && charge > 0.5,
+      long,
       ambush,
       pierce,
       hitTargets: new Set(),
@@ -310,6 +346,7 @@ export function firePlayerBow() {
   if (pierce) {
     burst(p.x, p.y - 5, '#45a9a5', 14, 85);
   }
+  if (long && --p.longbow <= 0) award('LAST LONG ARROW', 0);
   p.shotAt = game.tickNo;
   p.bowCooldown = bowSpec().cooldown;
   p.bowCharge = 0;
@@ -322,8 +359,10 @@ export function firePlayerBow() {
 //   skips bounces off so many walls      lob    comes down on a head
 export function looseArrow(shot, charge = 0.6, ambush = false) {
   const speed = lerp(bowSpec().minSpeed, bowSpec().maxSpeed, charge ** 0.8),
-    vx = shot.lob ? shot.vx : shot.x * speed,
-    vy = shot.lob ? shot.vy : shot.y * speed - 20,
+    long = p.longbow > 0,
+    way = shot.lob ? shot : turned(shot, waver(charge) * 0.8),
+    vx = shot.lob ? shot.vx + (rand() - 0.5) * 34 : way.x * speed,
+    vy = shot.lob ? shot.vy : way.y * speed - 20,
     x = p.x + Math.sign(vx) * 16,
     y = p.y + (shot.low ? 5 : -5);
   if (pointInSolid(x, y, 2)) return;
@@ -338,7 +377,8 @@ export function looseArrow(shot, charge = 0.6, ambush = false) {
     r: 4,
     gravity: shot.split || shot.skips || shot.vine || shot.gale || shot.hops ? 130 : bowSpec().gravity,
     angle: Math.atan2(vy, vx),
-    damage: ambush ? 3 : shot.lob ? 2 : 1,
+    damage: (ambush ? 3 : shot.lob ? 2 : 1) + (long ? 1 : 0),
+    long,
     ambush: ambush || shot.lob, // nobody guards the top of his head
     pin: shot.pin,
     through: shot.split,
@@ -667,6 +707,21 @@ export function rangedHit(target, projectile) {
   return true;
 }
 
+// A rocket, wherever it got to.
+function goOff({ x, y, bursts: r, hitTargets }) {
+  splash(x, y, { r, knock: 260, posture: 60, ink: '#ffb347', spikes: 13 });
+  burst(x, y, '#ffe0a0', 26, 300);
+  burst(x, y, '#5a5662', 18, 120);
+  const near = (o) => o.alive && !o.friend && !hitTargets.has(o) && Math.hypot(o.x - x, o.y - y) < r;
+  for (const n of world.ninjas) {
+    if (!near(n) || n.charm > 0) continue;
+    n.hitBy = 'blast';
+    damageArmoredEnemy(n, 2, `rocket-${game.tickNo}`, { x, y }, true, 60, 200);
+  }
+  for (const list of [world.dogs, world.bats, world.demons, world.drones, world.turrets])
+    for (const o of list) if (near(o)) slashObject(o);
+  for (const box of world.crates) if (box.alive && Math.hypot(box.x - x, box.y - y) < r) openCrate(box);
+}
 export function updatePlayerArrows(dt) {
   for (const arrow of world.playerArrows) {
     arrow.lastX = arrow.x;
@@ -785,5 +840,6 @@ export function updatePlayerArrows(dt) {
       arrow.angle = Math.atan2(arrow.vy, arrow.vx);
     }
   }
+  for (const a of world.playerArrows) if (a.bursts && a.life <= 0) goOff(a);
   world.playerArrows = world.playerArrows.filter((o) => o.life > 0);
 }

@@ -65,8 +65,14 @@ export default {
   SSx: step('slideshot', 'SLIDE SHOT', ['UNDERGROWTH', 150]),
   SSxD: step('echo', 'PASS IT ON', ['DOMINOES', 240]),
   SSxS: step('bowtrip', 'BOW SWEEP', ['OFF YOUR FEET', 200]),
+  // After a wait.
+  Ss: step('lastleaf', 'LAST LEAF', ['STILL HERE', 120]),
+  SSs: step('cartwheel', 'CARTWHEEL', ['NOT WHERE HE LEFT YOU', 170]),
+  Dd: step('split', 'STRAIGHT THROUGH', ['WAIT FOR THE WIND', 110]),
+  DDd: step('echo', 'PASS IT ON', ['HOLD YOUR BREATH', 190]),
+  DSs: step('leafspin', 'LEAF SPIN', ['LATE AUTUMN', 170]),
   // The great ones: six keys, and a long rest after.
-  DDDDSS: step('forest', 'EVERY ARROW', ['EVERY ARROW IN THE FOREST', 350]),
+  DDDDSS: step('forest', 'EVERY ARROW', ['EVERY ARROW IN THE FOREST', 220]),
   SSDSD: step('split', 'STRAIGHT THROUGH'),
-  SSDSDS: step('whitestag', 'THE WHITE STAG', ['THE WHITE STAG', 350]),
+  SSDSDS: step('whitestag', 'THE WHITE STAG', ['THE WHITE STAG', 220]),
 };

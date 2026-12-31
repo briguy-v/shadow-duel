@@ -14,9 +14,9 @@ import { GUNS, freshGun, pistol, sendBullets } from './guns.js';
 import { handChord } from './karate.js';
 import { dropString, kitGoes, kitOf, kitPath, peekKit, takeStep } from './kits.js';
 import { beginMajor, majorOf, majorReady, updateMajor } from './majors.js';
-import { PLAYER_MOVES, phaseOf } from './moves.js';
+import { PLAYER_MOVES, phaseOf, total } from './moves.js';
 import { aimWeapon, bowDrawDown, bowDrawUp, cancelAltWeapon, looseArrow } from './ranged.js';
-import { blowOf, comboPace, gapOf, missStep, tooSoon } from './rhythm.js';
+import { blowOf, comboPace, missStep, tooSoon } from './rhythm.js';
 import { wearBorrowed } from './specials.js';
 import { updateSplashes } from './splash.js';
 import { award, awardKill } from './style.js';
@@ -152,6 +152,7 @@ function shoot(wild, name = GUNS[gun().kind].move, inString = false) {
   p.shotAngle = g.angle;
   p.shotLength = 24;
   g.idle = 0;
+  if (spec.salvo) g.pause = (g.salvo = ((g.salvo || 0) + 1) % spec.salvo) ? 0 : spec.between;
   g.kick = spec.kick;
   g.aim = 0;
   g.rounds = Math.max(0, g.rounds - (spec.uses || 1));
@@ -179,6 +180,7 @@ function updateGun(dt) {
   g.kick = Math.max(0, g.kick - dt * 6);
   g.dry = Math.max(0, (g.dry || 0) - dt);
   g.idle += dt;
+  if (g.held < 0) g.salvo = 0;
   g.left = p.move?.shot || g.idle < 0.5 ? 1 : 0;
   const spec = GUNS[g.kind];
   if (g.reload > 0 && (g.reload -= dt) <= 0) {
@@ -199,8 +201,9 @@ function updateGun(dt) {
     g.wait = 0.02;
     if (shoot(0.1)) g.burst--;
     else if (g.rounds <= 0) g.burst = 0;
-  } else if (g.held >= 0 && spec.auto) shoot(spec.wild);
-  else if (g.held >= 0 && pistol(g) && game.sceneTime - g.held > FAN_AFTER) shoot(0.22);
+  } else if (g.held >= 0 && spec.auto) {
+    if ((g.pause = Math.max(0, (g.pause || 0) - dt)) <= 0) shoot(spec.wild);
+  } else if (g.held >= 0 && pistol(g) && game.sceneTime - g.held > FAN_AFTER) shoot(0.22);
 }
 
 // ---------------------------------------------------------------- strings (kits.js)
@@ -211,17 +214,16 @@ export const busy = () =>
 const AT_ONCE = 0.1;
 export function kitKey(token) {
   if (!judge(token)) return;
-  p.kitQueue = busy() ? { token, at: game.sceneTime } : null;
+  // In its box, it cuts in at once: that is what the box is for.
+  p.kitQueue = busy() && !kitGoes(token) ? { token, at: game.sceneTime } : null;
   if (!p.kitQueue) return playKit(token);
-  // In time, but he is still busy: the string waits for him.
-  if (kitPath()) p.kitUntil = Math.max(p.kitUntil, game.sceneTime + 0.5);
 }
 // Is this key the next step, in its box? If not, the string is over; the key still counts as the
 // start of another, except with a chain, which wraps round his own ankles.
 export function judge(token) {
   if (game.sceneTime < (p.tangled || 0)) return false;
-  if (p.lastStep && game.sceneTime - p.lastStep.at <= AT_ONCE && token !== 'S') return false; // half a chord
-  if (!kitPath() || has('mind')) return true;
+  if (p.lastStep && game.sceneTime - p.lastStep.at <= AT_ONCE) return false; // half a chord
+  if (!kitPath()) return true;
   const early = tooSoon();
   if (!early && kitGoes(token)) return true;
   const unfinished = !kitOf()[p.kitPath].call;
@@ -304,6 +306,13 @@ function playKit(token) {
     shots = PLAYER_MOVES[does]?.shot || does === 'fanfire';
   // Whatever is under way has clearly followed through, so the next may begin.
   if (p.move) p.slashCD = 0;
+  p.guardT = 0;
+  p.swordHeld &&= next.path.length < 2; // held on after the first of them it is a big one; not after that
+  // Blades that keep time leave no gap to answer.
+  const beat =
+    next.path.length > 1 && (has('blade') || has('mind'))
+      ? { onBeat: true, perfect: Math.abs(game.sceneTime + game.pressLag - (p.strip?.due ?? 0)) < 0.05 }
+      : {};
   if (HANDY[does]) {
     if (!startSwordStrike(HANDY[does].move)) return false;
     HANDY[does].then();
@@ -313,7 +322,7 @@ function playKit(token) {
     takeStep(next, 0.35);
     return true;
   } else if (does === 'blade') {
-    if (!startSwordStrike(null)) return false;
+    if (!startSwordStrike(null, beat)) return false;
   } else if (SPELLS[does]) {
     if (!startSwordStrike('conjure')) return false;
     p.forceT = 0.3;
@@ -324,9 +333,11 @@ function playKit(token) {
   } else if (does === 'fanfire') {
     if (!shoot(0.06, undefined, true)) return false;
     gun().burst = 2;
-  } else if (shots ? !shoot(0, does, next.path.length > 1) : !startSwordStrike(does)) return false;
+  } else if (shots ? !shoot(0, does, next.path.length > 1) : !startSwordStrike(does, beat)) return false;
   if (does === 'dagger') p.stabAt = game.sceneTime + STAB_REST;
-  takeStep(next, p.slashDuration);
+  // It may be cut short once the blade is past them.
+  const m = p.move;
+  takeStep(next, p.slashDuration, m ? ((m.windup + m.active) / total(m)) * p.slashDuration : 0);
   return true;
 }
 // Steps that are not a blow at all.
@@ -675,7 +686,7 @@ export function loosen(n, seconds) {
 }
 
 // ---------------------------------------------------------------- star psychic
-const FORCE_REST = 0.9,
+const FORCE_REST = 0.32,
   BLINK = 135,
   BLINK_REST = 0.7;
 // Every plain cut of the ninja's has a spinning answer.
@@ -691,24 +702,10 @@ const PLODS = { run: 1, quick: 1, dash: 1 };
 // The scythe going round him pulls him along.
 const ORBITING = { run: 1.42, quick: 2, dash: 1.15 };
 export const paceOf = () => (p.mount ? PLODS : p.move?.name === 'orbit' ? ORBITING : FIGHTERS[p.who].pace);
-// The ninja's plain cuts are steps of a string as well, for what can come after them.
-export function bladeStep(wanted, onBeat) {
-  const next = peekKit('S');
-  if (!next) return wanted;
-  if (!onBeat && next.does !== 'blade') wanted = next.does;
-  takeStep(next, onBeat || next.does === 'blade' ? gapOf('S') : 0.3);
-  return wanted;
-}
 export const ripple = (x, y, face, pull, color = '#ff5a68') =>
   (world.ripples ??= []).push({ x, y, face, pull, color, t: 0 });
-// The blade's plain cuts, spun, and what follows a push or a pull. Keeps the string going.
-export function mindStep(wanted, onBeat, stepping) {
-  if (stepping) return SPINS[wanted] && wanted !== 'dash' ? SPINS[wanted] : wanted;
-  const next = peekKit('S');
-  if (!onBeat && next && next.does !== 'blade' && !p.grasp) wanted = next.does;
-  if (next) takeStep(next, gapOf('S'));
-  return SPINS[wanted] || wanted;
-}
+// The ninja's cuts, spun. A step of a string that is a charge is only a charge.
+export const mindStep = (wanted, stepping) => (stepping && wanted === 'dash' ? wanted : SPINS[wanted] || wanted);
 const LIFT_AFTER = 0.22;
 // A, for those who do not guard with it: load, throw the chain, sneak, or the psychic's mind.
 export function ownDown() {
@@ -728,6 +725,7 @@ export function ownUp() {
 function mindDown() {
   if (p.grasp) return hurl(keys.has('ArrowDown'));
   if (keys.has('ArrowDown')) return think('P');
+  if (kitGoes('E')) return think('E'); // in the middle of a string there is no waiting to see
   p.forceAt = game.sceneTime;
 }
 function mindUp() {
@@ -743,6 +741,7 @@ const FORCES = {
   nova: () => repulse(true),
 };
 function think(token) {
+  if (!judge(token)) return;
   const next = peekKit(token);
   // In the middle of a string his mind does not need the rest.
   if (!next || p.dead || world.major || (p.forceCD > 0 && next.path.length < 2) || p.staggerT > 0 || unseen()) return;

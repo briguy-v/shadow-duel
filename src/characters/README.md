@@ -59,13 +59,23 @@ export default {
 
 Anything left out comes from the defaults in `index.js`.
 
+## Writing a kit
+
+The key is the string so far, a letter to a press: `S D A` as they are, `C` for S and D together, `T` for all three, `u l` for S with ↑ or ↓, `w x` for D with ↑ or ↓. A small `s d a e` is the same key pressed after a wait, in the second box.
+
+```js
+SD: step('boot', 'BOOT'),
+SDS: step('swallow', 'SWALLOW', ['BOOT, THEN BLADE', 130]),       // straight on
+SDs: step('mountain', 'MOUNTAIN', ['LET HIM GET UP FIRST', 190]),  // or wait, and then
+```
+
 ## Skills
 
 What a skill does is in `game/fight/heroes.js` and the files it uses. The first group each take the A and D keys, so give a character one of them.
 
 | Skill   | A                                          | D                | Also                                                                                    |
 | ------- | ------------------------------------------ | ---------------- | --------------------------------------------------------------------------------------- |
-| `blade` | Guard; cuts back out of a block or a parry | Throws the sword | Combos by rhythm, a rope on W                                                           |
+| `blade` | Guard; cuts back out of a block or a parry | Throws the sword | A rope on W; his guard is no use against what flies                                     |
 | `guns`  | Reload                                     | Shoots           | Q picks up and changes guns, W lasso, climbs walls                                      |
 | `chain` | Spins it round him                         | Drags them in    | Swings from gold; trips over a string gone wrong                                        |
 | `mind`  | Push, pull, lift                           | Throws the blade | W teleports                                                                             |

@@ -601,7 +601,7 @@ export default [
     name: 'BROKEN CROSSING',
     ropes: true,
     theme: 'canyon',
-    tip: 'Raise your guard as the stars arrive and they go back where they came from.',
+    tip: 'Cut the stars out of the air as they arrive and they go back where they came from. A guard will not stop them.',
     time: 230,
     mission: { kind: 'keys' },
     tracks: [

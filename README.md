@@ -37,49 +37,53 @@ The same four keys for everybody. **S** is what he does up close, **D** is what 
 | **Q**, **F**               | Whatever came out of a crate                                              |
 | **T**, **P**               | Start the room again, pause                                               |
 
-|                  | S, up close                                        | D, from here                                                              | A, only his                                                                                                                   | W                 | Also                                                                                  |
-| ---------------- | -------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------- |
-| **Ninja**        | The sword, in rhythm                               | Throws it                                                                 | Guard. Whatever lands on it, he cuts straight back out of it, and **S**, **D** or **A** in time carries that on               | Rope              | **A + D** boot, **S + D** charge                                                      |
-| **Cowboy**       | The butt of the gun; **↓** boot                    | Shoots where the arrows point; hold to fan. Empty: boot, butt or bullwhip | Reloads                                                                                                                       | Lasso             | **Q** picks up a gun or changes guns. Climbs walls. Slower on his feet                |
-| **Chain scythe** | Whip; **↑** throw; **↓** circle; hold to wind up   | Drags them in; **↑** zip to them; **↓** gather                            | Hold: it goes round him, five cuts a second to everybody on the circle, guard or no guard, and he runs faster. Arrows lean it | Swings from gold  | Hold jump for the propeller. A combo gone wrong tangles him, briefly                  |
-| **Star psychic** | Red blade                                          | Throws it; it returns                                                     | Push; **↓** pull; hold to lift, again to hurl                                                                                 | Teleport, any way | Hold jump to hover. Any arrow twice: blink                                            |
-| **Elf**          | A knife. On somebody who has not seen him, the end | Bow; the longer the draw the further it goes                              | Hold: unseen, but not by bats                                                                                                 |                   | Hold jump to glide                                                                    |
-| **Shaman**       | Staff; hold for a swing all the way round          | Throws it; **↑** updraft; **↓** roots                                     | Tap: one creature is his. Hold: he is it. Beside an animal: ride                                                              |                   | Jump again and again to stay up, never higher. Slower on his feet                     |
-| **Boxer**        | Hands                                              | Feet                                                                      | Hold: slips every blow while his wind lasts. Up close: takes hold                                                             |                   | **↑** twice: a flip, higher. Three hits a life. **↓** over a dropped sword borrows it |
+|                  | S, up close                                        | D, from here                                                              | A, only his                                                                                                                                   | W                 | Also                                                                                  |
+| ---------------- | -------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------- |
+| **Ninja**        | The sword, in rhythm                               | Throws it                                                                 | Guard, against blades only: arrows and bullets he has to cut out of the air. He cuts straight back out of it, and it starts combos of its own | Rope              | **A + D** boot, **S + D** charge                                                      |
+| **Cowboy**       | The butt of the gun; **↓** boot                    | Shoots where the arrows point; hold to fan. Empty: boot, butt or bullwhip | Reloads                                                                                                                                       | Lasso             | **Q** picks up a gun or changes guns. Climbs walls. Slower on his feet                |
+| **Chain scythe** | Whip; **↑** throw; **↓** circle; hold to wind up   | Drags them in; **↑** zip to them; **↓** gather                            | Hold: it goes round him, five cuts a second to everybody on the circle, guard or no guard, and he runs faster. Arrows lean it                 | Swings from gold  | Hold jump for the propeller. A combo gone wrong tangles him, briefly                  |
+| **Star psychic** | Red blade                                          | Throws it; it returns                                                     | Push; **↓** pull; hold to lift, again to hurl                                                                                                 | Teleport, any way | Hold jump to hover. Any arrow twice: blink                                            |
+| **Elf**          | A knife. On somebody who has not seen him, the end | Bow; the longer the draw the further it goes, and the truer               | Hold: unseen, but not by bats                                                                                                                 |                   | Hold jump to glide                                                                    |
+| **Shaman**       | Staff; hold for a swing all the way round          | Throws it; **↑** updraft; **↓** roots                                     | Tap: one creature is his. Hold: he is it. Beside an animal: ride                                                                              |                   | Jump again and again to stay up, never higher. Slower on his feet                     |
+| **Boxer**        | Hands                                              | Feet                                                                      | Hold: slips every blow while his wind lasts. Up close: takes hold                                                                             |                   | **↑** twice: a flip, higher. Three hits a life. **↓** over a dropped sword borrows it |
 
 What is done with the hands is quicker than what is thrown or shot, except for the elf, who lives by the bow (`TEMPO` in `src/game/fight/sword.js`).
 
 ## Combos
 
-Every key leaves its mark on the bar under the board, and the next one has to land inside the lit box. Early, or on the wrong key, and the combo is over. The box is the same size for everybody and every step; what makes a long combo hard is that the box moves further off the beat with every step after the second. Two sliders under the board change its width and the speed of the whole thing. Every combo your fighter has is listed there too, and lights up as you go.
+From the last key a line runs along the bar under the board towards a box, and the next key has to land inside it. The keys that would do are written in the box. Early, or on the wrong key, and the combo is over. Some combos go on after a wait: that is a second box, further along. The bar is one length and an inch of it is always the same stretch of time; only the line and the boxes move. Above it are the keys so far and the name of what they are turning into.
+
+Everybody has the same bar and the same boxes. Two sliders under it change how wide they are and how quick the whole thing is, and under those is every combo your fighter has, lighting up as you go. A blow goes with the press, not the release; hold **S** and a big one follows the small one.
+
+A finished combo is named under the style bar. Whoever loses his weapon has no combos until he picks it up again, only a few punches and kicks. The boxer is the exception.
 
 The longer it is, the harder the last blow and the further they fly. A kill with it is worth most of all.
 
 ### The great ones
 
-Combos of six keys or more end in something enormous. Its name goes across the sky, it is worth hundreds of style points, and nothing touches him while it lasts. Then it has to rest: the stars at the right of the bar fill up as they come back, and until then the last key is an ordinary blow (NOT YET).
+Combos of six keys or more end in something out of the ordinary, for whoever is within a few strides. Its name goes up over the board, it is worth a lot of style, and nothing touches him while it lasts. Then it has to rest: the stars at the right of the bar fill up as they come back, and until then the last key is an ordinary blow (NOT YET).
 
-|              | Combo                                             | What happens                                                                               | Rests |
-| ------------ | ------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----- |
-| Ninja        | **S D S D S D**                                   | A thousand cuts: behind each of them in turn, and then they notice                         | 16 s  |
-|              | **S S D S D D**                                   | Eight shadows: four of him run left, four right                                            | 14 s  |
-| Cowboy       | **S D S D S D**                                   | Twelve o'clock: everybody stops, and he has not missed yet                                 | 16 s  |
-|              | **D S D S D S**                                   | Stampede: he whistles                                                                      | 14 s  |
-| Chain scythe | **S S S D S S**                                   | The harvest: all the chain there is goes out, and comes back with everybody in it          | 14 s  |
-|              | **D D S D S S**                                   | Black moon: a blade the size of the room, over and back                                    | 16 s  |
-| Star psychic | **S D S D S A**                                   | Singularity: everything falls into one place, and out again                                | 16 s  |
-|              | **A S S D S D**                                   | Starfall                                                                                   | 14 s  |
-| Elf          | **D D D D S S**                                   | Every arrow in the forest                                                                  | 16 s  |
-|              | **S S D S D S**                                   | The white stag                                                                             | 14 s  |
-| Boxer        | **S S D D S S**, **D S D S D S D S**              | Eight limbs: everybody within reach at once                                                | 16 s  |
-|              | **S S S D S S**, **S S D D D S**, **S D S D S S** | Earthquake: up, and down on one fist                                                       | 14 s  |
-|              | **S S D D D D**, **D S D S S ↓D**                 | Whirlwind: steer it with the arrows                                                        | 14 s  |
-| Shaman       | **S D S D S A**                                   | One in three: a third of the people, dogs and bats on the screen are his for eight seconds | 20 s  |
-|              | **D D D S S S**                                   | World tree: it throws them up, and gives him back a heart                                  | 16 s  |
+|              | Combo                                             | What happens                                                                          | Rests |
+| ------------ | ------------------------------------------------- | ------------------------------------------------------------------------------------- | ----- |
+| Ninja        | **S D S D S D**                                   | A thousand cuts: behind each of them in turn, and then they notice                    | 16 s  |
+|              | **S S D S D D**                                   | Four shadows: two of him run left, two right                                          | 14 s  |
+| Cowboy       | **S D S D S D**                                   | Twelve o'clock: everybody stops, and he has not missed yet                            | 16 s  |
+|              | **D S D S D S**                                   | Stampede: he whistles                                                                 | 14 s  |
+| Chain scythe | **S S S D S S**                                   | The harvest: all the chain there is goes out, and comes back with everybody in it     | 14 s  |
+|              | **D D S D S S**                                   | Black moon: a blade as big as he is, over and back                                    | 16 s  |
+| Star psychic | **S D S D S A**                                   | Singularity: everything falls into one place, and out again                           | 16 s  |
+|              | **A S S D S D**                                   | Starfall                                                                              | 14 s  |
+| Elf          | **D D D D S S**                                   | Every arrow in the forest                                                             | 16 s  |
+|              | **S S D S D S**                                   | The white stag                                                                        | 14 s  |
+| Boxer        | **S S D D S S**, **D S D S D S D S**              | Eight limbs: everybody within reach at once                                           | 16 s  |
+|              | **S S S D S S**, **S S D D D S**, **S D S D S S** | Earthquake: up, and down on one fist                                                  | 14 s  |
+|              | **S S D D D D**, **D S D S S ↓D**                 | Whirlwind: steer it with the arrows                                                   | 14 s  |
+| Shaman       | **S D S D S A**                                   | One in three: a third of the people, dogs and bats around him are his for six seconds | 20 s  |
+|              | **D D D S S S**                                   | World tree: it throws them up, and gives him back a heart                             | 16 s  |
 
 ### The ninja's rhythm
 
-After the first cut, letting go of **S** on a short beat (0.27 s) or a long one (0.55 s) picks the combo.
+With **S** alone, pressing it in the first box (short) or in the second (long) picks the combo. The star psychic knows them too.
 
 | Combo     | Rhythm              | Finisher                                        |
 | --------- | ------------------- | ----------------------------------------------- |
@@ -91,6 +95,17 @@ After the first cut, letting go of **S** on a short beat (0.27 s) or a long one 
 | Crane     | short, long, long   | Rising cut                                      |
 | Wolf      | long, short, long   | Low, long lunge                                 |
 | Avalanche | long, long, long    | Slow, crushing drop                             |
+
+### Out of a crate
+
+|                              |                                                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| **Two pistols**, **shotgun** | The cowboy's. The shotgun is for close up, and fired at the floor it is a jump                   |
+| **Assault rifle**            | The cowboy's. Hold **D**: three at a time, straight and far                                      |
+| **Rocket launcher**          | The cowboy's. One at a time; it turns after whoever is nearest, and goes off wherever it gets to |
+| **Longbow**                  | The elf's. Heavier to draw, steadier, harder, and it goes through people. Fourteen arrows        |
+
+Anybody else gets a shield out of the same crate.
 
 ### Swordplay
 
@@ -144,6 +159,10 @@ is something for them to do. Upright, the controls sit under the board; sideways
 screen. **⟳** lays the game on its side where the app around it will not turn with the phone. **FULL SCREEN** in the pause menu hides the browser's bars on Android; on an iPhone, Share then Add to Home Screen does the same.
 The game pauses when you switch away. The code is `src/game/ui/touch.js`, `src/game/core/screen.js` and `src/game/core/view.js`; the level editor
 is for larger screens only.
+
+## What a room asks for
+
+Three or so of the people in it carry its keys: every boss, every nemesis and everybody else's hero, then a few of the ordinary ones. Somewhere there is a star. Both, plus whatever else the room asks for, open the portal. Enough style is worth all the keys. `src/game/room/quest.js` holds the rules.
 
 ## Progress
 

@@ -14,6 +14,7 @@ const SHOOTERS = new Set(['elf', 'gunslinger']);
 const bossHere = () => (world.boss || world.king ? 1 : 0),
   bossDown = () => (world.boss ? !world.boss.alive : !!world.king && !world.king.alive);
 
+const isMajor = (n) => !!(n.rival || n.boss || n.hero);
 export function setQuest() {
   const { mission } = world,
     q = world.quest || QUESTS[game.levelIndex];
@@ -30,6 +31,15 @@ export function setQuest() {
   world.bowPickups = [];
   for (const [kind, x, y] of q.add || []) world.ninjas.push(makeNinja(x, y, kind));
   world.ninjas.forEach((n, i) => (n.requiredKey = q.keys.includes(i)));
+  // Whoever matters carries one: anybody who is somebody else's hero. They take over from the ordinary ones first; a room asks for three at least, and more if they are many.
+  const big = world.ninjas.filter((n) => isMajor(n) && !n.undying && !n.clone),
+    small = world.ninjas.filter((n) => n.requiredKey && !big.includes(n));
+  const spare = big.filter((n) => !n.requiredKey);
+  for (const n of spare) {
+    n.requiredKey = true;
+    const other = small.pop();
+    if (other) other.requiredKey = false;
+  }
   // Drawn by hand and forgotten: it is by the portal.
   const [x, y] = q.star || [world.exit.x, world.exit.y - 60];
   world.mainGold = { x, y, got: false };
@@ -42,7 +52,11 @@ export function placeMachine() {
   exit.side = fits(-1) || !fits(1) ? -1 : 1;
 }
 const nemesis = () => meeting() > 0 && !world.rivalBeaten;
-export const keysHeld = () => [world.ninjaKeysCollected + (bossDown() ? 1 : 0), world.requiredNinjaKeys + bossHere()];
+// The boss has one, and so has he.
+export const keysHeld = () => [
+  world.ninjaKeysCollected + (bossDown() ? 1 : 0) + (world.rivalBeaten ? 1 : 0),
+  world.requiredNinjaKeys + bossHere() + (meeting() > 0 ? 1 : 0),
+];
 // Every room's one list of what is still to be done.
 export function exitObjectiveStatus() {
   const own = ownObjective();

@@ -43,6 +43,11 @@ export const PLAYER_MOVES = table([
   ['pointblank', { family: 'shot', shot: true, windup: 0.02, active: 0.05, recover: 0.2, posture: 70, damage: 2, knock: 300, lean: -0.25 }], // prettier-ignore
   ['blast', { family: 'shot', shot: true, windup: 0.01, active: 0.06, recover: 0.34, posture: 70, damage: 1, knock: 330, lean: -0.3 }], // prettier-ignore
   ['spray', { family: 'shot', shot: true, windup: 0.005, active: 0.03, recover: 0.05, posture: 16, knock: 45, lean: -0.1 }], // prettier-ignore
+  [
+    'rifle',
+    { family: 'shot', shot: true, windup: 0.005, active: 0.03, recover: 0.04, posture: 30, knock: 70, lean: -0.1 },
+  ],
+  ['launch', { family: 'shot', shot: true, windup: 0.05, active: 0.07, recover: 0.36, posture: 90, damage: 2, knock: 260, lean: -0.3 }], // prettier-ignore
   // The other end of the gun.
   ['pistolwhip', { family: 'butt', butt: true, windup: 0.06, active: 0.09, recover: 0.13, from: -2.3, to: 0.7, thrust: 4, step: 90, posture: 26, knock: 70, lean: 0.25 }], // prettier-ignore
   ['backwhip', { family: 'butt', butt: true, windup: 0.05, active: 0.09, recover: 0.14, from: 1.4, to: -1.4, thrust: 4, step: 90, posture: 28, knock: 80, lean: 0.1 }], // prettier-ignore

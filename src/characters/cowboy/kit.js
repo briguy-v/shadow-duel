@@ -41,9 +41,15 @@ export default {
   SD: step('pointblank', 'POINT BLANK'),
   SDS: step('spinwhip', 'SPIN WHIP', ['KISS GOODNIGHT', 130]),
   SDD: step('fanfire', 'FAN THREE', ['EMPTY THE DRUM', 160]),
+  // After a wait.
+  Dd: step('deadeye', 'DEAD EYE', ['BREATHE OUT', 90]),
+  DDd: step('deadeye', 'DEAD EYE', ['THE ONE THAT COUNTS', 170]),
+  SSs: step('spinwhip', 'SPIN WHIP', ['ROUND THE HOUSE', 150]),
+  SDd: step('fanfire', 'FAN THREE', ['ANYTHING TO DECLARE', 170]),
+  DSs: step('hammer', 'HAMMER', ['WAKE UP CALL', 160]),
   // The great ones: six keys, and a long rest after.
   SDSDS: step('spinwhip', 'SPIN WHIP'),
-  SDSDSD: step('highnoon', 'TWELVE O CLOCK', ['TWELVE O CLOCK', 350]),
+  SDSDSD: step('highnoon', 'TWELVE O CLOCK', ['TWELVE O CLOCK', 220]),
   DSDSD: step('pointblank', 'POINT BLANK'),
-  DSDSDS: step('stampede', 'STAMPEDE', ['STAMPEDE', 350]),
+  DSDSDS: step('stampede', 'STAMPEDE', ['STAMPEDE', 220]),
 };

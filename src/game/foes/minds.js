@@ -310,7 +310,15 @@ export function decide(n, s, dt) {
     engaged = (s.sees || s.escortTarget) && level && s.range < 190;
   const underAttack = p.move && s.range < 90 && phaseOf(p.move, moveTime()).name !== 'recover';
   // A fumbled rhythm is the opening a master waits for.
-  if (m.tier >= 3 && !n.undying && p.missed && p.slashCD > 0.08 && s.range < 86 && (n.rival || 9) > 1) n.counter = true;
+  if (
+    m.tier >= 3 &&
+    !n.undying &&
+    p.strip?.miss &&
+    game.sceneTime - p.strip.miss < 0.3 &&
+    s.range < 86 &&
+    (n.rival || 9) > 1
+  )
+    n.counter = true;
   if (n.counter && underAttack) n.guard = Math.max(n.guard, 0.1); // hold the guard until their blade is spent
   if (n.counter && !underAttack && s.range < 86 && level) {
     // Straight out of the guard, faster than usual.

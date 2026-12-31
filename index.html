@@ -117,14 +117,14 @@
       </section>
 
       <canvas id="strip" width="780" height="86" aria-hidden="true"></canvas>
-      <section id="combosNow" class="combos" aria-label="Every combo for this fighter"></section>
-      <p id="keysNow" aria-label="Controls for this fighter"></p>
       <label class="comboTune" title="How wide the box is that a press has to land in. The same for everyone."
         >COMBO BOX <input type="range" data-tune="comboBox" min="120" max="520" step="10" /><output></output
       ></label>
       <label class="comboTune" title="How quickly each step of a combo follows the last. The blows keep up with it."
         >COMBO SPEED <input type="range" data-tune="comboSpeed" min="60" max="160" step="5" /><output></output
       ></label>
+      <section id="combosNow" class="combos" aria-label="Every combo for this fighter"></section>
+      <p id="keysNow" aria-label="Controls for this fighter"></p>
 
       <div id="bowChargeWrap" class="bowCharge" hidden role="progressbar" aria-label="Bow power">
         <span>BOW</span>
@@ -195,15 +195,17 @@
             <dd>Slide while running (it ends by itself), drop through ledges, brace a fall.</dd>
             <dt>S</dt>
             <dd>
-              Cut, as you let go. Let go again on the lit beats of the timeline for a combo. Miss one and the combo
-              ends; the next S starts again. With two swords, run and hold S for double-speed swipes.
+              Cut. Press again as the line on the combo bar crosses a box, and it is a combo. Miss, and it ends; the
+              next S starts again. With two swords, run and hold S for double-speed swipes.
             </dd>
             <dt>Hold S, release</dt>
             <dd>Heavy cut that smashes through a guard. Tap ↓ while holding to fake it.</dd>
             <dt>A</dt>
             <dd>
-              Guard. Whatever lands on it, the ninja cuts straight back out of it by himself, and that cut is the first
-              step of a dozen combos (S, D, A or S + D next). Raise it just before the blow and it is a perfect parry.
+              Guard. Any blade that lands on it, the ninja cuts straight back out of it by himself, and that cut is the
+              first step of a dozen combos (S, D, A or S + D next). Raise it just before the blow and it is a perfect
+              parry. A on its own starts those combos too. It does not stop arrows, stars or bullets: cut those out of
+              the air with S, and they go back.
             </dd>
             <dt>Face to face: high, middle, low</dt>
             <dd>
@@ -257,17 +259,19 @@
             </dd>
             <dt>The combo bar</dt>
             <dd>
-              The same box for everybody. Each press leaves its key on the line, and the next one has to land inside the
-              lit box: before it, or on the wrong key, and that string is over. Longer strings put the box a little off
-              the beat, hit harder and send people further. The COMBO BOX slider under the board makes it wider or
-              narrower.
+              From the last key a line runs along the bar to the next box, and the next key has to land inside it. The
+              keys that would do are written in the box. Some combos go on after a wait: that is the second box, further
+              along. Above the bar are the keys so far and the name of what they are turning into. It is the same for
+              everybody, the bar is always the same length, and the COMBO BOX and COMBO SPEED sliders under it change
+              how wide and how quick.
             </dd>
             <dt>Great ones</dt>
             <dd>
-              Every fighter has two or three combos of six keys or more that end in something enormous: a thousand cuts,
-              a stampede, a black hole, a third of the room changing sides. Its name goes across the sky, it is worth a
-              lot of style, and nothing touches you while it lasts. Then it rests. The stars at the end of the combo bar
-              show which are ready; pressed too soon, the last key is only a blow. They are first in the list of combos.
+              Every fighter has two or three combos of six keys or more that end in something out of the ordinary: a
+              thousand cuts, a stampede, a black hole, a third of whoever is near changing sides. Its name goes up over
+              the board, it is worth a lot of style, and nothing touches you while it lasts. Then it rests. The stars at
+              the end of the combo bar show which are ready; pressed too soon, the last key is only a blow. They are
+              first in the list of combos.
             </dd>
             <dt>Two or three keys together</dt>
             <dd>
@@ -277,10 +281,10 @@
             </dd>
             <dt>Every room</dt>
             <dd>
-              Take the keys from the few who carry them (bosses always do), get the star, and if you turn up yourself,
-              kill him. Then the portal by the little machine opens. The four numbers that flash at the end, muns,
-              style, speed and body count, add up in the dark strip above the board; bosses and nemeses are worth extra
-              bodies.
+              Take the keys from the few who carry them (bosses, nemeses and other people's heroes always do), get the
+              star, and if you turn up yourself, kill him. Then the portal by the little machine opens. The four numbers
+              that flash at the end, muns, style, speed and body count, add up in the dark strip above the board; bosses
+              and nemeses are worth extra bodies.
             </dd>
             <dt>Cowboy</dt>
             <dd>
@@ -291,11 +295,12 @@
             </dd>
             <dt>Cowboy: other guns</dt>
             <dd>
-              Crates hold two pistols, a shotgun or a tommy gun, and other cowboys drop theirs. Q picks up the one at
-              his feet; anywhere else Q goes from one gun to the next. W is his lasso. The shotgun is for close up, and
-              fired at the floor it throws him into the air. Hold D for the tommy gun. A gun is thrown away when the
-              last of its ammunition is gone. All bullets, his and theirs, can be seen coming: aim ahead of anyone
-              moving. His power-ups are on F.
+              Crates hold two pistols, a shotgun, an assault rifle or a rocket launcher, and other cowboys drop theirs.
+              Q picks up the one at his feet; anywhere else Q goes from one gun to the next. W is his lasso. The shotgun
+              is for close up, and fired at the floor it throws him into the air. Hold D for the rifle: it fires in
+              threes. A rocket turns after whoever it is nearest. A gun is thrown away when the last of its ammunition
+              is gone. All bullets, his and theirs, can be seen coming: aim ahead of anyone moving. His power-ups are on
+              F.
             </dd>
             <dt>Cowboy: getting about</dt>
             <dd>Jump at a wall and jump again to kick off it, or hold towards it and ↑ to climb it, slowly.</dd>
@@ -337,9 +342,10 @@
               D draws the bow, letting go shoots, and the arrows aim; the combo bar shows how far it is drawn. A tap
               drops an arrow just in front of him; the longer the draw, the further and harder it goes. Let go in the
               narrow band and it goes through everybody. S is the knife: very short, very quick, and in the back of
-              anyone who has not noticed him it is the end of them. E guards. In combos he has trick shots: arrows that
-              pin, bounce, drop from above, go straight through, reel somebody in on a vine, burst into a gale or skip
-              from one enemy to the next.
+              anyone who has not noticed him it is the end of them. E guards. No two arrows go quite the same way: a
+              quick one least of all, a full draw nearly true. A longbow out of a crate goes through people, for
+              fourteen arrows. In combos he has trick shots: arrows that pin, bounce, drop from above, go straight
+              through, reel somebody in on a vine, burst into a gale or skip from one enemy to the next.
             </dd>
             <dt>Elf: hold jump</dt>
             <dd>
@@ -406,9 +412,14 @@
               too, for as long as his wind (the blue bar) lasts; then S to answer. Enough clean hits knock anyone out
               cold, and the last blow of a long combo sends everybody near it flying. ↑ again in the air is a flip,
               higher. When somebody's sword or spear is on the floor, ↓ over it picks it up: it is his until it breaks,
-              S cuts, and D throws it. Everything under “No sword” is his.
+              S cuts, and D throws it. Everything under “Hands” is his.
             </dd>
-            <dt>No sword: S</dt>
+            <dt>No sword</dt>
+            <dd>
+              Anyone but the boxer has only a few plain punches and kicks, and no combos, until he picks his weapon up
+              again. What follows is the boxer's.
+            </dd>
+            <dt>Hands: S</dt>
             <dd>
               Hands: jab, cross, hook, uppercut, spinning elbow. Hold ← or → on the third for an elbow. ↓ + S digs to
               the body. With a dash, a tap of ← or →, or from a long way off in the air, a superman punch that stuns and
@@ -419,9 +430,9 @@
               A string of their own. Jab, cross and hook keep him up there as long as they land, and whoever they land
               on. Then a diving elbow, a tornado kick, or ↑ + S for an uppercut.
             </dd>
-            <dt>No sword: hold S</dt>
+            <dt>Hands: hold S</dt>
             <dd>Sink and load up. Let go for a big uppercut; fully loaded, it knocks the weapon loose too.</dd>
-            <dt>No sword: D</dt>
+            <dt>Hands: D</dt>
             <dd>
               Feet: slower, but they hit harder. Kick (a knee up close, a push kick from further off), spinning back
               kick, axe kick. ↓ + D sweeps.
@@ -432,11 +443,11 @@
               stretch, moving in, late in a combo, or while he is swinging) knocks him down; a fair one knocks him back;
               a poor one only stings.
             </dd>
-            <dt>No sword: ↑ + S or D</dt>
+            <dt>Hands: ↑ + S or D</dt>
             <dd>
               Rising uppercut, or a flip kick. Already in the air, ↑ + S punches straight up. All of them kill bats.
             </dd>
-            <dt>No sword: ↓ + D in the air</dt>
+            <dt>Hands: ↓ + D in the air</dt>
             <dd>Drive a heel straight down, and spring back up off whoever it lands on.</dd>
             <dt>Combos</dt>
             <dd>
@@ -444,21 +455,21 @@
               Short: S ↓D, D ↑D. Medium: S S ↑S, S ↓S ↑S, S D S S D. Long: D S D S S S D S. The strip at the bottom
               shows what can come next.
             </dd>
-            <dt>No sword: A up close, take hold</dt>
+            <dt>Hands: A up close, take hold</dt>
             <dd>
               A grabs whoever is in reach, guard or no guard. (From further off, hold A and press S.) Then S punches, D
               knees, ← → walk him about, and A throws him (← → picks the side). Enough of it and he folds. The bar over
               you is your grip: it runs out, faster against someone good. A just as a blow arrives catches him with a
               full grip.
             </dd>
-            <dt>No sword: A + D</dt>
+            <dt>Hands: A + D</dt>
             <dd>Sweep. They drop their weapon.</dd>
             <dt>The Abbot</dt>
             <dd>
               He covers his head or his body, shown by the arc. Go for the other: S high, ↓ + S or a knee low. Beat him
               to the punch, block and answer, or take hold of him. His quick ones only cost you balance, the blue bar.
             </dd>
-            <dt>No sword: hold A</dt>
+            <dt>Hands: hold A</dt>
             <dd>Blocks fists, kicks and shields. It does not stop a sword, a star, a chain or a bullet.</dd>
             <dt>Yellow bar</dt>
             <dd>Posture. Empty it to break them, then S to finish.</dd>

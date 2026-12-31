@@ -163,20 +163,23 @@ export function drawLongGun(x, y, angle, side, kind, size = 1) {
   c.translate(x, y);
   c.rotate(angle);
   c.scale(size, side * size);
-  line(-9, 4, -1, 0.5, 4, '#5b4030'); // stock
+  if (kind === 'rocketgun') {
+    // A tube on the shoulder.
+    line(-15, -3, 17, -3, 7, '#4c5a3c');
+    line(-17, -3, -13, -3, 9, '#2f3826');
+    line(15, -3, 19, -3, 9, '#2f3826');
+    line(2, 0, 1, 6, 2.6, STEEL);
+    return c.restore();
+  }
+  line(-9, 4, -1, 0.5, 4, kind === 'rifle' ? STEEL : '#5b4030'); // stock
   if (kind === 'shotgun') {
     line(-2, -0.6, 19, -0.6, 3.6, STEEL);
     line(6, 1.6, 12, 1.6, 3, '#5b4030');
   } else {
-    line(-2, 0, 17, -0.5, 3, STEEL);
-    line(9, 1, 9, 5, 2.4, '#5b4030');
-    c.fillStyle = STEEL;
-    c.beginPath();
-    c.arc(4, 4, 4.4, 0, TAU);
-    c.fill();
-    c.strokeStyle = '#5a5662';
-    c.lineWidth = 0.9;
-    c.stroke();
+    line(-2, 0, 21, -0.5, 3, STEEL);
+    line(1, -3.4, 8, -3.6, 1.8, STEEL);
+    line(3, 1, 5.5, 8.5, 3.6, '#3d3a46');
+    line(-1, 1, -2.5, 6, 2.4, STEEL);
   }
   c.restore();
 }

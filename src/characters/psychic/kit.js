@@ -1,6 +1,6 @@
 import { step } from '../../engine/characters/index.js';
 
-// The blade keeps its own rhythm; these are what his mind adds to it.
+// Cuts told apart by when they come, and what his mind adds to them.
 export default {
   SD: step('saberthrow', 'THROW'),
   SDS: step('maelstrom', 'MAELSTROM', ['THROUGH THE EYE', 170]),
@@ -15,9 +15,28 @@ export default {
   SC: step('tempest', 'TEMPEST', ['BINARY STAR', 150]),
   SSC: step('maelstrom', 'MAELSTROM', ['GALAXY', 200]),
   SST: step('nova', 'NOVA', ['BIG BANG', 310]),
-  S: step('blade', 'BLADE'),
-  SS: step('blade', 'BLADE'),
-  SSS: step('blade', 'BLADE'),
+  S: step('blade', 'CUT'),
+  SS: step('backhand', 'BACKHAND'),
+  SSS: step('cross', 'CROSS'),
+  // A small letter is a key pressed after a wait: in the second box, not the first.
+  SSSS: step('hornet', 'HORNET', ['HORNET', 150]),
+  SSSs: step('swallow', 'SWALLOW', ['SWALLOW', 170]),
+  SSs: step('wheel', 'WHEEL'),
+  SSsS: step('heron', 'HERON', ['HERON', 180]),
+  SSss: step('crane', 'CRANE', ['CRANE', 200]),
+  Ss: step('overhead', 'OVERHEAD'),
+  SsS: step('cross', 'CROSS'),
+  SsSS: step('tiger', 'TIGER', ['TIGER', 180]),
+  SsSs: step('wolf', 'WOLF', ['WOLF', 200]),
+  Sss: step('wheel', 'WHEEL'),
+  SssS: step('mountain', 'MOUNTAIN', ['MOUNTAIN', 200]),
+  Ssss: step('avalanche', 'AVALANCHE', ['AVALANCHE', 230]),
+  SsD: step('saberthrow', 'THROW'),
+  SsDS: step('comet', 'COMET', ['LIGHT, DELAYED', 230]),
+  SDs: step('tempest', 'TEMPEST', ['IT COMES BACK', 170]),
+  SSe: step('nova', 'NOVA', ['COUNT TO ONE', 190]),
+  Es: step('maelstrom', 'MAELSTROM', ['DRIFT', 140]),
+  ESs: step('tempest', 'TEMPEST', ['LONG ORBIT', 200]),
   SE: step('slam', 'SLAM', ['DOWN YOU GO', 110]),
   SSE: step('repulse', 'REPULSE', ['GET BACK', 130]),
   SSSE: step('nova', 'NOVA', ['SUPERNOVA', 220]),
@@ -36,8 +55,8 @@ export default {
   // The great ones: six keys, and a long rest after.
   SDSD: step('saberthrow', 'THROW'),
   SDSDS: step('comet', 'COMET'),
-  SDSDSE: step('singularity', 'SINGULARITY', ['SINGULARITY', 350]),
+  SDSDSE: step('singularity', 'SINGULARITY', ['SINGULARITY', 220]),
   ESSD: step('saberthrow', 'THROW'),
   ESSDS: step('comet', 'COMET'),
-  ESSDSD: step('starfall', 'STARFALL', ['STARFALL', 350]),
+  ESSDSD: step('starfall', 'STARFALL', ['STARFALL', 220]),
 };

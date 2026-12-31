@@ -7,7 +7,8 @@
  * People     @  start      >  exit                  P  prisoner        C  key courier
  * Goals      $  relic      *  gold                  o  arrow target    k  vault key
  * Crates     D  dual blades   J  double jump   H  shield   Q  stealth   N  chain   B  bow
- *            y  shotgun, m  tommy gun: the cowboy's, anyone else gets a shield
+ *            y  shotgun, m  assault rifle, 7  rocket launcher: the cowboy's
+ *            6  longbow: the elf's. Anyone else gets a shield out of these
  * Enemies    r  novice     n  ninja      A  assassin
  *            a  archer    j  jetpack   S  samurai   K  knight   O  cyclops
  *            L  spearman  Z  berserker  G  tower shield  h  star thrower
@@ -63,7 +64,9 @@ const GLYPHS = {
   p: 'portal',
   B: 'bow',
   y: 'shotgun',
-  m: 'tommy',
+  m: 'rifle',
+  6: 'longbow',
+  7: 'rocketgun',
   r: 'novice',
   n: 'ninja',
   A: 'assassin',
@@ -141,7 +144,10 @@ const CRATES = {
   shield: 'barrier',
   stealth: 'stealth',
   shotgun: 'shotgun',
-  tommy: 'tommy',
+  rifle: 'rifle',
+  rocketgun: 'rocketgun',
+  longbow: 'longbow',
+  tommy: 'rifle', // in rooms from before
 };
 
 // What each thing puts in a room. The engine brings platforms, wheels, seesaws, ropes, rings, boulders

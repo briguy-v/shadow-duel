@@ -19,6 +19,8 @@ export const heatLetter = style.letter;
 export function finishing(name, seconds) {
   p.finish = { name, until: game.sceneTime + seconds };
 }
+// A named combo, landed: its name goes up under the style bar.
+export const feat = (text) => (game.feat = { text, t: 1.5 });
 // Set once a room is populated. Nobody gets past himself, or a boss, on looks alone.
 const NO_SHORTCUT = new Set(['nemesis', 'boss', 'endless', 'escort', 'protect', 'escape']);
 export function setStyleGoal() {

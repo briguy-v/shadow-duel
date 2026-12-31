@@ -1,8 +1,8 @@
 import { step } from '../../engine/characters/index.js';
 
-// His blade keeps its own rhythm (rhythm.js). These are the ways out of it: a boot, a turn, both.
+// Cuts told apart by when they come, and the ways out of them: a boot, a turn, both.
 export default {
-  // What a parry turns into, if he keeps going. The first of them is by itself.
+  // From his guard. If something lands on it he cuts back by himself, and goes on from there.
   A: step('riposte', 'CUT BACK'),
   AS: step('backhand', 'AND AGAIN'),
   ASS: step('tiger', 'TIGER', ['PAID IN FULL', 210]),
@@ -16,9 +16,30 @@ export default {
   AAS: step('avalanche', 'AVALANCHE', ['FROM THE TOP', 250]),
   AC: step('hornet', 'HORNET', ['BEE STING', 180]),
   AST: step('avalanche', 'AVALANCHE', ['THE LAST WORD', 310]),
-  S: step('blade', 'BLADE'),
-  SS: step('blade', 'BLADE'),
-  SSS: step('blade', 'BLADE'),
+  S: step('blade', 'CUT'),
+  SS: step('backhand', 'BACKHAND'),
+  SSS: step('cross', 'CROSS'),
+  // A small letter is a key pressed after a wait: in the second box, not the first.
+  SSSS: step('hornet', 'HORNET', ['HORNET', 150]),
+  SSSs: step('swallow', 'SWALLOW', ['SWALLOW', 170]),
+  SSs: step('wheel', 'WHEEL'),
+  SSsS: step('heron', 'HERON', ['HERON', 180]),
+  SSss: step('crane', 'CRANE', ['CRANE', 200]),
+  Ss: step('overhead', 'OVERHEAD'),
+  SsS: step('cross', 'CROSS'),
+  SsSS: step('tiger', 'TIGER', ['TIGER', 180]),
+  SsSs: step('wolf', 'WOLF', ['WOLF', 200]),
+  Sss: step('wheel', 'WHEEL'),
+  SssS: step('mountain', 'MOUNTAIN', ['MOUNTAIN', 200]),
+  Ssss: step('avalanche', 'AVALANCHE', ['AVALANCHE', 230]),
+  SsD: step('boot', 'BOOT', ['A CIVIL PAUSE', 150]),
+  SsA: step('pirouette', 'TURN'),
+  SsAS: step('thrust', 'THRUST', ['HE HAD GONE HOME', 210]),
+  SDs: step('mountain', 'MOUNTAIN', ['LET HIM GET UP FIRST', 190]),
+  SAs: step('avalanche', 'AVALANCHE', ['TURN, BREATHE, DROP', 200]),
+  SDd: step('dash', 'CHARGE', ['BOTH FEET, IN TURN', 170]),
+  Ad: step('dash', 'CHARGE', ['AFTER YOU', 160]),
+  ASs: step('wolf', 'WOLF', ['HE THOUGHT YOU WERE DONE', 220]),
   SD: step('boot', 'BOOT'),
   SDS: step('swallow', 'SWALLOW', ['BOOT, THEN BLADE', 130]),
   SDD: step('sweep', 'SWEEP'),
@@ -49,7 +70,7 @@ export default {
   // The great ones: six keys, and a long rest after.
   SDSD: step('boot', 'BOOT'),
   SDSDS: step('crane', 'CRANE'),
-  SDSDSD: step('cuts', 'A THOUSAND CUTS', ['A THOUSAND CUTS', 350]),
+  SDSDSD: step('cuts', 'A THOUSAND CUTS', ['A THOUSAND CUTS', 220]),
   SSDSD: step('boot', 'BOOT'),
-  SSDSDD: step('shadows', 'EIGHT SHADOWS', ['EIGHT SHADOWS', 350]),
+  SSDSDD: step('shadows', 'FOUR SHADOWS', ['FOUR SHADOWS', 220]),
 };

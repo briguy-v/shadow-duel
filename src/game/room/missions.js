@@ -257,7 +257,7 @@ export function claimCrateContents(box) {
     openKeyGates();
   } else if (box.item === 'chain') {
     collectChain();
-  } else if (box.item === 'bow' && !world.sandbox) grantSpecial('barrier');
+  } else if (box.item === 'bow' && !world.sandbox) grantSpecial('longbow');
   else if (box.item === 'bow' && !collectBow()) {
     world.bowPickups.push({
       x: box.x,
@@ -287,7 +287,9 @@ export function claimCrateContents(box) {
       'slow',
       'portal',
       'shotgun',
-      'tommy',
+      'rifle',
+      'rocketgun',
+      'longbow',
       'twin',
     ].includes(box.item)
   )

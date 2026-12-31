@@ -355,7 +355,9 @@ export function drawWorld() {
         slow: '#5f6fae',
         portal: '#2fa7b5',
         shotgun: '#5b4030',
-        tommy: '#33343c',
+        rifle: '#33343c',
+        rocketgun: '#4c5a3c',
+        longbow: '#6b4a2a',
         time: '#af819c',
       }[b.item] || '#666';
     if (b.item === 'chain') {
@@ -384,6 +386,15 @@ export function drawWorld() {
       c.strokeStyle = '#658e96';
       c.stroke();
       c.fillRect(b.x + 4, b.y + 4, 4, 4);
+    } else if (b.item === 'longbow' || b.item === 'bow') {
+      c.strokeStyle = '#6b4a2a';
+      c.lineWidth = 2.4;
+      c.beginPath();
+      c.moveTo(b.x - 3, b.y - 8);
+      c.quadraticCurveTo(b.x + 7, b.y, b.x - 3, b.y + 8);
+      c.stroke();
+      line(b.x - 3, b.y - 8, b.x - 3, b.y + 8, 1, '#4fae5a');
+      line(b.x - 7, b.y, b.x + 7, b.y, 1.5, '#2b2a24');
     } else if (GUNS[b.item]) {
       drawLongGun(b.x - 5, b.y + 1, -0.35, 1, b.item, 0.72);
     } else if (b.item === 'time') {
@@ -985,11 +996,39 @@ export function drawWorld() {
   c.restore();
 }
 
+function drawRocket(a) {
+  const way = Math.atan2(a.vy, a.vx);
+  c.save();
+  c.translate(a.x, a.y);
+  c.rotate(way);
+  for (let i = 5; i > 0; i--) {
+    c.fillStyle = `rgba(120,112,108,${0.34 - i * 0.055})`;
+    c.beginPath();
+    c.arc(-10 - i * 9, Math.sin(game.sceneTime * 30 + i * 2) * i * 0.8, 2.5 + i * 1.3, 0, TAU);
+    c.fill();
+  }
+  line(-8, 0, -15 - Math.sin(game.sceneTime * 70) * 4, 0, 4.4, '#ffb347');
+  line(-8, 0, -11, 0, 2.4, '#fff3cf');
+  line(-8, 0, 5, 0, 5.6, '#4c5a3c');
+  c.fillStyle = '#c02a3a';
+  c.beginPath();
+  c.moveTo(5, -2.8);
+  c.lineTo(11, 0);
+  c.lineTo(5, 2.8);
+  c.fill();
+  line(-7, -5.5, -4, 0, 2, '#2f3826');
+  line(-7, 5.5, -4, 0, 2, '#2f3826');
+  c.restore();
+}
 /* Visuals use the exact projectile and knife positions used for collisions. */
 export function drawPlayerArrowProjectiles() {
   for (const a of world.playerArrows || []) {
     if (a.orb || a.flame) {
       drawOrb(a);
+      continue;
+    }
+    if (a.bursts) {
+      drawRocket(a);
       continue;
     }
     if (a.slug) {
@@ -1020,18 +1059,19 @@ export function drawAlternativeWeapon() {
     c.save();
     c.translate(p.x + p.face * 6, p.y - 4);
     c.rotate(angle);
-    c.strokeStyle = has('bow') ? '#8a6236' : '#18191d';
-    c.lineWidth = has('bow') ? 2.8 : 2.3;
+    const tall = has('bow') && p.longbow > 0 ? 19 : 13;
+    c.strokeStyle = tall > 13 ? '#4a3018' : has('bow') ? '#8a6236' : '#18191d';
+    c.lineWidth = tall > 13 ? 3.4 : has('bow') ? 2.8 : 2.3;
     c.beginPath();
-    c.moveTo(3, -13);
-    c.quadraticCurveTo(15, 0, 3, 13);
+    c.moveTo(3, -tall);
+    c.quadraticCurveTo(15, 0, 3, tall);
     c.stroke();
     c.strokeStyle = '#817471';
     c.lineWidth = 1.2;
     c.beginPath();
-    c.moveTo(3, -13);
+    c.moveTo(3, -tall);
     c.lineTo(-draw * 11, 0);
-    c.lineTo(3, 13);
+    c.lineTo(3, tall);
     c.stroke();
     if (p.weaponHold) {
       line(-draw * 11, 0, 14 - draw * 11, 0, 1.4, '#111');

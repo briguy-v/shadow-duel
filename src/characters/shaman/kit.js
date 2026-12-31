@@ -70,9 +70,15 @@ export default {
   lS: step('staffback', 'AND BACK'),
   lSS: step('stafforbit', 'ORBIT', ['MULCH', 200]),
   lD: step('staffhook', 'UPROOT', ['WEEDING', 150]),
+  // After a wait.
+  Ss: step('staffdrop', 'DOWN', ['SLOW TREE', 110]),
+  SSs: step('stafforbit', 'ORBIT', ['RINGS IN THE WOOD', 180]),
+  SDs: step('staffhook', 'UPROOT', ['LET IT GROW FIRST', 180]),
+  DSs: step('staffdrop', 'DOWN', ['A LONG WINTER', 170]),
+  DDd: step('staffvault', 'OVER THE TOP', ['SPRING', 180]),
   // The great ones: six keys, and a long rest after.
   SDSDS: step('stafftwirl', 'TWIRL'),
-  SDSDSA: step('hypnosis', 'ONE IN THREE', ['ONE IN THREE', 350]),
+  SDSDSA: step('hypnosis', 'ONE IN THREE', ['ONE IN THREE', 220]),
   DDDSS: step('stafftwirl', 'TWIRL'),
-  DDDSSS: step('worldtree', 'WORLD TREE', ['WORLD TREE', 350]),
+  DDDSSS: step('worldtree', 'WORLD TREE', ['WORLD TREE', 220]),
 };

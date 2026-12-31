@@ -1,8 +1,9 @@
 import { CALLS, LABELS, STRINGS } from '../../characters/boxer/hands.js';
+import { has } from '../core/fighters.js';
 import { game, p } from '../core/state.js';
 import { kitOf, kitPath } from '../fight/kits.js';
 import { majorOf } from '../fight/majors.js';
-import { COMBOS } from '../fight/rhythm.js';
+import { UNWAITED } from '../fight/rhythm.js';
 
 // Every string with a name, for whoever is being played, in the words of the page under the board.
 const KEYS = {
@@ -16,20 +17,16 @@ const row = ([keys, name, ends, path, major]) =>
   `<li data-path="${path}"${major ? ' class="major"' : ''}>${keys}<span>${name}</span><small>${ends}</small></li>`;
 // Shortest first, and alphabetically by keys within a length.
 const sorted = (paths) => paths.sort((a, b) => a.length - b.length || (a < b ? -1 : 1));
-const spell = (path, special) => [...path].map((q) => key(special[q] || KEYS[q])).join('');
-function rhythm() {
-  // A short gap or a long one between cuts: that is the whole of it.
-  return COMBOS.map(({ name, beats }) => [
-    key(KEYS.S) + [...beats].map((b) => (b === 'L' ? '<i>wait</i>' : '') + key(KEYS.S)).join(''),
-    name,
-    'IN TIME',
-    `~${beats}`,
-  ]);
-}
+const spell = (path, special) =>
+  [...path]
+    .map((q) => (UNWAITED[q] ? '<i>wait</i>' : '') + key(special[UNWAITED[q] || q] || KEYS[UNWAITED[q] || q]))
+    .join('');
 export function comboList() {
   const bare = p.swordLost,
     kit = bare ? STRINGS : kitOf(),
-    rows = !bare && ['shadow', 'psion', 'boxer'].includes(p.who) ? rhythm() : [];
+    rows = [];
+  // Without his weapon he has no combos, unless hands were his weapon.
+  if (bare && !has('fists')) return '<h2>NO WEAPON, NO COMBOS · PICK IT UP AGAIN</h2>';
   for (const path of sorted(Object.keys(kit || {}))) {
     const call = bare ? CALLS[path] : kit[path].call;
     if (!call) continue;
@@ -50,14 +47,13 @@ export function comboList() {
 // As he goes, whatever is still open to him stays lit and the rest goes quiet.
 let lit = null;
 export function lightCombos(list) {
-  const beat = !p.swordLost && p.beat?.state === 'live' && p.beat.path ? `~${p.beat.path}` : '',
-    path = p.swordLost ? (game.sceneTime < p.handUntil && p.handPath) || '' : kitPath(),
-    now = `${beat}|${path}|${list.childElementCount}`;
+  const path = p.swordLost ? (game.sceneTime < p.handUntil && p.handPath) || '' : kitPath(),
+    now = `${path}|${list.childElementCount}`;
   if (now === lit) return;
   lit = now;
-  list.classList.toggle('going', !!(beat || path));
+  list.classList.toggle('going', !!path);
   for (const row of list.querySelectorAll('li')) {
     const q = row.dataset.path;
-    row.classList.toggle('on', (!!beat && q.startsWith(beat)) || (!!path && q.startsWith(path)));
+    row.classList.toggle('on', !!path && q.startsWith(path));
   }
 }

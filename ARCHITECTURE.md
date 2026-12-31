@@ -50,17 +50,19 @@ Everything that a fight depends on is on two objects in `game/core/state.js`: `p
 
 ## How a blow happens
 
-| Step                                                                                                                | Where                                                                |
-| ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| A key, or several at once, becomes a letter: `S D A`, `C` for S + D, `T` for all three, small letters with an arrow | `fight/heroes.js` `chord()`, `kitKey()`                              |
-| Is it the next step, and inside the box?                                                                            | `fight/rhythm.js`, on `engine/characters`                            |
-| What that step is                                                                                                   | `characters/<name>/kit.js`; the boxer's `hands.js`                   |
-| How long it takes, how far it reaches, how hard it hits                                                             | `fight/moves.js`; `HAND_MOVES` in `hands.js`                         |
-| How fast this character does it                                                                                     | `TEMPO` and `pace` in `fight/sword.js`; `BRISK` in `fight/karate.js` |
-| Whom it hits                                                                                                        | `foes/ninjas.js`, asking `sword.js` or `karate.js`                   |
-| What it does to them                                                                                                | `fight/duel.js`; `wearDown()` in `karate.js` for a boxer's hands     |
+| Step                                                                                                                                                            | Where                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| A key, or several at once, becomes a letter: `S D A`, `C` for S + D, `T` for all three, `u l w x k` with an arrow, and `s d a e` for a key pressed after a wait | `fight/heroes.js` `chord()`, `kitKey()`                              |
+| Is it the next step, and inside the box?                                                                                                                        | `fight/rhythm.js`, on `engine/characters`                            |
+| What that step is                                                                                                                                               | `characters/<name>/kit.js`; the boxer's `hands.js`                   |
+| How long it takes, how far it reaches, how hard it hits                                                                                                         | `fight/moves.js`; `HAND_MOVES` in `hands.js`                         |
+| How fast this character does it                                                                                                                                 | `TEMPO` and `pace` in `fight/sword.js`; `BRISK` in `fight/karate.js` |
+| Whom it hits                                                                                                                                                    | `foes/ninjas.js`, asking `sword.js` or `karate.js`                   |
+| What it does to them                                                                                                                                            | `fight/duel.js`; `wearDown()` in `karate.js` for a boxer's hands     |
 
 Attacks can be turned with the arrows unless `canTurn()` says no: while holding somebody, and for the first moment of a ninja's answer.
+
+`timing.press()` in `engine/characters` answers every key with a strip: when the first box opens and shuts, and the second one if some string goes on after a wait. `draw/draw-rhythm.js` draws that and nothing else, so the bar cannot disagree with the rules. A key inside a box cuts the last blow short, which is why the box never opens before that blow has passed.
 
 ### The great ones
 
@@ -76,7 +78,7 @@ To add one: give it an entry in `MAJORS` (`lasts`, and any of `begin`, `tick`, `
 |              | `replays`, `rng`, `run`, `settings`, `world-record`       | Saved runs, all chance, the campaign clock, lives |
 |              | `config`, `view`, `screen`, `canvas`                      | Numbers to tune, what the board shows             |
 | `game/fight` | `heroes`, `guns`, `psion`, `druid`, `thrall`, `mounts`    | What each skill does                              |
-|              | `sword`, `moves`, `rhythm`, `lines`, `duel`               | Blades                                            |
+|              | `sword`, `moves`, `rhythm`, `lines`, `duel`               | Blades, and the clock combos run on               |
 |              | `karate`, `clinch`                                        | Hands                                             |
 |              | `majors`, `splash`, `style`                               | The great ones, shockwaves, points                |
 | `game/foes`  | `minds`, `ninjas`, `profiles`, `senses`, `nav`            | Ordinary enemies                                  |

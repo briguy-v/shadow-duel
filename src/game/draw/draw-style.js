@@ -90,35 +90,31 @@ function drawBanner({ grade, score, note, t }, field) {
   if (note) words(note, 16, '#1f6f5c', y + 40);
   c.restore();
 }
-// Up out of nothing, quickly, and letters drifting apart as it stays: thin rules either side.
-function drawNotice({ text, t, ink = '#8ff0d6' }, field) {
-  const age = 2.4 - t,
+// Up out of nothing, quickly, and letters drifting apart as it stays: thin rules either side. A quick
+// one goes on up and is gone.
+function drawNotice({ text, t, ink = '#8ff0d6', lasts = 2.4 }, field) {
+  const quick = lasts < 2,
+    age = lasts - t,
     k = 1 - (1 - Math.min(1, age / 0.28)) ** 3,
     size = Math.min(27, field.width / 22, (field.width * 1.15) / text.length),
     wide = size * (0.34 + age * 0.05),
     x = field.x + field.width / 2,
-    y = field.y + (view.phone ? 104 : 88) + 16 * (1 - k);
+    y = field.y + (view.phone ? 104 : 88) + 16 * (1 - k) - (quick ? 26 * Math.max(0, age - 0.45) ** 1.5 : 0);
   c.save();
-  c.globalAlpha = k * Math.min(1, t * 1.8);
+  c.globalAlpha = k * Math.min(1, t * (quick ? 2.6 : 1.8));
   c.font = `500 ${size}px Georgia,'Times New Roman',serif`;
   c.textBaseline = 'middle';
   c.textAlign = 'left';
   const letters = [...text],
     widths = letters.map((q) => c.measureText(q).width + wide),
     total = widths.reduce((a, b) => a + b, -wide);
-  const glow = c.createRadialGradient(x, y, 4, x, y, total * 0.62);
-  glow.addColorStop(0, 'rgba(18,40,48,.72)');
-  glow.addColorStop(1, 'rgba(18,40,48,0)');
-  c.fillStyle = glow;
-  c.save();
-  c.translate(x, y);
-  c.scale(1, 0.2);
-  c.translate(-x, -y);
-  c.fillRect(x - total, y - total, total * 2, total * 2);
-  c.restore();
   let at = x - total / 2;
   c.fillStyle = '#fbfaff';
+  c.strokeStyle = 'rgba(24,32,40,.8)';
+  c.lineWidth = 3.4;
+  c.lineJoin = 'round';
   letters.forEach((q, i) => {
+    c.strokeText(q, at, y);
     c.fillText(q, at, y);
     at += widths[i];
   });
@@ -133,6 +129,26 @@ function drawNotice({ text, t, ink = '#8ff0d6' }, field) {
   }
   c.restore();
 }
+// The combo he has just done, under the style bar.
+function drawFeat({ text, t }, field) {
+  const age = 1.5 - t,
+    k = 1 - (1 - Math.min(1, age / 0.16)) ** 3,
+    size = Math.min(19, (field.width * 0.9) / text.length);
+  c.save();
+  c.globalAlpha = Math.min(1, t * 3) * k;
+  c.font = `900 ${size}px ui-monospace,monospace`;
+  c.textAlign = 'right';
+  c.lineJoin = 'round';
+  c.lineWidth = 4.5;
+  c.strokeStyle = '#1c1922';
+  const x = field.x + field.width - 26 + 18 * (1 - k),
+    y = field.y + (view.phone ? 98 : 66);
+  c.strokeText(text, x, y);
+  c.fillStyle = '#ffd76a';
+  c.fillText(text, x, y);
+  c.restore();
+}
+const LOW = 26; // the letter and the points start under that
 export function drawStyle() {
   const s = world.style,
     field = viewport();
@@ -140,6 +156,7 @@ export function drawStyle() {
   c.save();
   if (game.banner && !game.replaying) drawBanner(game.banner, field);
   if (game.notice) drawNotice(game.notice, field);
+  if (game.feat && !game.banner) drawFeat(game.feat, field);
   if (p.dead && p.deadT < 0.4 && !game.replaying && !view.phone) {
     c.textAlign = 'center';
     c.lineJoin = 'round';
@@ -166,18 +183,20 @@ export function drawStyle() {
     c.globalAlpha = show;
     c.fillStyle = INKS[letter];
     c.font = '900 44px ui-monospace,monospace';
-    text(letter, right, field.y + 78);
+    text(letter, right, field.y + LOW + 78);
     c.fillStyle = 'rgba(28,25,34,.25)';
-    c.fillRect(right - 74, field.y + 88, 74, 4);
+    c.fillRect(right - 74, field.y + LOW + 88, 74, 4);
     c.fillStyle = INKS[letter];
     const step = s.heat >= 100 ? 1 : (s.heat % 20) / 20;
-    c.fillRect(right - 74, field.y + 88, 74 * step, 4);
+    c.fillRect(right - 74, field.y + LOW + 88, 74 * step, 4);
     c.font = '800 12px ui-monospace,monospace';
-    s.popups.forEach((q, i) => {
-      c.globalAlpha = Math.min(1, q.t * 2.5);
-      c.fillStyle = '#36333d';
-      text(`${q.text} +${q.worth}`, right + (q.t > 1.7 ? (q.t - 1.7) * 160 : 0), field.y + 112 + i * 17);
-    });
+    s.popups
+      .filter((q) => q.text !== game.feat?.text)
+      .forEach((q, i) => {
+        c.globalAlpha = Math.min(1, q.t * 2.5);
+        c.fillStyle = '#36333d';
+        text(`${q.text} +${q.worth}`, right + (q.t > 1.7 ? (q.t - 1.7) * 160 : 0), field.y + LOW + 112 + i * 17);
+      });
   }
   c.restore();
 }

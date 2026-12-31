@@ -112,6 +112,20 @@ export const HAND_MOVES = moveTable(USUAL, [
   ['scissor', { windup: 0.07, active: 0.34, recover: 0.24 }],
   ['guillotine', { windup: 0.08, active: 0.62, recover: 0.24 }],
 ]);
+// Anybody else who has lost his weapon: a few plain blows, and none of the art.
+export const BARE = {
+  S: 'jab',
+  SS: 'reverse',
+  SSS: 'hook',
+  D: 'kick',
+  DD: 'lowkick',
+  SD: 'kick',
+  DS: 'reverse',
+  l: 'bodyjab',
+  aS: 'airjab',
+  aSS: 'aircross',
+  aD: 'flyknee',
+};
 // What each run of presses leads to. Two things bend with the distance: a first `kick` is
 // a push kick from afar and a knee up close. Lean into a third S and the hook is an elbow.
 export const STRINGS = {
@@ -194,6 +208,18 @@ export const STRINGS = {
   DSDSDS: 'spinelbow',
   DSDSDSD: 'crocodile',
   DSDSDSDS: 'eightlimbs',
+  // After a wait the key is a small letter.
+  Ss: 'overhand',
+  SSs: 'haymaker',
+  SSSs: 'meteorfist',
+  SDs: 'gazelle',
+  SDd: 'question',
+  SSDs: 'hanuman',
+  Dd: 'axekick',
+  DDd: 'crocodile',
+  DDs: 'spinelbow',
+  DSs: 'backfist',
+  DSd: 'headkick',
   // With an arrow: u is ↑ + S, k is ↑ + D, l is ↓ + S, w is ↓ + D.
   Sw: 'legsweep',
   Dk: 'flipkick',
@@ -257,6 +283,15 @@ export const STRINGS = {
 };
 // The ones a trainer would shout.
 export const CALLS = {
+  SSs: ['HE HEARD THE BELL', 170],
+  SSSs: ['SAVE THE BEST', 220],
+  SDs: ['CATCH THE LAST TRAIN', 170],
+  SDd: ['ASK HIM LATER', 180],
+  SSDs: ['PATIENCE OF THE TEMPLE', 220],
+  Dd: ['THE OTHER SHOE', 110],
+  DDd: ['SLOW CROCODILE', 170],
+  DDs: ['SECOND THOUGHTS', 160],
+  DSd: ['WAIT FOR IT', 170],
   DDT: ['BOTH BOOTS, NO WARNING', 300],
   SDT: ['APPLAUSE', 300],
   DST: ['UP THROUGH THE CEILING', 300],
@@ -279,13 +314,13 @@ export const CALLS = {
   SSSS: ['ONE, TWO, THREE, CHIN', 100],
   SSSSS: ['HANUMAN PRESENTS THE RING', 230],
   SSSSD: ['WAS THAT A QUESTION', 190],
-  SSSDSS: ['THE GIANT BOWS', 350],
+  SSSDSS: ['THE GIANT BOWS', 220],
   SSSDD: ['CROCODILE SWEEPS ITS TAIL', 190],
-  SSDDSS: ['CLIMB THE MOUNTAIN', 350],
-  SSDDDS: ['BAMBOO THICKET', 350],
-  SSDDDD: ['MONKEY OVER THE WALL', 350],
+  SSDDSS: ['CLIMB THE MOUNTAIN', 220],
+  SSDDDS: ['BAMBOO THICKET', 220],
+  SSDDDD: ['MONKEY OVER THE WALL', 220],
   SDSSD: ['DUTCH DRILL', 190],
-  SDSDSS: ['ELEPHANT STAIRS', 350],
+  SDSDSS: ['ELEPHANT STAIRS', 220],
   SDSDD: ['FLOATING MARKET', 220],
   SDDD: ['LOW TIDE', 150],
   DDD: ['SAY IT AGAIN', 110],
@@ -296,7 +331,7 @@ export const CALLS = {
   DSDSS: ['PHONE BOOTH', 190],
   DSDDD: ['KNEE, KNEE, SKY', 220],
   DSDDS: ['STEP ON THE LOTUS', 230],
-  DSDSDSDS: ['EIGHT LIMBS', 350],
+  DSDSDSDS: ['EIGHT LIMBS', 220],
   lDSS: ['FROM THE CELLAR', 240],
   lDDS: ['REVOLVING RESTAURANT', 210],
   lDDD: ['BASEMENT TO BALCONY', 220],
@@ -325,7 +360,7 @@ export const CALLS = {
   DSw: ['RUG PULL', 90],
   DSSk: ['MATINEE', 160],
   DSDu: ['KNEE, THEN MOON', 140],
-  DSDSSw: ['WHOLE NINE YARDS', 350],
+  DSDSSw: ['WHOLE NINE YARDS', 220],
   Sw: ['HIGH, THEN LOW', 60],
   Dk: ['HEAD OVER HEELS', 90],
   SSu: ['ONE, TWO, SKY', 100],

@@ -1,7 +1,7 @@
 // Bare hands, for a ninja without a sword: Muay Thai to strike, judo to throw.
 // S is the hands, D the feet, A the shield, and A with either is a grip or a sweep.
 // None of it kills. It staggers, drops, shoves and disarms.
-import { CALLS, HAND_MOVES, STRINGS } from '../../characters/boxer/hands.js';
+import { BARE, CALLS, HAND_MOVES, STRINGS } from '../../characters/boxer/hands.js';
 import { FIGHTERS } from '../../characters/index.js';
 import { PHYS, TUNING } from '../core/config.js';
 import { has, inkOf } from '../core/fighters.js';
@@ -21,12 +21,14 @@ import { threatened } from './heroes.js';
 import { coverLine, fences, guardedLine, lineOf } from './lines.js';
 import { beginMajor, majorOf, majorReady } from './majors.js';
 import { phaseOf, total } from './moves.js';
-import { blowOf, comboPace, markPress, missStep, tooSoon } from './rhythm.js';
+import { asTimed, blowOf, comboPace, markPress, missStep, tooSoon, waitsIn } from './rhythm.js';
 import { splash } from './splash.js';
-import { award, awardKill, finishing } from './style.js';
+import { award, awardKill, feat, finishing } from './style.js';
 import { PERFECT_PARRY, slashObject } from './sword.js';
 
 const DOWN = 1.4;
+// The boxer has the whole art. Anybody else is only somebody without a sword.
+const strings = () => (has('fists') ? STRINGS : BARE);
 const TRICK_POINTS = {
   upelbow: ['UP ELBOW', 80],
   sokti: ['ELBOW DOWN', 100],
@@ -105,7 +107,7 @@ export function begin(name, path = '', power = 0) {
   if (major && majorReady(name)) {
     beginMajor(name, CALLS[path]?.[0]);
     name = major.pose;
-  } else if (!HAND_MOVES[name]) {
+  } else if (!HAND_MOVES[name] && FIGHTERS.boxer.majors[name]) {
     // Not rested yet, or somebody else with empty hands: it is only the next blow.
     if (major) award('NOT YET', 30);
     name = FIGHTERS.boxer.majors[name].instead;
@@ -126,7 +128,7 @@ export function begin(name, path = '', power = 0) {
     target: null,
     queued: '',
     path,
-    pace: path.length > 1 ? BRISK + Math.min(4, path.length - 2) * 0.04 : path ? ALONE : 1.25,
+    pace: path.length > 1 ? (has('fists') ? BRISK : ALONE) + Math.min(4, path.length - 2) * 0.04 : path ? ALONE : 1.25,
     blow: blowOf(path, !!CALLS[path]),
   };
   // Each strike is thrown from where the last one finished, not from a standstill.
@@ -141,7 +143,10 @@ export function begin(name, path = '', power = 0) {
   p.handUntil = game.sceneTime + lasts + 0.2;
   if (path) {
     p.lastStep = { at: game.sceneTime, base: before };
-    p.handUntil = markPress(path.at(-1), path.length - (path[0] === 'a') === 1, lasts, path).shut;
+    p.handUntil = markPress(path.at(-1), path.length - (path[0] === 'a') === 1, lasts, path, {
+      free: ((m.windup + m.active) / total(m)) * lasts,
+      waits: waitsIn(strings(), path),
+    }).end;
   }
   if (CALLS[path] && !major) finishing(CALLS[path][0], lasts + 0.35);
   if (p.rope) return;
@@ -211,7 +216,10 @@ const close = () =>
   );
 const livePath = () => (game.sceneTime < p.handUntil && p.handPath) || '';
 // The string so far with this added, if that leads anywhere.
-const onward = (token, path = livePath()) => (STRINGS[path + token] ? path + token : '');
+const onward = (token, path = livePath()) => {
+  const q = path + (path ? asTimed(token) : token);
+  return strings()[q] ? q : '';
+};
 // A strike that carries a string on comes at full speed. One on its own takes a little longer.
 const ALONE = 1.12,
   BRISK = 1.5;
@@ -228,7 +236,7 @@ function throwOne(button, aim) {
     const path = onward(hands ? 'u' : 'k');
     if (hands && !p.onGround && p.airTime > JUST_UP) {
       const aloft = onward('u');
-      return begin(aloft ? STRINGS[aloft] : 'skypunch', aloft);
+      return begin(aloft ? strings()[aloft] : 'skypunch', aloft);
     }
     return begin(hands ? 'riser' : 'flipkick', path);
   }
@@ -238,14 +246,14 @@ function throwOne(button, aim) {
     if (hands && !livePath() && nearestAhead(150) > 62 && nearestAhead(150) < 150) return begin('superman');
     // A string begun on the floor goes on over it, if it was the string that took him up.
     const path = (livePath() && onward(button)) || `a${button}`;
-    if (!STRINGS[path]) return; // A, asked for on the floor and answered in the air, is nothing
-    return begin(STRINGS[path], path);
+    if (!strings()[path]) return; // A, asked for on the floor and answered in the air, is nothing
+    return begin(strings()[path], path);
   }
   if (isSliding()) return begin('legsweep');
   // ↓ drops his level: a hand goes to the body, a foot to the ankles.
   if (aim === 'down') {
     const path = onward(hands ? 'l' : 'w') || (hands ? 'l' : '');
-    return begin(path ? STRINGS[path] : 'legsweep', path);
+    return begin(path ? strings()[path] : 'legsweep', path);
   }
   // Straight off the shield, before they have their hands back.
   if (hands && game.sceneTime < p.counterUntil) {
@@ -256,8 +264,8 @@ function throwOne(button, aim) {
   const rushing = p.dashActive > 0 || p.dashStartup > 0 || (p.dirTapAt >= 0 && game.sceneTime - p.dirTapAt <= TOGETHER);
   // On top of somebody there is no room to fly: it is simply the next punch.
   if (rushing && !livePath() && !(nearestAhead(150) < 36)) return begin(hands ? 'superman' : 'backkick');
-  const path = onward(button) || (STRINGS[button] ? button : 'S');
-  let name = STRINGS[path];
+  const path = onward(button) || (strings()[button] ? button : 'S');
+  let name = strings()[path];
   if (name === 'kick') name = close() ? 'knee' : nearestAhead(92) < 92 && nearestAhead(92) > 50 ? 'teep' : 'kick';
   if (path === 'SSS' && heading()) name = 'elbow';
   begin(name, path);
@@ -327,20 +335,23 @@ export function startHand(button = 'S') {
     missStep();
     p.handPath = '';
   } else if (livePath() && p.hand) p.handUntil = Math.max(p.handUntil, game.sceneTime + 0.5);
-  if (p.hand) Object.assign(p.hand, { queued: button, queuedAt: game.sceneTime, aim: aiming() });
+  const over = p.hand && !p.hand.target && phaseOf(p.hand.move, p.hand.t).name === 'recover';
+  if (p.hand && !(over && onward(button)))
+    Object.assign(p.hand, { queued: button, queuedAt: game.sceneTime, aim: aiming() });
   else strike(button);
 }
 // The shield: forearms up and one shin off the floor. Pressed with a strike that has
 // barely begun, it turns it into the grip or the sweep instead.
 export function handChord(token, step) {
-  if (!free() || (!p.onGround && !step && !STRINGS[livePath() + token]) || p.rope || clinching() || (p.hand && !step && phaseOf(p.hand.move, p.hand.t).name !== 'recover')) return false; // prettier-ignore
+  if (!free() || (!p.onGround && !step && !strings()[livePath() + token]) || p.rope || clinching() || (p.hand && !step && phaseOf(p.hand.move, p.hand.t).name !== 'recover')) return false; // prettier-ignore
   const base = step ? step.base : livePath();
   if (!step && base && tooSoon()) return false;
+  if (!has('fists')) return false;
   const path = [base + token, base + 'C', base ? '' : 'C'].find((q) => STRINGS[q]);
   if (!path) return false;
   if (step) p.strip?.marks.pop();
   p.handHeldAt = -1;
-  begin(STRINGS[path], path);
+  begin(strings()[path], path);
   return true;
 }
 export function askBlock() {
@@ -686,7 +697,7 @@ export function kickLands(o, swinging) {
   const { move, path } = p.hand;
   if (!KICKS.has(move.name)) return null;
   // In the middle of a combo it keeps him where the rest of it can reach.
-  if (path?.length > 1 && (STRINGS[path + 'S'] || STRINGS[path + 'D'])) return null;
+  if (path?.length > 1 && (strings()[path + 'S'] || strings()[path + 'D'])) return null;
   const gap = Math.abs(o.x - p.x),
     side = Math.sign(o.x - p.x) || p.face,
     sweet = clamp(1.15 - Math.abs(gap - move.reach) / (move.reach * 0.6), 0, 1),
@@ -744,7 +755,7 @@ export function landHand(n) {
     shake(6);
   }
   if (!m.light) shake(3);
-  const ends = CALLS[p.hand.path] && STRINGS[p.hand.path] === m.name;
+  const ends = CALLS[p.hand.path] && strings()[p.hand.path] === m.name;
   if (m.splash || (ends && p.hand.path.length > 3))
     splash(n.x, n.y - 3, {
       r: m.splash || 60,
@@ -754,8 +765,10 @@ export function landHand(n) {
       ink: m.splash ? inkOf(p.who) : '#fff0b8',
       spikes: m.splash ? 13 : 7,
     });
-  if (ends) award(...CALLS[p.hand.path]);
-  else if (TRICK_POINTS[m.name]) award(...TRICK_POINTS[m.name]);
+  if (ends) {
+    award(...CALLS[p.hand.path]);
+    feat(CALLS[p.hand.path][0]);
+  } else if (TRICK_POINTS[m.name]) award(...TRICK_POINTS[m.name]);
   if (m.float && !p.onGround) {
     p.vy = -m.float;
     p.fallApexY = p.y;

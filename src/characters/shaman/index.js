@@ -17,8 +17,8 @@ export default {
   // What six keys or more end in: seconds before it can be done again, what it is worth, and the plain
   // blow that stands in for it until then. What they do is in game/fight/majors.js.
   majors: {
-    hypnosis: { rest: 20, worth: 350, instead: 'staffhook' },
-    worldtree: { rest: 16, worth: 350, instead: 'stafforbit' },
+    hypnosis: { rest: 20, worth: 220, instead: 'staffhook' },
+    worldtree: { rest: 16, worth: 220, instead: 'stafforbit' },
   },
   controls: [
     ...MOVE,

@@ -128,7 +128,9 @@ export const DRAWERS = [
     items: [
       { type: 'object', id: 'bow', name: 'BOW', stands: true },
       { type: 'object', id: 'shotgun', name: 'SHOTGUN', stands: true },
-      { type: 'object', id: 'tommy', name: 'TOMMY GUN', stands: true },
+      { type: 'object', id: 'rifle', name: 'ASSAULT RIFLE', stands: true },
+      { type: 'object', id: 'rocketgun', name: 'ROCKET LAUNCHER', stands: true },
+      { type: 'object', id: 'longbow', name: 'LONGBOW', stands: true },
       { type: 'object', id: 'dual', name: 'SECOND BLADE', stands: true },
       { type: 'object', id: 'doublejump', name: 'DOUBLE JUMP', stands: true },
       { type: 'object', id: 'shield', name: 'SHIELD', stands: true },
