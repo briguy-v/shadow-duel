@@ -1,0 +1,217 @@
+// Everything there is to put in a room, by drawer. [id, name, more].
+//   tile    painted by dragging a box       form   smooth ground, by dragging one corner to the other
+//   object  one place                       track  two places: drag from the first to the second
+//   decor   dragged to size, or its own     set    a whole piece, on the floor you point at
+const people = (list) => list.map(([id, name]) => ({ type: 'object', id, name, stands: true }));
+export const DRAWERS = [
+  {
+    name: 'GROUND',
+    items: [
+      { type: 'tile', id: '#', name: 'STONE' },
+      { type: 'tile', id: '=', name: 'LEDGE' },
+      { type: 'tile', id: 'i', name: 'SLICK' },
+      { type: 'tile', id: 'c', name: 'CRUMBLES' },
+      { type: 'tile', id: 's', name: 'SPRING' },
+      { type: 'tile', id: '%', name: 'CRACKED' },
+      { type: 'tile', id: '/', name: 'RAMP UP' },
+      { type: 'tile', id: '\\', name: 'RAMP DOWN' },
+      { type: 'tile', id: '1', name: 'DOOR 1' },
+      { type: 'tile', id: '2', name: 'DOOR 2' },
+      { type: 'tile', id: '.', name: 'NOTHING' },
+    ],
+  },
+  {
+    name: 'CURVES',
+    items: [
+      { type: 'form', id: 'hill', name: 'HILL' },
+      { type: 'form', id: 'wave', name: 'WAVES' },
+      { type: 'form', id: 'ramp', name: 'SLOPE' },
+      { type: 'form', id: 'bowl', name: 'BOWL' },
+      { type: 'form', id: 'pipe', name: 'QUARTER PIPE' },
+      { type: 'form', id: 'arch', name: 'ARCH' },
+      { type: 'form', id: 'beam', name: 'LEANING SLAB' },
+      { type: 'form', id: 'rail', name: 'ROPE BRIDGE' },
+      { type: 'form', id: 'disc', name: 'ROUND STONE' },
+      { type: 'form', id: 'disc', name: 'TURNING STONE', turn: 0.5 },
+    ],
+  },
+  {
+    name: 'GOALS',
+    items: [
+      { type: 'object', id: 'spawn', name: 'START', only: true, stands: true },
+      { type: 'object', id: 'exit', name: 'PORTAL', only: true, stands: true },
+      { type: 'object', id: 'star', name: 'STAR', only: true },
+      { type: 'object', id: 'gold', name: 'COIN' },
+      { type: 'object', id: 'goldmain', name: 'RELIC', only: true },
+      { type: 'object', id: 'key1', name: 'KEY TO 1', only: true },
+      { type: 'object', id: 'key2', name: 'KEY TO 2', only: true },
+      { type: 'object', id: 'prisoner', name: 'PRISONER', only: true, stands: true },
+      { type: 'object', id: 'courier', name: 'COURIER', only: true, stands: true },
+      { type: 'object', id: 'bowTarget', name: 'TARGET' },
+      { type: 'track', id: 'mark', name: 'MOVING TARGET', size: ['HOW FAST', 8, 2, 20] },
+      { type: 'object', id: 'bossAt', name: 'BOSS STANDS', only: true, stands: true },
+    ],
+  },
+  {
+    name: 'PEOPLE',
+    items: people([
+      ['novice', 'NOVICE'],
+      ['ninja', 'NINJA'],
+      ['assassin', 'ASSASSIN'],
+      ['archer', 'ARCHER'],
+      ['thrower', 'STAR THROWER'],
+      ['jetninja', 'JETPACK'],
+      ['spearman', 'SPEARMAN'],
+      ['berserker', 'BERSERKER'],
+      ['bulwark', 'TOWER SHIELD'],
+      ['samurai', 'SAMURAI'],
+      ['knight', 'KNIGHT'],
+      ['sickle', 'CHAIN'],
+      ['gunslinger', 'GUNSLINGER'],
+      ['psion', 'PSYCHIC'],
+      ['unbroken', 'UNBROKEN'],
+      ['heroShadow', 'E. NINJA'],
+      ['heroGunslinger', 'E. COWBOY'],
+      ['heroSickle', 'E. SCYTHE'],
+      ['heroPsion', 'E. PSYCHIC'],
+      ['heroElf', 'E. ELF'],
+      ['heroBoxer', 'E. BOXER'],
+      ['heroDruid', 'E. SHAMAN'],
+    ]),
+  },
+  {
+    name: 'BEASTS',
+    items: [
+      { type: 'object', id: 'dog', name: 'DOG', stands: true },
+      { type: 'object', id: 'bat', name: 'BAT' },
+      { type: 'object', id: 'horse', name: 'HORSE', stands: true },
+      { type: 'object', id: 'stag', name: 'STAG', stands: true },
+      { type: 'object', id: 'dragon', name: 'SMALL DRAGON', stands: true },
+      { type: 'object', id: 'demon', name: 'DERVISH', stands: true },
+      { type: 'object', id: 'king', name: 'CYCLOPS', only: true, stands: true },
+    ],
+  },
+  {
+    name: 'DANGER',
+    items: [
+      { type: 'object', id: 'mine', name: 'MINE', stands: true },
+      { type: 'track', id: 'saw', name: 'SAW' },
+      { type: 'track', id: 'blade', name: 'BLADE' },
+      { type: 'track', id: 'eye', name: 'EYE' },
+      { type: 'object', id: 'crusher', name: 'CRUSHER' },
+      { type: 'object', id: 'turret', name: 'TURRET' },
+      { type: 'object', id: 'rocket', name: 'ROCKETS' },
+      { type: 'object', id: 'dojo', name: 'DOJO', stands: true, rate: ['SECONDS BETWEEN', 5, 1.8, 15] },
+    ],
+  },
+  {
+    name: 'MACHINES',
+    items: [
+      { type: 'track', id: 'moving', name: 'PLATFORM' },
+      { type: 'track', id: 'wheel', name: 'WHEEL' },
+      { type: 'track', id: 'seesaw', name: 'SEESAW' },
+      { type: 'track', id: 'rope', name: 'HANGING ROPE' },
+      { type: 'object', id: 'ring', name: 'GOLD RING' },
+      { type: 'track', id: 'trolley', name: 'TROLLEY' },
+      { type: 'object', id: 'boulder', name: 'BOULDER' },
+      { type: 'track', id: 'pull', name: 'PULL + GATE', size: ['GATE HEIGHT', 5, 2, 12] },
+      { type: 'track', id: 'draft', name: 'RISING WIND' },
+      { type: 'track', id: 'cover', name: 'TALL GRASS' },
+      { type: 'track', id: 'bramble', name: 'BRAMBLES' },
+      { type: 'track', id: 'seal-paw', name: 'PAW PLATE + GATE', size: ['GATE HEIGHT', 4, 2, 12] },
+      { type: 'track', id: 'seal-hand', name: 'HAND PLATE + GATE', size: ['GATE HEIGHT', 4, 2, 12] },
+      { type: 'track', id: 'seal-wing', name: 'WING PLATE + GATE', size: ['GATE HEIGHT', 4, 2, 12] },
+    ],
+  },
+  {
+    name: 'GEAR',
+    items: [
+      { type: 'object', id: 'bow', name: 'BOW', stands: true },
+      { type: 'object', id: 'shotgun', name: 'SHOTGUN', stands: true },
+      { type: 'object', id: 'tommy', name: 'TOMMY GUN', stands: true },
+      { type: 'object', id: 'dual', name: 'SECOND BLADE', stands: true },
+      { type: 'object', id: 'doublejump', name: 'DOUBLE JUMP', stands: true },
+      { type: 'object', id: 'shield', name: 'SHIELD', stands: true },
+      { type: 'object', id: 'stealth', name: 'STEALTH', stands: true },
+      { type: 'object', id: 'slow', name: 'SLOW TIME', stands: true },
+      { type: 'object', id: 'chain', name: 'CHAIN', stands: true },
+      { type: 'object', id: 'teleport', name: 'TELEPORT', stands: true },
+      { type: 'object', id: 'portal', name: 'GATE GUN', stands: true },
+    ],
+  },
+  {
+    name: 'SCENERY',
+    items: [
+      ['wall', 'WALL', 12, 8],
+      ['roof', 'ROOF', 14, 4],
+      ['window', 'WINDOW', 2, 2.4],
+      ['porthole', 'PORTHOLE', 2, 2],
+      ['awning', 'AWNING', 6, 0.9],
+      ['sign', 'SIGN', 8, 1.5, 'OPEN'],
+      ['flag', 'FLAG', 4, 1.6],
+      ['pole', 'POLE', 0.6, 10],
+      ['bark', 'TRUNK', 2, 14],
+      ['leaves', 'LEAVES', 15, 9],
+      ['mushroom', 'MUSHROOM', 12, 9],
+      ['sail', 'SAIL', 9, 4],
+      ['hull', 'HULL', 24, 5],
+      ['sea', 'WATER', 24, 3],
+      ['lava', 'LAVA', 24, 3],
+      ['cog', 'COG', 8, 8],
+      ['dial', 'CLOCK FACE', 9, 9],
+      ['wheel', 'CARTWHEEL', 2, 2],
+      ['smoke', 'SMOKE', 1, 1],
+      ['barrel', 'BARREL', 1, 1.4],
+      ['web', 'WEB', 4, 4],
+      ['statue', 'STATUE', 12, 18],
+      ['skull', 'SKULL', 10, 8],
+      ['rib', 'RIB', 5.6, 10],
+      ['tentroof', 'TENT TOP', 30, 10],
+      ['ropes', 'RING ROPES', 20, 3.6],
+      ['jet', 'JET FLAME', 2, 4],
+    ].map(([id, name, w, h, more]) => ({ type: 'decor', id, name, w, h, more })),
+  },
+  {
+    name: 'PIECES',
+    items:
+      'house treehouse tree castle pagoda windmill clock ship wreck dock train market library station scaffold bridge aqueduct cave quarry well stairs spiral bones graves statue totem mushrooms beanstalk clouds canopy hive chandelier amphi tent ferris ring rings lava pond'
+        .split(' ')
+        .map((id) => ({ type: 'set', id, name: id.toUpperCase() })),
+  },
+];
+export const ITEMS = DRAWERS.flatMap(({ items }) => items);
+export const itemOf = (kind) => ITEMS.find((q) => q.id === kind && (q.type === 'object' || q.type === 'track'));
+
+// What each number of a form is, in the order forms.js takes them. `at` marks the ones that move
+// when the whole thing is moved.
+const C = (name) => ({ name, at: 'c' }),
+  R = (name) => ({ name, at: 'r' }),
+  N = (name) => ({ name });
+export const FORM_FIELDS = {
+  ramp: [C('LEFT'), R('LEFT TOP'), C('RIGHT'), R('RIGHT TOP'), R('BOTTOM')],
+  hill: [C('LEFT'), R('FOOT'), N('WIDTH'), N('HEIGHT'), R('BOTTOM')],
+  wave: [C('LEFT'), R('FOOT'), N('WIDTH'), N('HEIGHT'), N('HOW MANY'), R('BOTTOM')],
+  bowl: [C('LEFT'), R('RIM'), N('WIDTH'), N('DEPTH'), R('BOTTOM')],
+  pipe: [C('LEFT'), R('FOOT'), N('WIDTH'), N('HEIGHT'), N('WALL SIDE'), R('BOTTOM')],
+  arch: [C('LEFT'), R('FOOT'), N('WIDTH'), N('HEIGHT'), R('ROOF')],
+  disc: [C('MIDDLE'), R('MIDDLE ROW'), N('RADIUS'), N('TURN')],
+  beam: [C('LEFT'), R('LEFT TOP'), C('RIGHT'), R('RIGHT TOP'), N('THICK')],
+  rail: [C('LEFT'), R('LEFT ROW'), C('RIGHT'), R('RIGHT ROW'), N('SAG')],
+};
+export const MISSIONS = [
+  ['keys', 'KEYS AND STAR'],
+  ['hunt', 'EVERYBODY'],
+  ['escape', 'JUST GET OUT'],
+  ['relic', 'THE RELIC'],
+  ['bowTargets', 'EVERY TARGET'],
+  ['escort', 'FREE THE PRISONER'],
+  ['protect', 'GUARD THE PRISONER'],
+  ['courier', 'CATCH THE COURIER'],
+  ['batHunt', 'EVERY BAT'],
+  ['twins', 'BOSS: THE TWINS'],
+  ['abbot', 'BOSS: THE ABBOT'],
+  ['nemesis', 'BOSS: YOURSELF'],
+];
+const BOSSES = new Set(['twins', 'abbot', 'nemesis']);
+export const missionFor = (id) => (BOSSES.has(id) ? { kind: 'boss', boss: id } : { kind: id });
+export const missionId = (mission) => (mission?.kind === 'boss' ? mission.boss : mission?.kind) || 'keys';

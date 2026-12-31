@@ -1,10 +1,10 @@
 // The first hundred rooms are for anyone: 1-20 have a file each, then one file for every twenty.
-// After them come thirty for each fighter (campaigns.js).
+// After them come thirty for each fighter (src/characters).
 import book2 from './book-2.js';
 import book3 from './book-3.js';
 import book4 from './book-4.js';
 import book5 from './book-5.js';
-import { CAMPAIGNS } from './campaigns.js';
+import { roster } from '../characters/index.js';
 import r01 from './01-moonlit-courtyard.js';
 import r02 from './02-signal-spires.js';
 import r03 from './03-aqueduct.js';
@@ -52,7 +52,7 @@ export const DOCUMENTS = [
   ...book3,
   ...book4,
   ...book5,
-  ...Object.values(CAMPAIGNS).flat(),
+  ...roster.all().flatMap(({ rooms }) => rooms),
 ].map(readRoom);
 export const LAB = DOCUMENTS.length; // index of the training lab; the editor appends custom rooms after it
 

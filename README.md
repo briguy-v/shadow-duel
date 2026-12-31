@@ -29,7 +29,7 @@ If you write a tip, a room name or a line for somebody to say, let it hint, neve
 | **S** | Cut, and start the timeline |
 | **Hold S**, release | Heavy cut: breaks guards. Tap **↓** while holding to fake it |
 | **D** | Throw the sword |
-| **↑ + S**, **S**, **↓ + S** face to face | High, middle and low cuts. Good fencers guard one line at a time (`src/lines.js`) |
+| **↑ + S**, **S**, **↓ + S** face to face | High, middle and low cuts. Good fencers guard one line at a time (`src/game/fight/lines.js`) |
 | **A + D** | Boot: through any guard |
 | **A** | Guard. Raised within 0.15 s of the blow it is a perfect parry; **S** then ripostes |
 | **↑ + S** | Quick thrust straight up. With S held first, a backflip launcher |
@@ -42,37 +42,37 @@ If you write a tip, a room name or a line for somebody to say, let it hint, neve
 
 ### Every room
 
-Three or so of the people in a room carry its keys, bosses always among them, and somewhere there is a star. Both, plus whatever else the room asks for, open the portal. If the nemesis turns up he has to die first (he has two thirds of the health he used to). `src/quest.js` holds the rules; who carries the keys and where the star is come from `src/levels/quests.js`, which a program wrote after getting to each of them. Rooms made in the editor keep the rules they are given.
+Three or so of the people in a room carry its keys, bosses always among them, and somewhere there is a star. Both, plus whatever else the room asks for, open the portal. If the nemesis turns up he has to die first (he has two thirds of the health he used to). `src/game/room/quest.js` holds the rules; who carries the keys and where the star is come from `src/levels/quests.js`, which a program wrote after getting to each of them. Rooms made in the editor keep the rules they are given.
 
-At the end of a room its muns, style, speed and body count flash up (`drawBanner()` in `src/draw-style.js`) and are added to the strip above the board.
+At the end of a room its muns, style, speed and body count flash up (`drawBanner()` in `src/game/draw/draw-style.js`) and are added to the strip above the board.
 
 ### The combo box
 
-One box for every fighter and every step (`TUNING.comboBox`, half its width in milliseconds; the slider under the board). A press inside it carries the string on; early, or on the wrong key, and the string is over. What makes a long string hard is where the box is: `drift()` in `src/rhythm.js` moves it further off the beat with every step after the second. The last blow of a named string sends people further the longer it is (`blowOf()`). In `src/kits.js` and `STRINGS`, `A` is A inside a string, `C` is S and D together, and `T` is all three.
+One box for every fighter and every step (`TUNING.comboBox`, half its width in milliseconds; the slider under the board). A press inside it carries the string on; early, or on the wrong key, and the string is over. What makes a long string hard is where the box is: `drift()` in `src/game/fight/rhythm.js` moves it further off the beat with every step after the second. The last blow of a named string sends people further the longer it is (`blowOf()`). In `src/game/fight/kits.js` and `STRINGS`, `A` is A inside a string, `C` is S and D together, and `T` is all three.
 
 ### The run
 
-Each fighter has a campaign of thirty rooms: an hour, deaths included, with its own saved place and its own best time. The first hundred rooms belong to nobody in particular and come in five books of twenty, forty minutes each; they are hidden until **LEVELS → EVERY ROOM IN THE GAME** is switched on. The strip above the board counts the time down and races you against your best finished run and the world record. `BOOKS` and `RUN_LIMIT` are in `src/run.js`.
+Each fighter has a campaign of thirty rooms: an hour, deaths included, with its own saved place and its own best time. The first hundred rooms belong to nobody in particular and come in five books of twenty, forty minutes each; they are hidden until **LEVELS → EVERY ROOM IN THE GAME** is switched on. The strip above the board counts the time down and races you against your best finished run and the world record. `BOOKS` and `RUN_LIMIT` are in `src/game/core/run.js`.
 
-**Lives** (`src/settings.js`): three, two or one a room, for easy, medium and hard. They are the hearts over his head. A blow that would kill him takes one, knocks him back and leaves him untouchable for a moment, and the fight goes on (`loseHeart()` in `src/session.js`); he only dies with the last.
+**Lives** (`src/game/core/settings.js`): three, two or one a room, for easy, medium and hard. They are the hearts over his head. A blow that would kill him takes one, knocks him back and leaves him untouchable for a moment, and the fight goes on (`loseHeart()` in `src/game/core/session.js`); he only dies with the last.
 
-There is no server, so the world record lives in `src/world-record.js`. While that is empty the game shows a par time instead, and says so.
+There is no server, so the world record lives in `src/game/core/world-record.js`. While that is empty the game shows a par time instead, and says so.
 
-**Style** (`src/style.js`) rewards parries, throws, combos, dodges and clever kills, and most of all a kill with the last blow of a named combo. Enough of it (`style.goal`) is worth all the keys, except against a boss. Repeats are worth less, a hot streak is worth more, and clearing a room without killing earns a bonus. Each room is graded D to S.
+**Style** (`src/game/fight/style.js`) rewards parries, throws, combos, dodges and clever kills, and most of all a kill with the last blow of a named combo. Enough of it (`style.goal`) is worth all the keys, except against a boss. Repeats are worth less, a hot streak is worth more, and clearing a room without killing earns a bonus. Each room is graded D to S.
 
-**The rival** (`src/rival.js`) is you: whoever is being played, with a violet scarf. He is in every room marked ★ (`rival: true` in a campaign room, every fourth of the first hundred). Beating him opens the portal (with the keys and the star) and adds 45 seconds. He is back in the next room marked ★ with more moves, and remembers the attack you used most.
+**The rival** (`src/game/foes/rival.js`) is you: whoever is being played, with a violet scarf. He is in every room marked ★ (`rival: true` in a campaign room, every fourth of the first hundred). Beating him opens the portal (with the keys and the star) and adds 45 seconds. He is back in the next room marked ★ with more moves, and remembers the attack you used most.
 
 ### Saved runs
 
 Every attempt is saved (the RUNS button, or **R** after dying). A run is its random seed plus the keys pressed and when, so watching one is the game running again, and it takes about 40 KB a minute. Any run can also be raced as a grey shadow.
 
-That only works while nothing outside `COMMANDS` in `src/input.js` changes a fight and all chance comes from `src/rng.js`. If the rules change later, old runs may play out differently; the game notices and shows the shadow of what really happened.
+That only works while nothing outside `COMMANDS` in `src/game/core/input.js` changes a fight and all chance comes from `src/game/core/rng.js`. If the rules change later, old runs may play out differently; the game notices and shows the shadow of what really happened.
 
 ### Rooms
 
-Rooms 1-20 have a file each, and `src/levels/book-2.js` to `book-5.js` hold twenty each. After them come the campaigns, thirty rooms to a file: `campaign-shadow.js`, `-gunslinger`, `-sickle`, `-psion`, `-elf`, `-boxer` and `-druid`, in the order `src/levels/campaigns.js` lists them. All use the same text format. A room with a `who` is always played as that fighter. Rooms with `ropes: true` cannot be crossed without a rope, so there everyone carries one.
+Rooms 1-20 have a file each, and `src/levels/book-2.js` to `book-5.js` hold twenty each. After them come the campaigns, thirty rooms each, in `src/characters/<name>/rooms.js`, in the order `src/characters/index.js` lists them. All use the same text format. A room with a `who` is always played as that fighter. Rooms with `ropes: true` cannot be crossed without a rope, so there everyone carries one.
 
-A room can name a `theme` (`src/theme.js`: forest, harbor, train, circus and twenty more), which paints its stone, its sky and what is behind it, and list `decor`:
+A room can name a `theme` (`src/game/draw/theme.js`: forest, harbor, train, circus and twenty more), which paints its stone, its sky and what is behind it, and list `decor`:
 `[kind, column, row, width, height]` for sails, roofs, trunks, lava and so on. None of that can be touched; the ground is always the map, `forms` and `tracks`. A `mark` track is a target that moves.
 
 Three tracks are for the shaman: `seal-paw`, `seal-hand` and `seal-wing` are a plate and the top of the gate it opens (`size` tiles tall),
@@ -81,7 +81,7 @@ A room that cannot be crossed without a rope says `ropes: true`, and then everyb
 
 ### Endless
 
-The ENDLESS button starts a corridor that never stops, going right and up, with the dark closing in from behind and speeding up. The ground is made as you go (`src/endless.js`): chunks of gaps, crumbling bridges, ledges, saws and shafts, guarded by whoever suits how deep you are. Distance and style each keep a best.
+The ENDLESS button starts a corridor that never stops, going right and up, with the dark closing in from behind and speeding up. The ground is made as you go (`src/game/room/endless.js`): chunks of gaps, crumbling bridges, ledges, saws and shafts, guarded by whoever suits how deep you are. Distance and style each keep a best.
 
 **Dark mode** (the DARK button) is the same way seen by a failing light. The circle he can see shrinks by the second and every piece of gold widens it. Gold and enemies' eyes glimmer beyond it.
 
@@ -89,7 +89,7 @@ The ENDLESS button starts a corridor that never stops, going right and up, with 
 
 The hourglass box (used with **Q**) runs everyone but the ninja at 30% speed for five seconds. It is in rooms 7, 11 and 18.
 
-The gate gun (**F**, aimed with the arrows) opens two linked gates on flat stone (`src/portals.js`). Everything keeps its speed going through, so a long fall becomes a long jump. An arrow that passes through belongs to whoever is on the other side, enemies walk or can be kicked in, and a cut made at one gate lands on anyone standing at the other. It is in rooms 8, 12 and 15. Both turn up in Endless.
+The gate gun (**F**, aimed with the arrows) opens two linked gates on flat stone (`src/game/room/portals.js`). Everything keeps its speed going through, so a long fall becomes a long jump. An arrow that passes through belongs to whoever is on the other side, enemies walk or can be kicked in, and a cut made at one gate lands on anyone standing at the other. It is in rooms 8, 12 and 15. Both turn up in Endless.
 
 ### On a phone or tablet
 
@@ -98,40 +98,40 @@ the right, each with its key's letter. Up on the stick jumps, like **↑**, and 
 A thumb laid across **A** and **S**, or **A** and **D**, presses both. Power, dual, push and tool buttons appear when there
 is something for them to do. Upright, the controls sit under the board; sideways, in its top corners. The combo bar is always along the bottom of the
 screen. **⟳** lays the game on its side where the app around it will not turn with the phone. **FULL SCREEN** in the pause menu hides the browser's bars on Android; on an iPhone, Share then Add to Home Screen does the same.
-The game pauses when you switch away. The code is `src/touch.js`, `src/screen.js` and `src/view.js`; the level editor
+The game pauses when you switch away. The code is `src/game/ui/touch.js`, `src/game/core/screen.js` and `src/game/core/view.js`; the level editor
 is for larger screens only.
 
 ### Playing as someone else
 
 The button with your fighter's name (or the pause menu) offers seven, each with thirty rooms of his own. The other six are in them
-as enemies (`w u q l E f z` in a room map), harder to put down than anyone else of their kind. The list is `src/fighters.js`; what each does with the keys is `src/heroes.js`. A chain is an entry in `src/moves.js` like any cut, so it works on every
+as enemies (`w u q l E f z` in a room map), harder to put down than anyone else of their kind. Who they are is in `src/characters`, a folder each, and its README says how to add one; what a skill lets anyone do is in `src/game/fight/heroes.js`. A chain is an entry in `src/game/fight/moves.js` like any cut, so it works on every
 enemy, crate, button and boss; bullets and arrows fly on their own (`world.playerArrows`). Saved runs remember who was playing.
 Each has his own best times.
 
 | | S, up close | D, from here | A, only his | W | E | Also |
 | --- | --- | --- | --- | --- | --- | --- |
-| Ninja | The rhythm combos | Throw the sword | Guard and parry | Rope | Dual | |
-| Cowboy | The butt of the gun; **↓** boot | Shoot where the arrows point; hold to fan. Empty: a boot, the butt or a bullwhip, slowly | Reload | Next gun; a lasso in the air | Guard | Two pistols, shotguns and tommy guns in some rooms (`src/guns.js`). Climbs walls. Does not run as fast as the rest |
-| Chain scythe | Whip, up, circle; **↑** throw; **↓** circle; hold to wind up | Drag them in, harder on the run; **↑** zip to them; **↓** gather | Spin, and up; the arrows lean it | Swing from gold | Guard | A missed string tangles him for a moment. A second scythe doubles everything |
-| Star psychic | Spinning cuts | Throw; it returns | Push; **↓** pull; hold to lift, again to hurl | free | Guard | Hold jump to hover. Double tap any arrow to blink |
-| Elf | The knife, now and then; otherwise the end of the bow | Shoot where the arrows point; the longer the draw the further it goes | Hold: nobody sees him but bats and himself, jumping too, but not gliding | free | Guard | Hold jump to glide, and **D** shoots left or right |
+| Ninja | The rhythm combos | Throw the sword | Guard and parry; after a perfect parry he cuts back by himself, and **S**, **D** or **A** in time carries it on | Rope | Dual | |
+| Cowboy | The butt of the gun; **↓** boot | Shoot where the arrows point; hold to fan. Empty: a boot, the butt or a bullwhip, slowly | Reload | Lasso | Guard | **Q** picks up a gun at his feet, or changes guns; **F** uses what came out of a crate. Two pistols, shotguns and tommy guns in some rooms, and off cowboys he beats (`src/game/fight/guns.js`). Climbs walls. Does not run as fast as the rest |
+| Chain scythe | Whip, up, circle; **↑** throw; **↓** circle; hold to wind up | Drag them in, harder on the run; **↑** zip to them; **↓** gather | Spin it round himself, and run faster with it; the arrows lean it | Swing from gold | Guard | Hold jump for the propeller. A missed string tangles him for a moment. A second scythe doubles everything |
+| Star psychic | Spinning cuts | Throw; it returns | Push; **↓** pull; hold to lift, again to hurl | Teleport, whichever way you hold | Guard | Hold jump to hover. Double tap any arrow to blink |
+| Elf | The knife. On somebody who has not seen him it is the end, and he stays hidden unless somebody near was facing it | Shoot where the arrows point; the longer the draw the further it goes | Hold: nobody sees him but bats and himself, jumping too, but not gliding | free | Guard | Hold jump to glide, and **D** shoots left or right |
 | Shaman | Staff; hold for a swing all the way round | Throw the staff; **↑** updraft; **↓** roots | Tap: one creature is his, and goes for whoever is nearest. Hold: play as it. Tap beside an animal: ride | free | Guard | Jump again and again to stay up, never higher. Does not run as fast as the rest. In the code he is still `druid` |
-| Boxer | Hands | Feet | Block, or take hold | free | | Three hits a life. The best strings end in a splash (`src/splash.js`). Walks over a dropped sword to borrow it |
+| Boxer | Hands | Feet | Held by itself: slips every blow, while his balance lasts. Up close, takes hold | free | | Three hits a life. The best strings end in a splash (`src/game/fight/splash.js`). Walks over a dropped sword to borrow it |
 
-Strings are made of the same keys and mean the same things. The page lists every one of them under the board (`src/combo-list.js`).
+Strings are made of the same keys and mean the same things. The page lists every one of them under the board (`src/game/ui/combo-list.js`).
 
-The strings for the cowboy, the chain, the elf and the psychic are one table, `src/kits.js`. The
-strip under the board (`src/draw-rhythm.js`) is the same for everybody: what was pressed and when, the window for the next key, and what it would do.
+The strings for the cowboy, the chain, the elf and the psychic are in each one's `kit.js`. The
+strip under the board (`src/game/draw/draw-rhythm.js`) is the same for everybody: what was pressed and when, the window for the next key, and what it would do.
 
 ### Things to ride
 
-A horse (`3` in a map, cowboy rooms mostly), a stag (`4`), a small dragon (`5`) and any dog the shaman has charmed (`src/thrall.js`). Walk into the
+A horse (`3` in a map, cowboy rooms mostly), a stag (`4`), a small dragon (`5`) and any dog the shaman has charmed (`src/game/fight/thrall.js`). Walk into the
 horse to get on. She never stops: **←** **→** turn her, **↑** is an enormous jump, **↑** against a wall sends her back off it, **↓** gets off. The dragon
-flies and breathes fire (**S**) and leaves after a while. Being hit costs the ride, not a heart. The code is `src/mounts.js` and `src/druid.js`.
+flies and breathes fire (**S**) and leaves after a while. Being hit costs the ride, not a heart. The code is `src/game/fight/mounts.js` and `src/game/fight/druid.js`.
 
 ### Bare hands
 
-With no sword left, Muay Thai and judo take over, and the boxer has nothing else. Nothing here kills; it drops, stuns, shoves or disarms (enough clean hits from the boxer do knock a fighter out for good), and any clean hit or throw knocks loose the key its target carries. Moves are in `src/karate.js`, poses in `src/draw-hands.js`.
+With no sword left, Muay Thai and judo take over, and the boxer has nothing else. Nothing here kills; it drops, stuns, shoves or disarms (enough clean hits from the boxer do knock a fighter out for good), and any clean hit or throw knocks loose the key its target carries. Moves are in `src/characters/boxer/hands.js`, and what they do in `src/game/fight/karate.js`, poses in `src/game/draw/draw-hands.js`.
 
 | Input | Move |
 | --- | --- |
@@ -160,7 +160,7 @@ With no sword left, Muay Thai and judo take over, and the boxer has nothing else
 | **S** just after a block | Overhand counter |
 | **S** dashing, or in the air from far off | Superman punch |
 | **S** and **D** in the air | A string of their own (paths starting with `a` in `STRINGS`): jab, cross, hook, diving elbow, tornado kick |
-| **A** up close, or **A** down and then **S** | Take hold (`src/clinch.js`). Then **S** punch, **D** knee, **←** **→** walk them, **A** throw; hold a direction to choose the side |
+| **A** up close, or **A** down and then **S** | Take hold (`src/game/fight/clinch.js`). Then **S** punch, **D** knee, **←** **→** walk them, **A** throw; hold a direction to choose the side |
 | **A** just as a blow arrives | Catch them with a full grip, whatever they were holding |
 | **A** held | Blocks fists, kicks and a shield bash. No use against anything with an edge, or a bullet |
 | **A + D** | Sweep, often a foot sweep, outer reap or scissor sweep |
@@ -168,12 +168,12 @@ With no sword left, Muay Thai and judo take over, and the boxer has nothing else
 
 A strike on its own runs at three quarters of the speed of one inside a string (`ALONE`).
 
-The seven takedowns are `HOLDS` in `src/karate.js` (where they send the enemy) and `HOLD_ART` in `src/draw-hands.js`
+The seven takedowns are `HOLDS` in `src/game/fight/karate.js` (where they send the enemy) and `HOLD_ART` in `src/game/draw/draw-hands.js`
 (what he does): shoulder throw, stomach throw, back throw, outer reap, foot sweep, scissor sweep and flying
 guillotine. The same one never comes twice running.
 
 Thrown and swept fighters drop their weapon and get up again. Take it before they do. The strings are one table,
-`STRINGS` in `src/karate.js`. The boxer's campaign is bare hands only: there, dropped blades break.
+`STRINGS` in `src/characters/boxer/hands.js`. The boxer's campaign is bare hands only: there, dropped blades break.
 
 ### Combos
 
@@ -190,7 +190,7 @@ Swings and beats count from the moment S is released. After a cut, release S aga
 | Wolf | long, short, long | Low, long lunge |
 | Avalanche | long, long, long | Slow, crushing drop |
 
-Press off the beat and the combo drops, with 200 ms added to the cooldown; the next press starts a new one. Two swords waive the penalty, and while running forward they swipe twice as fast (hold S to keep swiping). The second blade has its own part: it crosses the first on plain cuts, opposes it in spins and flips, follows it in lunges, and turns to cover your back when someone is behind you (`offStroke` in `src/moves.js`). Rhythms are defined in `src/rhythm.js`.
+Press off the beat and the combo drops, with 200 ms added to the cooldown; the next press starts a new one. Two swords waive the penalty, and while running forward they swipe twice as fast (hold S to keep swiping). The second blade has its own part: it crosses the first on plain cuts, opposes it in spins and flips, follows it in lunges, and turns to cover your back when someone is behind you (`offStroke` in `src/game/fight/moves.js`). Rhythms are defined in `src/game/fight/rhythm.js`.
 
 Emptying the yellow posture bar breaks a fighter's guard and opens a finisher. A red blade cannot be blocked. A blow that glints is real; a fake never glints. 
 Cut at the same moment as an enemy and the blades meet: a parry, with **S** ready to riposte. The window is 0.16 s from letting go of S, 0.1 s against a red blade. A heavy cut that meets a trained blade can lock with it: tap S to win.
@@ -245,14 +245,38 @@ From room 24 on, some guards are specialists:
 
 Only one enemy attacks at a time in rooms 1–6, two after that.
 
-Samurai, knights, psychics and the rival change their minds every few seconds (`MOODS` in `src/minds.js`): they press, wait or
+Samurai, knights, psychics and the rival change their minds every few seconds (`MOODS` in `src/game/foes/minds.js`): they press, wait or
 keep moving. One on one, a light cut from any of them can be a graze that costs balance, and the rival has to land three.
+
+## The room editor
+
+EDIT opens it over the game. Pick something from a drawer and put it in the room: ground, curves, people, machines, scenery, or a whole castle at a time. Rooms can be any size up to 260 by 130 tiles. Everything can be selected, moved, changed and undone; any of the game's own rooms can be opened as a copy; PLAY IT tries it, and SHARE gives the whole room as text. The code is `src/editor`.
+
+## How it is put together
+
+```
+src/
+  engine/       seven engines that know nothing about this game: core, physics, maps, characters, ai, scoring, render
+  characters/   who can be played: a folder of data each
+  levels/       rooms for anyone, and what each letter on a map means
+  editor/       the room editor
+  game/         Timestrike itself, on top of all that
+    core/       the clock, input, saved runs, state      fight/   weapons, moves, strings
+    foes/       everyone else, and what they think       room/    ground, machines, goals
+    draw/       everything on the board                  ui/      everything round it
+  main.js       starts it
+examples/alley/ another small game out of the same engines
+```
+
+Each engine has a README with what it is responsible for and everything it offers; start at [src/engine](src/engine/README.md). To use one elsewhere, copy its folder and `core`. Timestrike hands its own numbers and rules to them in thin files (`game/room/collision.js`, `game/foes/nav.js`, `game/fight/style.js`, `game/draw/theme.js`), and that is where to override anything.
+
+Plans are in [TODO.md](TODO.md).
 
 ## Tuning
 
-- `src/moves.js`: every move's timing, arc and force. Drawing and collision both read it.
-- `src/profiles.js`: each fighter's numbers.
-- `src/minds.js`: decisions. `src/duel.js`: posture, clashes, locks. `src/ninjas.js`: movement and landing blows.
+- `src/game/fight/moves.js`: every move's timing, arc and force. Drawing and collision both read it.
+- `src/game/foes/profiles.js`: each fighter's numbers.
+- `src/game/foes/minds.js`: decisions. `src/game/fight/duel.js`: posture, clashes, locks. `src/game/foes/ninjas.js`: movement and landing blows.
 - Rooms are text maps in `src/levels/`; the symbol key is at the top of `src/levels/format.js`.
 
 ## Run locally

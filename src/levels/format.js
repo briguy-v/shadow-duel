@@ -38,19 +38,13 @@ import {
   makeRocket,
   makeSaw,
   makeTurret,
-} from '../actors.js';
-
-import { addForms } from './forms.js';
-import { placeContraption } from './pieces.js';
+} from '../game/core/actors.js';
+import { createMaps } from '../engine/maps/index.js';
 
 export const SIZE = 20,
   COLS = 40,
   ROWS = 53,
   OFFSET = 400;
-const EMPTY = '.',
-  TERRAIN = '#i/\\()=cs12%',
-  BLOCKS = '#i12%',
-  SOLID = new Set('#i/\\()12%');
 const GLYPHS = {
   '@': 'spawn',
   '>': 'exit',
@@ -150,204 +144,134 @@ const CRATES = {
   tommy: 'tommy',
 };
 
-const pos = (c, r) => ({ x: OFFSET + c * SIZE + SIZE / 2, y: r * SIZE + SIZE / 2 });
-const rectPoly = (x, y, w, h) => [
-  { x: OFFSET + x, y },
-  { x: OFFSET + x + w, y },
-  { x: OFFSET + x + w, y: y + h },
-  { x: OFFSET + x, y: y + h },
-];
-const newTiles = (cols = COLS, rows = ROWS) => Array.from({ length: rows }, () => Array(cols).fill(EMPTY));
-const inside = (tiles, c, r) => c >= 0 && r >= 0 && r < tiles.length && c < tiles[0].length;
-export function setCell(tiles, c, r, kind) {
-  if (inside(tiles, c, r)) tiles[r][c] = kind;
-}
-export function getCell(tiles, c, r) {
-  return inside(tiles, c, r) ? tiles[r][c] : '#';
-}
-export function paintRect(tiles, c, r, w, h, kind) {
-  for (let y = r; y < r + h; y++) for (let x = c; x < c + w; x++) setCell(tiles, x, y, kind);
-}
-export function frame(tiles) {
-  const rows = tiles.length,
-    cols = tiles[0].length;
-  paintRect(tiles, 0, 0, cols, 1, '#');
-  paintRect(tiles, 0, rows - 2, cols, 2, '#');
-  paintRect(tiles, 0, 0, 1, rows, '#');
-  paintRect(tiles, cols - 1, 0, 1, rows, '#');
-}
-export function asDocument(name, tiles, objects) {
-  return {
-    version: 2,
-    id: null,
-    name,
-    tiles: tiles.map((r) => r.join('')),
-    objects: objects.map((o) => ({ ...o })),
-    updated: Date.now(),
+// What each thing puts in a room. The engine brings platforms, wheels, seesaws, ropes, rings, boulders
+// and pulls (engine/maps/machines.js); these are the rest.
+const KINDS = {
+  // With everybody who carries a key, what opens the portal.
+  star(l, { x, y }) {
+    (l.quest ??= { star: null, keys: [] }).star = [x, y];
+  },
+  spawn(l, at) {
+    l.spawn = at;
+  },
+  exit(l, at) {
+    l.exit = at;
+  },
+  bossAt(l, at) {
+    l.bossAt = at;
+  },
+  goldmain(l, at) {
+    l.mainGold = { ...at, got: false };
+  },
+  gold(l, at) {
+    l.gold.push({ ...at, got: false });
+  },
+  bow(l, at) {
+    l.bowPickups.push({ ...at, vx: 0, vy: 0, settled: true, collected: false });
+  },
+  bowTarget(l, at, o) {
+    const { end } = o;
+    l.bowTargets.push({ ...at, hit: false, ...(o.toC !== undefined && { from: at, to: end }) });
+  },
+  mine(l, at) {
+    l.mines.push({ ...at, active: true });
+  },
+  courier(l, at) {
+    l.courier = { ...at, vx: 0, vy: 0, r: 10, face: 1, alive: true, grounded: true, jumpCD: 1.1 };
+  },
+  prisoner(l, at, { mission }) {
+    const guide = mission.kind === 'protect',
+      hp = guide ? 4 : 3;
+    l.escort = { ...at, vx: 0, vy: 0, r: 10, alive: true, rescued: guide, hp, maxHP: hp, hurtCD: 0, trail: [] };
+  },
+  dojo(l, at, o) {
+    const { x, y } = at;
+    l.dojos.push(makeDojo(x, y, l.dojos.length, { rate: Math.max(1.8, Math.min(15, Number(o.rate) || 5)) }));
+  },
+  dog(l, at) {
+    const { x, y } = at;
+    l.dogs.push(makeDog(x, y));
+  },
+  bat(l, at) {
+    const { x, y } = at;
+    l.bats.push(makeBat(x, y));
+  },
+  demon(l, at) {
+    const { x, y } = at;
+    l.demons.push(makeDervish(x, y));
+  },
+  king(l, at) {
+    const { x, y } = at;
+    l.king = makeCyclops(x, y);
+  },
+  cyclops(l, at) {
+    const { x, y } = at;
+    l.king = makeCyclops(x, y);
+  },
+  crusher(l, at) {
+    const { x, y } = at;
+    l.thwumps.push(makeCrusher(x, y));
+  },
+  turret(l, at) {
+    const { x, y } = at;
+    l.turrets.push(makeTurret(x, y));
+  },
+  rocket(l, at) {
+    const { x, y } = at;
+    l.rockets.push(makeRocket(x, y));
+  },
+  eye(l, at, o) {
+    const { end } = o;
+    l.drones.push(makeEye(at, end));
+  },
+  blade(l, at, o) {
+    const { end } = o;
+    l.bladeRunners.push(makeBlade(at, end));
+  },
+  saw(l, at, o) {
+    const { end } = o;
+    l.saws.push(makeSaw(at, end));
+  },
+  bramble(l, { x, y }, o) {
+    const { end } = o;
+    // Between two corners. Only something with fur gets through, or whoever is on its back.
+    const [x0, y0, x1, y1] = [x - SIZE / 2, y - SIZE / 2, end.x + SIZE / 2, end.y + SIZE / 2];
+    l.solids.push({ poly: [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }], bramble: true }); // prettier-ignore
+  },
+  draft(l, { x, y }, o) {
+    const { end } = o;
+    // Wind coming up between two corners. It lifts whoever is gliding.
+    l.drafts.push({ x: x - 10, y: y - 10, w: end.x - x + 20, h: end.y - y + 20 });
+  },
+  mark(l, { x, y }, o) {
+    const { end } = o;
+    // Something to shoot at that will not keep still: it goes from the first point to the second and back.
+    l.bowTargets.push({ x, y, hit: false, from: { x, y }, to: end, pace: (o.size || 8) / 10 });
+  },
+  cover(l, { x, y }, o) {
+    const { end } = o;
+    // Tall grass between two corners: nobody sees the elf or the ninja in it, until they strike.
+    l.covers.push({ x: x - 10, y: y - 10, w: end.x - x + 20, h: end.y - y + 20 });
+  },
+};
+for (const kind of ['seal-paw', 'seal-hand', 'seal-wing'])
+  // A plate only a beast, a person or a bat can work, and the gate it opens (its top; `size` tiles tall).
+  KINDS[kind] = (l, { x, y }, o) => {
+    const { end } = o;
+    const id = l.seals.length + 1,
+      [gx, gy, tall] = [end.x - SIZE / 2, end.y - SIZE / 2, (o.size || 4) * SIZE],
+      poly = [
+        { x: gx, y: gy },
+        { x: gx + SIZE, y: gy },
+        { x: gx + SIZE, y: gy + tall },
+        { x: gx, y: gy + tall },
+      ];
+    l.solids.push({ poly, seal: id });
+    l.seals.push({ kind: o.kind, x, y, id, gate: { x: gx + SIZE / 2, y: gy + tall / 2 }, done: false });
   };
-}
-export function blank(name = 'Untitled Room') {
-  const tiles = newTiles();
-  frame(tiles);
-  return asDocument(name, tiles, []);
-}
-export function parseTiles(doc) {
-  const rows = doc?.tiles || [],
-    tall = Math.max(ROWS, rows.length),
-    wide = Math.max(COLS, rows[0]?.length || 0),
-    tiles = newTiles(wide, tall);
-  for (let r = 0; r < tall; r++)
-    for (let c = 0; c < wide; c++) if (TERRAIN.includes(rows[r]?.[c] || EMPTY)) tiles[r][c] = rows[r]?.[c] || EMPTY;
-  frame(tiles);
-  return tiles;
-}
-// Turn an authored room into the {tiles, objects} document the compiler and editor share.
-export function readRoom({
-  name,
-  map,
-  tracks = [],
-  forms,
-  time,
-  mission,
-  weapon,
-  tip,
-  who,
-  ropes,
-  rival,
-  theme,
-  decor,
-}) {
-  const rows = map.trim().split('\n'),
-    objects = [];
-  if (rows.length < ROWS || rows[0].length < COLS || rows.some((r) => r.length !== rows[0].length))
-    throw Error(`${name}: map must be even, and at least ${COLS}x${ROWS}`);
-  const tiles = rows.map((row, r) =>
-    [...row]
-      .map((ch, c) => {
-        if (ch === EMPTY || TERRAIN.includes(ch)) return ch;
-        if (!GLYPHS[ch]) throw Error(`${name}: unknown glyph "${ch}" at ${c},${r}`);
-        objects.push({ kind: GLYPHS[ch], c, r });
-        return EMPTY;
-      })
-      .join(''),
-  );
-  for (const [kind, c, r, toC, toR, size] of tracks) objects.push({ kind, c, r, toC, toR, ...(size && { size }) });
-  return {
-    version: 2,
-    id: null,
-    name,
-    tiles,
-    objects,
-    initialTime: time,
-    mission,
-    startingWeapon: weapon,
-    tip,
-    forms,
-    who,
-    ropes,
-    rival,
-    theme,
-    decor,
-  };
-}
-
-// The classic board. Endless mode builds a bigger one that starts further left.
-const BOARD = { cols: COLS, rows: ROWS, left: 0 };
-export function terrain(tiles) {
-  const level = { solids: [], oneways: [], crumbles: [], springs: [], edges: [] },
-    size = { cols: tiles[0].length, rows: tiles.length, left: -OFFSET };
-  mergeBlocks(tiles, level, size);
-  scanRuns(tiles, level, size);
-  return level;
-}
-
-// Adjacent equal blocks merge into the largest rectangle, so walls have no internal seams.
-function mergeBlocks(tiles, level, { cols: COLS, rows: ROWS, left } = BOARD) {
-  const used = new Set(),
-    free = (c, r, ch) => tiles[r]?.[c] === ch && !used.has(r * COLS + c);
-  for (let r = 0; r < ROWS; r++)
-    for (let c = 0; c < COLS; c++) {
-      const ch = tiles[r][c];
-      if (!BLOCKS.includes(ch) || !free(c, r, ch)) continue;
-      let w = 1,
-        h = 1;
-      while (free(c + w, r, ch)) w++;
-      const rowFree = (y) => {
-        for (let x = c; x < c + w; x++) if (!free(x, y, ch)) return false;
-        return true;
-      };
-      while (rowFree(r + h)) h++;
-      for (let y = r; y < r + h; y++) for (let x = c; x < c + w; x++) used.add(y * COLS + x);
-      level.solids.push({
-        poly: rectPoly(c * SIZE + left, r * SIZE, w * SIZE, h * SIZE),
-        ...(ch === 'i' && { material: 'slick' }),
-        ...('12'.includes(ch) && { gateStage: Number(ch) }),
-        ...(ch === '%' && { cracked: true }),
-      });
-    }
-}
-function rampPoly(ch, x, y) {
-  const left = OFFSET + x,
-    right = left + SIZE,
-    bottom = y + SIZE;
-  if (ch === '/')
-    return [
-      { x: left, y: bottom },
-      { x: right, y },
-      { x: right, y: bottom },
-    ];
-  if (ch === '\\')
-    return [
-      { x: left, y },
-      { x: left, y: bottom },
-      { x: right, y: bottom },
-    ];
-  const arc = Array.from({ length: 9 }, (_, k) => {
-    const u = k / 8,
-      v = ch === '(' ? u - 1 : u;
-    return { x: left + u * SIZE, y: y + (1 - Math.sqrt(Math.max(0, 1 - v * v))) * SIZE };
-  });
-  return [{ x: left, y: bottom }, { x: right, y: bottom }, ...arc.reverse()];
-}
-// Thin surfaces (ledges, crumbles, springs) and the lit top edges of stone, merged by run.
-function scanRuns(tiles, level, { cols: COLS, rows: ROWS, left } = BOARD) {
-  const run = (c, r, test) => {
-    let w = 0;
-    while (c + w < COLS && test(c + w, r)) w++;
-    return w;
-  };
-  const isTop = (c, r) => '#i'.includes(tiles[r][c]) && r > 0 && !SOLID.has(tiles[r - 1][c]);
-  for (let r = 0; r < ROWS; r++) {
-    for (let c = 0; c < COLS; c++) {
-      const ch = tiles[r][c];
-      if ('/\\()'.includes(ch)) {
-        level.solids.push({ poly: rampPoly(ch, c * SIZE + left, r * SIZE) });
-        continue;
-      }
-      if (!'=cs'.includes(ch)) continue;
-      const w = run(c, r, (x, y) => tiles[y][x] === ch),
-        poly = rectPoly(c * SIZE + left, r * SIZE + SIZE - 6, w * SIZE, 6);
-      if (ch === '=') level.oneways.push({ poly });
-      if (ch === 'c') level.crumbles.push({ poly, life: 0 });
-      if (ch === 's') level.springs.push({ poly, glow: 0 });
-      c += w - 1;
-    }
-    for (let c = 0; c < COLS; c++) {
-      const w = run(c, r, isTop);
-      if (w) {
-        level.edges.push({ x: OFFSET + left + c * SIZE, y: r * SIZE, w: w * SIZE });
-        c += w;
-      }
-    }
-  }
-}
-export function placeObject(l, o, mission) {
-  const { kind } = o,
-    at = pos(o.c, o.r),
-    { x, y } = at;
-  const end = pos(Number.isFinite(o.toC) ? o.toC : o.c + 5, Number.isFinite(o.toR) ? o.toR : o.r);
-  if (['horse', 'stag', 'dragon'].includes(kind))
-    return l.mounts.push({
+for (const kind of ['horse', 'stag', 'dragon'])
+  KINDS[kind] = (l, { x, y }) =>
+    l.mounts.push({
       kind,
       x,
       y,
@@ -362,189 +286,128 @@ export function placeObject(l, o, mission) {
       flapT: 0,
       alive: true,
     });
-  if (HEROES[kind]) return l.ninjas.push(makeHero(x, y, HEROES[kind], { requiredKey: mission.kind === 'hunt' }));
-  if (FIGHTERS.has(kind))
-    return l.ninjas.push(makeNinja(x, y, kind, { requiredKey: mission.kind === 'hunt' && kind !== 'unbroken' }));
-  if (placeContraption(l, o, at, end)) return;
-  if (CRATES[kind]) {
-    const crate = { x, y, item: CRATES[kind], alive: true };
-    if (crate.item === 'key') {
+// `key: true` on anyone in a document makes him carry one; see `star` above and quest.js.
+const carries = (l, { key }) => key && (l.quest ??= { star: null, keys: [] }).keys.push(l.ninjas.length);
+for (const [kind, who] of Object.entries(HEROES))
+  KINDS[kind] = (l, { x, y }, o) => {
+    carries(l, o);
+    l.ninjas.push(makeHero(x, y, who, { requiredKey: o.mission.kind === 'hunt' }));
+  };
+for (const kind of FIGHTERS)
+  KINDS[kind] = (l, { x, y }, o) => {
+    carries(l, o);
+    l.ninjas.push(makeNinja(x, y, kind, { requiredKey: o.mission.kind === 'hunt' && kind !== 'unbroken' }));
+  };
+// Everyone who fights on his own two feet, and so could be carrying a key.
+export const isPerson = (kind) => FIGHTERS.has(kind) || kind in HEROES;
+for (const [kind, item] of Object.entries(CRATES))
+  KINDS[kind] = (l, { x, y }) => {
+    const crate = { x, y, item, alive: true };
+    if (item === 'key') {
       crate.stage = kind === 'key2' ? 2 : 1;
       l.requiredKeys++;
     }
-    return l.crates.push(crate);
-  }
-  switch (kind) {
-    case 'spawn':
-      l.spawn = at;
-      break;
-    case 'exit':
-      l.exit = at;
-      break;
-    case 'bossAt':
-      l.bossAt = at;
-      break;
-    case 'goldmain':
-      l.mainGold = { ...at, got: false };
-      break;
-    case 'gold':
-      l.gold.push({ ...at, got: false });
-      break;
-    case 'bow':
-      l.bowPickups.push({ ...at, vx: 0, vy: 0, settled: true, collected: false });
-      break;
-    case 'bowTarget':
-      l.bowTargets.push({ ...at, hit: false, ...(o.toC !== undefined && { from: at, to: end }) });
-      break;
-    case 'mine':
-      l.mines.push({ ...at, active: true });
-      break;
-    case 'courier':
-      l.courier = { ...at, vx: 0, vy: 0, r: 10, face: 1, alive: true, grounded: true, jumpCD: 1.1 };
-      break;
-    case 'prisoner': {
-      const guide = mission.kind === 'protect',
-        hp = guide ? 4 : 3;
-      l.escort = { ...at, vx: 0, vy: 0, r: 10, alive: true, rescued: guide, hp, maxHP: hp, hurtCD: 0, trail: [] };
-      break;
-    }
-    case 'dojo':
-      l.dojos.push(makeDojo(x, y, l.dojos.length, { rate: Math.max(1.8, Math.min(15, Number(o.rate) || 5)) }));
-      break;
-    case 'dog':
-      l.dogs.push(makeDog(x, y));
-      break;
-    case 'bat':
-      l.bats.push(makeBat(x, y));
-      break;
-    case 'demon':
-      l.demons.push(makeDervish(x, y));
-      break;
-    case 'king':
-    case 'cyclops':
-      l.king = makeCyclops(x, y);
-      break;
-    case 'crusher':
-      l.thwumps.push(makeCrusher(x, y));
-      break;
-    case 'turret':
-      l.turrets.push(makeTurret(x, y));
-      break;
-    case 'rocket':
-      l.rockets.push(makeRocket(x, y));
-      break;
-    case 'eye':
-      l.drones.push(makeEye(at, end));
-      break;
-    case 'blade':
-      l.bladeRunners.push(makeBlade(at, end));
-      break;
-    case 'saw':
-      l.saws.push(makeSaw(at, end));
-      break;
-    case 'moving': {
-      const corner = (q) => ({ x: q.x - SIZE / 2, y: q.y - SIZE / 2 }),
-        a = corner(at);
-      l.movers.push({
-        poly: rectPoly(a.x - OFFSET, a.y, 5 * SIZE, 12),
-        a,
-        b: corner(end),
-        phase: 0,
-        speed: 0.5,
-        delta: { x: 0, y: 0 },
-      });
-      break;
-    }
-  }
-}
-export function compile(doc) {
-  const tiles = parseTiles(doc),
-    rows = tiles.length,
-    cols = tiles[0].length,
-    objects = (doc.objects || []).filter((o) => inside(tiles, o.c, o.r)),
-    mission = doc.mission || { kind: 'keys' };
-  const l = {
-    name: String(doc.name || 'Untitled Room'),
-    mission,
-    sandbox: !!doc.sandbox,
-    who: doc.who || null, // the one fighter it is made for, if there is one
-    theme: doc.theme || null, // what it is made of and what is behind it (theme.js)
-    decor: (doc.decor || []).map(([kind, c, r, w = 1, h = 1, more]) => [kind, OFFSET + c * SIZE, r * SIZE, w * SIZE, h * SIZE, more]), // prettier-ignore
-    rival: !!doc.rival, // somebody very like you turns up (rival.js)
-    ropes: !!doc.ropes, // cannot be crossed without one, so everybody is given one
-    tip: doc.tip || '',
-    initialTime: doc.initialTime || 150,
-    startingWeapon: doc.startingWeapon || (mission.kind === 'bowTargets' ? 'bow' : 'katana'),
-    playfield: { x: OFFSET, y: 0, width: cols * SIZE, height: rows * SIZE + 7 },
-    // Room to fall out of, in whole grid cells.
-    w: Math.max(1600, Math.ceil((OFFSET * 2 + cols * SIZE) / 80) * 80),
-    h: Math.max(1600, Math.ceil((rows * SIZE + 200) / 80) * 80),
-    spawn: pos(4, rows - 3),
-    exit: pos(cols - 5, rows - 3),
-    mainGold: null,
-    king: null,
-    escort: null,
-    requiredKeys: 0,
-    solids: [],
-    oneways: [],
-    crumbles: [],
-    springs: [],
-    movers: [],
-    edges: [],
-    gold: [],
-    crates: [],
-    bowPickups: [],
-    bowTargets: [],
-    ninjas: [],
-    bats: [],
-    dogs: [],
-    demons: [],
-    dojos: [],
-    drones: [],
-    turrets: [],
-    rockets: [],
-    mines: [],
-    saws: [],
-    bladeRunners: [],
-    thwumps: [],
-    wheels: [],
-    rings: [],
-    hangers: [],
-    seals: [],
-    drafts: [],
-    mounts: [],
-    covers: [],
-    boulders: [],
-    looks: [],
+    l.crates.push(crate);
   };
-  const size = { cols, rows, left: 0 };
-  mergeBlocks(tiles, l, size);
-  scanRuns(tiles, l, size);
-  addForms(l, doc.forms, OFFSET);
-  for (const o of objects) placeObject(l, o, mission);
-  if (!l.mainGold && !l.sandbox && mission.kind === 'keys') l.mainGold = { ...pos(22, 24), got: false };
-  if (mission.kind === 'swordSwitch') {
-    // A thrown sword pinned to `switch` lifts the sealed `gate`.
-    const { switch: sw, gate } = mission,
-      poly = rectPoly(gate.c * SIZE, gate.r * SIZE, SIZE, gate.height * SIZE);
-    l.solids.push({ poly, pressureDoor: true });
-    l.pressurePuzzle = {
-      button: { x: OFFSET + sw.c * SIZE - 12, y: sw.r * SIZE + SIZE / 2 },
-      opened: false,
-      pinned: false,
-      pinnedSword: null,
-      progress: 0,
-      geometryProgress: -1,
-      gateCorners: poly.map((v) => ({ ...v })),
-    };
-  }
-  if (mission.kind === 'batHunt') l.requiredBats = l.bats.length;
-  return l;
-}
+
+const maps = createMaps({
+  size: SIZE,
+  offset: OFFSET,
+  cols: COLS,
+  rows: ROWS,
+  glyphs: GLYPHS,
+  kinds: KINDS,
+  carry: ['mission', 'tip', 'who', 'ropes', 'rival', 'theme', 'decor', 'quest'],
+  lists: [
+    'gold',
+    'crates',
+    'bowPickups',
+    'bowTargets',
+    'ninjas',
+    'bats',
+    'dogs',
+    'demons',
+    'dojos',
+    'drones',
+    'turrets',
+    'rockets',
+    'mines',
+    'saws',
+    'bladeRunners',
+    'thwumps',
+    'seals',
+    'drafts',
+    'mounts',
+    'covers',
+  ],
+  begin(l, doc, { tiles, pos }) {
+    const rows = tiles.length,
+      cols = tiles[0].length,
+      mission = doc.mission || { kind: 'keys' };
+    Object.assign(l, {
+      mission,
+      sandbox: !!doc.sandbox,
+      who: doc.who || null, // the one fighter it is made for, if there is one
+      theme: doc.theme || null, // what it is made of and what is behind it (theme.js)
+      decor: (doc.decor || []).map(([kind, c, r, w = 1, h = 1, more]) => [kind, OFFSET + c * SIZE, r * SIZE, w * SIZE, h * SIZE, more]), // prettier-ignore
+      rival: !!doc.rival, // somebody very like you turns up (rival.js)
+      ropes: !!doc.ropes, // cannot be crossed without one, so everybody is given one
+      tip: doc.tip || '',
+      initialTime: doc.initialTime || 150,
+      startingWeapon: doc.startingWeapon || (mission.kind === 'bowTargets' ? 'bow' : 'katana'),
+      // Room to fall out of, in whole grid cells.
+      w: Math.max(1600, Math.ceil((OFFSET * 2 + cols * SIZE) / 80) * 80),
+      h: Math.max(1600, Math.ceil((rows * SIZE + 200) / 80) * 80),
+      spawn: pos(4, rows - 3),
+      exit: pos(cols - 5, rows - 3),
+      mainGold: null,
+      king: null,
+      escort: null,
+      requiredKeys: 0,
+      quest: doc.quest ? structuredClone(doc.quest) : null, // who carries the keys and where the star is (quest.js)
+    });
+  },
+  finish(l, doc, { pos, rectPoly }) {
+    const { mission } = l;
+    if (!l.mainGold && !l.sandbox && !l.quest && mission.kind === 'keys') l.mainGold = { ...pos(22, 24), got: false };
+    if (mission.kind === 'swordSwitch') {
+      // A thrown sword pinned to `switch` lifts the sealed `gate`.
+      const { switch: sw, gate } = mission,
+        poly = rectPoly(gate.c * SIZE, gate.r * SIZE, SIZE, gate.height * SIZE);
+      l.solids.push({ poly, pressureDoor: true });
+      l.pressurePuzzle = {
+        button: { x: OFFSET + sw.c * SIZE - 12, y: sw.r * SIZE + SIZE / 2 },
+        opened: false,
+        pinned: false,
+        pinnedSword: null,
+        progress: 0,
+        geometryProgress: -1,
+        gateCorners: poly.map((v) => ({ ...v })),
+      };
+    }
+    if (mission.kind === 'batHunt') l.requiredBats = l.bats.length;
+  },
+});
+export const {
+  setCell,
+  getCell,
+  paintRect,
+  frame,
+  asDocument,
+  blank,
+  parseTiles,
+  readRoom,
+  writeRoom,
+  compile,
+  place: placeObject,
+  carve: terrain,
+} = maps;
+export const { glyphs, letters, kinds } = maps;
+const SOLID = maps.solid,
+  { inside } = maps;
 
 export function validate(doc) {
   const tiles = parseTiles(doc),
-    wide = tiles[0].length,
     objs = doc.objects || [];
   const get = (k) => objs.find((o) => o.kind === k),
     errors = [];
@@ -560,6 +423,7 @@ export function validate(doc) {
   )
     errors.push('Bow challenge requires a starting bow or pickup and at least one arrow-only target');
   const escort = ['escort', 'protect'].includes(doc.mission?.kind);
+  if (objs.some((o) => o.key) && !get('star')) errors.push('Somebody carries a key, but there is no star');
   for (const k of escort
     ? ['spawn', 'exit', 'prisoner']
     : doc.mission?.kind === 'relic'
@@ -612,29 +476,14 @@ export function validate(doc) {
   const exit = objs.find((o) => o.kind === 'exit');
   if (exit && !doc.sandbox && !SOLID.has(getCell(tiles, exit.c, exit.r + 1)))
     errors.push('Exit is floating above the floor');
-  const walk = (stages) => {
-    const s = get('spawn');
-    if (!s) return new Set();
-    const checked = new Set(),
-      queue = [[s.c, s.r]];
-    for (let i = 0; i < queue.length; i++) {
-      const [c, r] = queue[i],
-        key = r * wide + c;
-      if (checked.has(key) || !inside(tiles, c, r)) continue;
-      const ch = getCell(tiles, c, r);
-      if (SOLID.has(ch) && ch !== '%' && !('12'.includes(ch) && stages.includes(Number(ch)))) continue;
-      checked.add(key);
-      for (const [dx, dy] of [
-        [0, 1],
-        [0, -1],
-        [1, 0],
-        [-1, 0],
-      ])
-        queue.push([c + dx, r + dy]);
-    }
-    return checked;
-  };
-  const can = (set, o) => !!o && set.has(o.r * wide + o.c);
+  // With these doors open, and anything a boulder would break already broken.
+  const walk = (stages) =>
+    maps.reachable(
+      tiles,
+      get('spawn') || { c: -1, r: -1 },
+      (ch) => SOLID.has(ch) && ch !== '%' && !('12'.includes(ch) && stages.includes(Number(ch))),
+    );
+  const can = (walked, o) => walked.has(o);
   const none = walk([]),
     one = walk([1]),
     two = walk([1, 2]);

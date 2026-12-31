@@ -1,0 +1,33 @@
+import { BLADE, MOVE } from '../controls.js';
+import kit from './kit.js';
+import rooms from './rooms.js';
+
+export default {
+  id: 'psion', // what he was called first; saved runs know him by it
+  name: 'STAR PSYCHIC',
+  ink: '#ff3d55',
+  about:
+    'Red blade, huge jumps, and he hangs in the air as long as you hold them. Blinks any way. Hold A to lift someone.',
+  keys: 'S BLADE · A PUSH · ↓ + A PULL · HOLD A LIFT · D THROW · E GUARD · HOLD JUMP HOVER · W TELEPORT, WHICHEVER WAY YOU HOLD · DOUBLE TAP ANY ARROW TO BLINK',
+  skills: ['mind'],
+  pace: { run: 1.1, quick: 1.3, dash: 1.1 },
+  hop: { jump: 1.17, float: 0.8, drop: 1.5 },
+  hover: { lasts: 0.95, sink: 6, lift: 0 }, // hold jump, and he hangs there
+  reach: 1.4,
+  words: { S: 'SLASH', A: 'PUSH', D: 'THROW', E: 'GUARD', W: 'TELEPORT' },
+  controls: [
+    ...MOVE.filter(([, does]) => does !== 'DASH'),
+    ['HOLD JUMP', 'HOVER'],
+    ['W + ARROWS', 'TELEPORT'],
+    ['ANY ARROW ×2', 'SHORT BLINK'],
+    ['JUMP AT A WALL', 'KICK OFF, HARD'],
+    ...BLADE.slice(0, 4),
+    ['A', 'PUSH'],
+    ['↓ A', 'PULL'],
+    ['HOLD A', 'LIFT, THEN A HURLS'],
+    ['D', 'THROW, IT RETURNS'],
+    ['E', 'GUARD, PARRY'],
+  ],
+  kit,
+  rooms,
+};
