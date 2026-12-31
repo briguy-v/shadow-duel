@@ -17,13 +17,13 @@ import { phaseOf, strokeAt, total } from './moves.js';
 import { aheadDanger, navAim } from './nav.js';
 import { HASTE, MINDS } from './profiles.js';
 import { updatePsion } from './psion.js';
-import { leaving, updateRival } from './rival.js';
+import { updateRival } from './rival.js';
 import { rand } from './rng.js';
 import { lineOpenForRope } from './rope.js';
 import { pointToSegment, sightClear } from './senses.js';
 import { die } from './session.js';
 import { takeEnemyKatana } from './specials.js';
-import { game, hidden, p, world } from './state.js';
+import { game, hiddenFrom, p, world } from './state.js';
 import { award, awardKill } from './style.js';
 import {
   answerBlow,
@@ -266,7 +266,7 @@ function tapped(n) {
 }
 function landBlow(n, move, s) {
   const victim = s.escortTarget && distance(n, s.escortTarget) < distance(n, p) ? s.escortTarget : p;
-  if (victim === p && (p.dead || hidden())) return;
+  if (victim === p && (p.dead || hiddenFrom(n))) return;
   const blade = strokeAt(n, move, n.moveT),
     reach = victim.r + (move.name === 'dive' ? 12 : 9),
     ahead = (victim.x - n.x) * n.face > -6 || move.name === 'dive' || move.around;
@@ -405,7 +405,7 @@ function takeHits(n) {
       from: p,
       posture: m.posture * p.beatForce,
       damage: m.damage + (ambush ? (p.sneaking && !n.boss && !n.rival ? 9 : 2) : 0),
-      knock: m.knock,
+      knock: m.knock * (p.blow || 1),
       lift: m.lift,
       pierce: m.pierce || ambush,
     });
@@ -501,7 +501,7 @@ export function updateNinjas(dt) {
       if (n.thrownSword) updateEnemyThrownSword(n, dt);
       continue;
     }
-    if (game.lock?.n === n || leaving(n, dt)) continue;
+    if (game.lock?.n === n) continue;
     updateLine(n, dt);
     // Whoever is being thrown goes where the thrower puts them.
     if (n.held && (p.hand?.target === n || p.grasp?.n === n) && !p.dead) continue;

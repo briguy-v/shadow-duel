@@ -286,10 +286,11 @@ function targets() {
   if (world.unlocked) return [[world.exit, '#3d9d91']];
   const gold = (list) => list.forEach((o) => out.push([o, '#c79a25']));
   gold(world.crates.filter((b) => b.alive && b.item === 'key'));
-  if (kind === 'hunt') gold(world.ninjas.filter((n) => n.alive && n.requiredKey && !n.keyReleased));
+  if (world.quest || kind === 'hunt') gold(world.ninjas.filter((n) => n.alive && n.requiredKey && !n.keyReleased));
   if (kind === 'bowTargets') gold(world.bowTargets.filter((t) => !t.hit));
   if (kind === 'batHunt') gold(world.bats.filter((b) => b.alive));
-  if (kind === 'relic' && !world.mainGoldCollected && world.mainGold) gold([world.mainGold]);
+  if ((world.quest || kind === 'relic') && !world.mainGoldCollected && world.mainGold) gold([world.mainGold]);
+  if (world.quest) world.ninjas.forEach((n) => n.alive && n.rival && !n.clone && out.push([n, '#4b3a86']));
   if (kind === 'courier' && world.courier?.alive && !world.courierCaptured) gold([world.courier]);
   if (world.escort?.alive && !world.escort.rescued) gold([world.escort]);
   return out.length ? out : [[world.exit, '#696b75']];

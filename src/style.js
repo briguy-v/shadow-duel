@@ -13,6 +13,7 @@ export const freshStyle = () => ({
   recent: [],
   popups: [],
   kills: 0,
+  bodies: 0, // one each, and more for those who took some killing
   lastKill: -9,
   foes: 0,
   grade: null,
@@ -82,12 +83,29 @@ export function updateStyle(dt) {
   s.heat = Math.max(0, s.heat - DRAIN * dt);
   if (s.goal && !s.won && s.points >= s.goal && !p.dead) {
     s.won = true;
-    game.banner = { grade: '★', points: s.points, note: 'WON ON STYLE · THE EXIT IS OPEN', t: 2.4 };
+    game.banner = {
+      grade: '★',
+      note: world.quest ? 'WON ON STYLE · NO KEYS NEEDED' : 'WON ON STYLE · THE EXIT IS OPEN',
+      t: 2.4,
+    };
+    if (world.quest) for (const n of world.ninjas) n.keyReleased = true;
     burst(world.exit.x, world.exit.y, '#e7b93a', 30, 160);
   }
   for (const q of s.popups) q.t -= dt;
   s.popups = s.popups.filter((q) => q.t > 0);
 }
+// The four numbers at the end of a room.
+export const SHOWN = 3.6;
+export const MUNS = 10; // to a coin
+export const BOSS_BODIES = 8,
+  NEMESIS_BODIES = 5;
+export const scoreRoom = (points) => ({
+  muns: game.bank * MUNS,
+  style: points,
+  speed: Math.max(0, Math.round((1 - game.sceneTime / world.initialTime) * 100)) * 10,
+  bodies: world.style.bodies,
+  seconds: game.sceneTime,
+});
 // Called once as the exit is reached.
 export function gradeRoom() {
   const s = world.style;

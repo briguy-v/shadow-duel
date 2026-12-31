@@ -1,7 +1,7 @@
 import { c } from './canvas.js';
 import { viewport } from './draw-shapes.js';
 import { game, p, world } from './state.js';
-import { heatLetter } from './style.js';
+import { SHOWN, heatLetter } from './style.js';
 import { view } from './view.js';
 
 // The style meter in the top corner, and the grade as a room ends.
@@ -25,32 +25,77 @@ function drawGoal(s, field) {
   c.textAlign = 'left';
   c.fillText(s.won ? '★ WON ON STYLE' : `★ STYLE ${s.points}/${s.goal}`, x, y + 5);
 }
+// The room just cleared, over the start of the next one: four cards, one after the other, and the
+// numbers run up as they land.
+const CARDS = [
+  ['MUNS', 'muns', '#ffd76a'],
+  ['STYLE', 'style', '#c9a2ff'],
+  ['SPEED', 'speed', '#6fc3c4'],
+  ['BODY COUNT', 'bodies', '#ff8795'],
+];
+function drawBanner({ grade, score, note, t }, field) {
+  const x = field.x + field.width / 2,
+    words = (text, size, ink, y) => {
+      c.font = `900 ${size}px ui-monospace,monospace`;
+      c.textAlign = 'center';
+      c.lineJoin = 'round';
+      c.lineWidth = 7;
+      c.strokeStyle = 'rgba(230,228,233,.92)';
+      c.strokeText(text, x, y);
+      c.fillStyle = ink;
+      c.fillText(text, x, y);
+    };
+  c.save();
+  c.globalAlpha = Math.min(1, t * 2.5);
+  let y = field.y + (view.phone ? 74 : 60);
+  if (score) {
+    const age = SHOWN - t,
+      wide = Math.min(560, field.width - 24),
+      w = wide / 4;
+    CARDS.forEach(([name, key, ink], i) => {
+      const k = Math.min(1, Math.max(0, (age - i * 0.16) / 0.18));
+      if (!k) return;
+      const left = x - wide / 2 + i * w + 4,
+        run = Math.min(1, Math.max(0, (age - i * 0.16) / 0.6)),
+        flash = Math.max(0, 1 - (age - i * 0.16) / 0.35),
+        pop = 1 + 0.25 * (1 - k);
+      c.save();
+      c.translate(left + (w - 8) / 2, y);
+      c.scale(pop, pop);
+      c.fillStyle = 'rgba(28,25,34,.92)';
+      c.beginPath();
+      c.roundRect(-(w - 8) / 2, -27, w - 8, 54, 8);
+      c.fill();
+      c.strokeStyle = ink;
+      c.lineWidth = 2;
+      c.stroke();
+      if (flash) {
+        c.globalAlpha *= flash * 0.8;
+        c.fillStyle = '#ffffff';
+        c.fill();
+        c.globalAlpha /= flash * 0.8;
+      }
+      c.textAlign = 'center';
+      c.font = '800 11px ui-monospace,monospace';
+      c.fillStyle = '#d6d1df';
+      c.fillText(name, 0, -11);
+      c.font = `900 ${Math.min(24, w / 5)}px ui-monospace,monospace`;
+      c.fillStyle = ink;
+      c.fillText(Math.round(score[key] * run).toLocaleString('en'), 0, 14);
+      c.restore();
+    });
+    y += 66;
+  }
+  words(grade, score ? 44 : 60, INKS[grade], y + 14);
+  if (note) words(note, 16, '#1f6f5c', y + 40);
+  c.restore();
+}
 export function drawStyle() {
   const s = world.style,
     field = viewport();
   if (!s) return;
   c.save();
-  if (game.banner && !game.replaying) {
-    // The room just cleared, over the start of the next one.
-    const { grade, points, note, t } = game.banner,
-      x = field.x + field.width / 2,
-      y = field.y + 150 + (view.phone ? 40 : 0);
-    c.globalAlpha = Math.min(1, t * 2.5);
-    c.textAlign = 'center';
-    c.lineJoin = 'round';
-    c.strokeStyle = 'rgba(230,228,233,.92)';
-    const words = (text, font, ink, dy) => {
-      c.font = font;
-      c.lineWidth = 7;
-      c.strokeText(text, x, y + dy);
-      c.fillStyle = ink;
-      c.fillText(text, x, y + dy);
-    };
-    words(grade, '900 84px ui-monospace,monospace', INKS[grade], 0);
-    words(`${points.toLocaleString('en')} STYLE`, '800 15px ui-monospace,monospace', '#36333d', 28);
-    if (note) words(note, '800 17px ui-monospace,monospace', '#1f6f5c', 54);
-    c.globalAlpha = 1;
-  }
+  if (game.banner && !game.replaying) drawBanner(game.banner, field);
   if (p.dead && p.deadT < 0.4 && !game.replaying && !view.phone) {
     c.textAlign = 'center';
     c.lineJoin = 'round';
@@ -61,7 +106,7 @@ export function drawStyle() {
     c.fillStyle = '#36333d';
     c.fillText('ANY KEY · AGAIN     R · WATCH THAT RUN', field.x + field.width / 2, field.y + 210);
   }
-  if (s.goal && !p.dead) drawGoal(s, field);
+  if (s.goal && !p.dead && !(game.banner?.score && !game.replaying)) drawGoal(s, field);
   const show = Math.min(1, s.heat / 6);
   if (show > 0 || s.popups.length) {
     const right = field.x + field.width - 34,

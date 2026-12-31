@@ -6,8 +6,9 @@ import { distance } from './math.js';
 import { say } from './minds.js';
 import { MAIN, addTime, bookOf, bookStart } from './run.js';
 import { extraHearts } from './session.js';
-import { game, hidden, p, world } from './state.js';
+import { game, p, unseen, world } from './state.js';
 import { award } from './style.js';
+import { slashObject } from './sword.js';
 
 // The rival: one masked swordsman who keeps turning up. He is never needed to
 // leave a room, but beating him buys time. He slips away when beaten, comes back
@@ -81,7 +82,7 @@ export function prepareRival(n, round = meeting()) {
   n.last =
     round === RIVAL_ROOMS.length ||
     (game.levelIndex >= MAIN && game.levelIndex + 1 === bookStart(bookOf(game.levelIndex) + 1));
-  n.hp = n.maxHP = (skill < 3 ? 6 : skill < 5 ? 7 : 8) + Math.floor(book / 2);
+  n.hp = n.maxHP = Math.round((((skill < 3 ? 6 : skill < 5 ? 7 : 8) + Math.floor(book / 2)) * 2) / 3);
   n.posture = n.maxPosture = 80 + skill * 10 + book * 5;
   if (n.type !== 'rival') Object.assign(n, { hero: true, armored: false });
   n.pride = 3 + Math.ceil(skill / 2); // falls he will take from bare hands before he goes
@@ -120,7 +121,7 @@ export function prepareRival(n, round = meeting()) {
 export function updateRival(dt) {
   if (!meeting() || world.sandbox || world.rivalMet || p.dead || game.transition > 0) return;
   world.rivalWait = (world.rivalWait ?? (world.mission.kind === 'nemesis' ? 1.6 : 6)) - dt;
-  if (world.rivalWait > 0 || !p.onGround || (hidden() && world.mission.kind !== 'nemesis')) return;
+  if (world.rivalWait > 0 || !p.onGround || unseen()) return;
   // Not on top of a brawl, unless he has waited long enough.
   const busy = world.ninjas.filter((n) => n.alive && n.alertT > 0 && distance(n, p) < 260).length;
   if (busy > 1 && game.sceneTime < 14 && world.mission.kind !== 'nemesis') return;
@@ -152,35 +153,17 @@ function smoke(x, y) {
   burst(x, y - 6, '#8f8a99', 22, 80);
   shake(3);
 }
-// Beaten: he breaks off, vaults away and is gone in smoke before he can be finished.
-export function retreat(n) {
-  if (n.leaving > 0) return;
-  Object.assign(n, { leaving: 0.6, held: false, downT: 0, stun: 0, brokenT: 0, move: null, guard: 0, token: false });
-  n.hp = Math.max(1, n.hp);
-  n.vx = (Math.sign(n.x - p.x) || 1) * 230;
-  n.vy = -430;
-  n.onGround = false;
-  say(n, n.last ? (game.levelIndex < MAIN ? 'UPSTAIRS, THEN' : 'SO THAT IS WHO I AM') : 'NEXT TIME', 1.2, '#4b3a86');
+// Beaten, and this time he stays down. There will be another.
+export function fallRival(n) {
+  if (!n.alive) return;
+  Object.assign(n, { held: false, token: false });
+  smoke(n.x, n.y);
+  slashObject(n);
   // What he saw fades a little, so an old habit is eventually forgiven.
   for (const family in uses) uses[family] = Math.floor(uses[family] * 0.6);
   remember();
-  award('RIVAL BEATEN', 400);
+  award('NEMESIS KILLED', 400);
   addTime(REWARD);
   world.rivalBeaten = true;
   world.duel = null;
-}
-// Returns true while he is on his way out and nothing else should move him.
-export function leaving(n, dt) {
-  if (!(n.leaving > 0)) return false;
-  n.leaving -= dt;
-  n.vault = Math.max(0.01, (n.leaving / 0.6) * 0.5);
-  n.vy += 900 * dt;
-  if (!pointInSolid(n.x + n.vx * dt, n.y, 8)) n.x += n.vx * dt;
-  if (!pointInSolid(n.x, n.y + n.vy * dt, 8)) n.y += n.vy * dt;
-  if (n.says) n.says.t -= dt;
-  if (n.leaving <= 0) {
-    smoke(n.x, n.y);
-    n.alive = false;
-  }
-  return true;
 }

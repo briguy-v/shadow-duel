@@ -109,7 +109,7 @@ export const DEFAULT_TUNING = Object.freeze({
   horizontalControl: 100,
   swingSpeed: 100,
   swingRest: 85,
-  comboWindow: 75,
+  comboBox: 150, // half the width, in milliseconds, of the box a press has to land in
 });
 
 export const TUNING_LIMITS = {
@@ -118,7 +118,7 @@ export const TUNING_LIMITS = {
   horizontalControl: [30, 250],
   swingSpeed: [50, 200],
   swingRest: [0, 500],
-  comboWindow: [20, 120],
+  comboBox: [60, 260],
 };
 
 export const TUNING_STORAGE = 'shadowduel_tuning_v6';
@@ -127,7 +127,6 @@ export const TUNING = { ...DEFAULT_TUNING };
 
 try {
   const saved = JSON.parse(localStorage.getItem(TUNING_STORAGE) || '{}');
-  if (saved.comboWindow === 45 || saved.comboWindow === 65) delete saved.comboWindow; // the old default, not a choice
   for (const key of Object.keys(DEFAULT_TUNING))
     if (Number.isFinite(Number(saved[key]))) TUNING[key] = clamp(Number(saved[key]), ...TUNING_LIMITS[key]);
 } catch (_) {

@@ -3,7 +3,7 @@ import { TUNING, resetTuning, updateTuning } from './config.js';
 import { depth, endlessBest, lightLeft, metres } from './endless.js';
 import { CONTROLS, FIGHTERS, HANDS } from './fighters.js';
 import { LAB, ROOMS } from './levels/index.js';
-import { exitObjectiveStatus } from './missions.js';
+import { exitObjectiveStatus } from './quest.js';
 import { gating } from './ranged.js';
 import { replay, shelf } from './replays.js';
 import { meetsRival } from './rival.js';
@@ -28,6 +28,7 @@ import { screenOffer } from './screen.js';
 import { LIVES, livesNow, settings } from './settings.js';
 import { SPEEDRUN } from './speedrun.js';
 import { game, p, unseen, world } from './state.js';
+import { scoreRoom } from './style.js';
 import { view } from './view.js';
 import { WORLD_RECORDS } from './world-record.js';
 
@@ -54,7 +55,7 @@ function objectiveText() {
     e = world.escort;
   return [
     objective.label,
-    !world.endless && `EXIT ${objective.done ? 'OPEN' : 'LOCKED'}`,
+    !world.endless && `PORTAL ${objective.done ? 'OPEN' : 'OFF'}`,
     e && `GUIDE ♥ ${e.hp}/${e.maxHP}`,
     p.doubleJump && `AIR JUMP ${p.airJumpCharge}`,
     p.heldDog && 'SHAKE OFF THE DOG',
@@ -105,7 +106,9 @@ function renderKeys() {
     list = p.swordLost && !bow ? HANDS : CONTROLS[p.who],
     extra = [
       ...(bow ? [['BOW: HOLD S', 'DRAW'], ['D', 'DROP BOW']] : []), // prettier-ignore
-      ...(hasRope() && p.who !== 'sickle' && !list.some(([key]) => key === 'W') ? [['W', 'ROPE']] : []),
+      ...(hasRope() && p.who !== 'sickle' && !list.some(([key]) => key === 'W')
+        ? [['W', p.who === 'gunslinger' ? 'LASSO' : 'ROPE']]
+        : []),
       ...(gating() ? [['F', 'GATE']] : p.rangedMode === 'chain' ? [['F', 'CHAIN']] : []),
       ...(p.specials.queue.pending.length ? [['Q', p.specials.queue.pending[0].toUpperCase()]] : []),
     ],
@@ -133,7 +136,7 @@ export function renderHUD() {
   write(el('deathInfo'), '× ' + game.deaths);
   write(el('ownLabel'), p.swordLost ? 'GUARD' : FIGHTERS[p.who].a);
   write(el('tip'), world.sandbox || (game.replaying && view.phone) ? '' : world.tip);
-  if (view.phone) el('tip').classList.toggle('stale', game.sceneTime > 7);
+  if (view.phone) el('tip').classList.toggle('stale', game.sceneTime > 7 || !!game.banner?.score);
   write(el('inventory'), world.sandbox ? 'SPAWN ANYTHING FROM THE PANEL BELOW' : objectiveText());
   el('trainingPanel').hidden = !world.sandbox;
   for (const id of SPECIALS) {
@@ -157,6 +160,22 @@ const TITLES = {
   runWorld: 'TO BEAT THE WORLD',
   runStyle: 'STYLE',
 };
+// Muns, style, speed and bodies: everything so far, with this room's on top.
+function renderTally() {
+  const here = world.sandbox || game.replaying ? null : scoreRoom(world.style.points),
+    { tally } = run;
+  el('tally').hidden = false;
+  for (const [id, key] of [
+    ['tallyMuns', 'muns'],
+    ['tallyStyle', 'style'],
+    ['tallySpeed', 'speed'],
+    ['tallyBodies', 'bodies'],
+  ])
+    write(
+      el(id),
+      (tally[key] + (here && key !== 'speed' && !(game.transition > 0) ? here[key] : 0)).toLocaleString('en'),
+    );
+}
 // The strip above the board: time left, and the race against your best and the world.
 function renderRun() {
   const show = (id, value, note, mood = '', title = TITLES[id]) => {
@@ -185,19 +204,14 @@ function renderRun() {
       'YOUR BEST',
     );
     show('runStyle', points.toLocaleString('en'), best.style ? `best ${best.style.toLocaleString('en')}` : 'this try');
+    el('tally').hidden = true;
     return;
   }
+  renderTally();
   const best = bestOf(),
     range = BOOKS[run.book].who
       ? `all ${bookSize(run.book)} rooms`
       : `rooms ${bookStart(run.book) + 1}–${bookStart(run.book + 1)}`;
-  const style = run.style + (inRun() ? world.style.points : 0);
-  show(
-    'runStyle',
-    (world.sandbox ? world.style.points : style).toLocaleString('en'),
-    best ? `best ${best.style.toLocaleString('en')}` : 'this run',
-    best && style > best.style ? 'good' : '',
-  );
   if (!inRun() && !(game.transition > 0 && !run.over)) {
     const where = run.over ? 'pause for a new run' : `run waits in room ${number(run.room)}`;
     show('runLeft', 'PRACTICE', where);
@@ -350,6 +364,9 @@ const OVERLAYS = {
   pause: () =>
     '<div class="overlay-title">PAUSED</div>' +
     livesRow() +
+    (view.phone
+      ? `<label class="comboTune">COMBO BOX <input type="range" data-tune="comboBox" min="120" max="520" step="10" value="${TUNING.comboBox * 2}"><output>${TUNING.comboBox * 2} ms</output></label>`
+      : '') +
     button('resume', 'RESUME') +
     button('levels', 'LEVELS') +
     button('fighters', `PLAY AS: ${FIGHTERS[p?.who || game.who].name}`) +
@@ -431,16 +448,16 @@ export function closeOverlay() {
 function syncTuningControls() {
   for (const slider of document.querySelectorAll('[data-tune]')) {
     const key = slider.dataset.tune;
-    slider.value = String(TUNING[key]);
+    slider.value = String(TUNING[key] * (key === 'comboBox' ? 2 : 1));
     slider.closest('label').querySelector('output').value =
-      Math.round(TUNING[key]) + (['swingRest', 'comboWindow'].includes(key) ? ' ms' : '%');
+      Math.round(+slider.value) + (['swingRest', 'comboBox'].includes(key) ? ' ms' : '%');
   }
 }
-for (const slider of document.querySelectorAll('[data-tune]'))
-  slider.addEventListener('input', () => {
-    updateTuning(slider.dataset.tune, slider.value);
-    syncTuningControls();
-  });
+document.addEventListener('input', ({ target: slider }) => {
+  if (!slider.dataset.tune) return;
+  updateTuning(slider.dataset.tune, slider.dataset.tune === 'comboBox' ? slider.value / 2 : slider.value);
+  syncTuningControls();
+});
 el('resetTuning').addEventListener('click', () => {
   resetTuning();
   syncTuningControls();

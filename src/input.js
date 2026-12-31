@@ -2,7 +2,7 @@ import { COMBAT } from './config.js';
 import { ShadowEditor } from './editor.js';
 import { ENDLESS, NIGHT } from './endless.js';
 import { chooseFighter } from './fighters.js';
-import { blink, ownDown, ownUp, tapUpright } from './heroes.js';
+import { blink, chord, ownDown, ownUp, stringA, tapUpright } from './heroes.js';
 import { closeOverlay, overlay, showOverlay } from './hud.js';
 import { aimUp } from './karate.js';
 import { spawnLab } from './lab.js';
@@ -49,6 +49,8 @@ const COMMANDS = {
       if (!p.onGround) p.rollRequest = COMBAT.rollWindow;
       else if (facingFoe(64) || !dropThroughPlatform()) beginSlide();
     }
+    if (chord(key)) return;
+    if (key === 'KeyA' && stringA()) return;
     if (key === 'KeyS') COMMANDS.strike();
     if (key === guardKey()) askGuard();
     else if (key === 'KeyA') ownDown();

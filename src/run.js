@@ -7,7 +7,7 @@ import { LAB, ROOMS } from './levels/index.js';
 import { game, p, world } from './state.js';
 import { WORLD_RECORDS } from './world-record.js';
 
-export const RUN_LIMIT = 40 * 60; // for twenty rooms; shorter books get their share
+export const RUN_LIMIT = 55 * 60; // for twenty rooms; shorter books get their share
 export const MAIN = 100; // the last room of the story
 // Where each book starts. Five of twenty rooms for anyone, then a campaign for each fighter.
 export const BOOKS = [{ from: 0 }, { from: 20 }, { from: 40 }, { from: 60 }, { from: 80 }];
@@ -52,6 +52,7 @@ const blank = (book = 0) => ({
   splits: [],
   style: 0,
   bonus: 0,
+  tally: { muns: 0, style: 0, speed: 0, bodies: 0 },
   over: false,
   who: null,
   mixed: false,
@@ -63,7 +64,7 @@ const placeOf = (book) => (BOOKS[book]?.who ? `${SAVE}_${BOOKS[book].who}` : SAV
 const left = (book) => {
   const saved = load(placeOf(book));
   return valid(saved) && !saved.over && saved.room < LAB && !!BOOKS[saved.book]?.who === !!BOOKS[book].who
-    ? { ...blank(), ...saved }
+    ? { ...blank(), ...saved, tally: { ...blank().tally, ...saved.tally } }
     : blank(book);
 };
 // Everyone starts in rooms of his own.
@@ -116,10 +117,13 @@ export function tickRun(dt) {
   showOverlay('timeUp');
 }
 // Returns a line for the banner when that was the last room of the book.
-export function clearRoom(points) {
+export function clearRoom(score) {
+  // Any room of the game adds to the tally, in the run or for practice.
+  if (!game.replaying && !world.sandbox && !world.endless && game.levelIndex < LAB)
+    for (const key in run.tally) run.tally[key] += score[key];
   if (!inRun()) return '';
   run.splits.push(run.elapsed);
-  run.style += points;
+  run.style += score.style;
   // A run is one fighter's, or it is nobody's best.
   run.who ??= p.who;
   if (run.who !== p.who) run.mixed = true;

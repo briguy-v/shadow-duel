@@ -3,7 +3,7 @@ import { DT } from './config.js';
 import { hostiles } from './druid.js';
 import { burst } from './effects.js';
 import { FIGHTERS } from './fighters.js';
-import { arrowLands, elfShot, keepsWeapon } from './heroes.js';
+import { arrowLands, elfShot, keepsWeapon, nextGun } from './heroes.js';
 import { renderHUD } from './hud.js';
 import { clamp, distance, lerp } from './math.js';
 import { claimChainPayload, claimNinjaKeyDrop, openCrate } from './missions.js';
@@ -39,8 +39,8 @@ const ELF_BOW = {
   minSpeed: 285,
   maxSpeed: 800,
   gravity: 330,
-  drawTime: 0.95,
-  cooldown: 0.24,
+  drawTime: 1.25,
+  cooldown: 0.45,
   perfectStart: 0.88,
 };
 export const bowSpec = () => (p?.who === 'elf' ? ELF_BOW : ALT_WEAPONS.bow);
@@ -60,7 +60,8 @@ export function aimWeapon() {
 // F holds an acquired ranged tool; D permanently throws a katana.
 // New pickups swap F's equipped tool without deleting the unlocked chain.
 export function collectBow() {
-  // A bow requires free hands: throw every held katana (D) first.
+  // Bows are for the elf. The lab will let anyone try one, with empty hands.
+  if (p?.who !== 'elf' && !world.sandbox) return false;
   if (!p || p.dead || (p.swordsHeld > 0 && !keepsWeapon()) || p.rangedMode === 'bow') return false;
   p.rangedMode = 'bow';
   p.weaponMode = 'bow';
@@ -107,7 +108,7 @@ export function discardBow() {
 }
 
 export function collectChain() {
-  if (p?.who === 'elf') return grantSpecial('barrier'); // his hands are full
+  if (p?.who !== 'sickle') return grantSpecial('barrier'); // for the one who knows how
   if (!p || p.dead) return false;
   p.chainOwned = true;
   p.rangedMode = 'chain';
@@ -213,6 +214,8 @@ export function altWeaponDown() {
     recallBladeChain();
     return;
   }
+  // The cowboy's other guns. With a gate gun among them, ↓ and F.
+  if (p.who === 'gunslinger' && (!gating() || keys.has('ArrowDown')) && !p.weaponHold) return nextGun();
   if (gating()) {
     fireGate();
     return;
@@ -262,6 +265,11 @@ export function cancelAltWeapon() {
 
 export function firePlayerBow() {
   if (!p || p.rangedMode !== 'bow') return false;
+  if (p.who === 'elf' && p.bowCooldown > 0) {
+    // The next arrow is not on the string yet.
+    p.bowCharge = 0;
+    return false;
+  }
   const charge = clamp((p.bowCharge || 0.02) / bowSpec().drawTime, 0, 1);
   const pierce = bowPerfectPower(),
     aim = aimWeapon();
@@ -750,7 +758,7 @@ export function updatePlayerArrows(dt) {
           !o.friend &&
           !(o.charm > 0) &&
           !arrow.hitTargets?.has(o) &&
-          Math.hypot(ax - o.x, ay - o.y) < (o.r || 9) + 3,
+          Math.hypot(ax - o.x, ay - o.y) < (o.r || 9) + (world.bats.includes(o) ? 13 : 3),
       );
       if (target && !arrow.hitTargets?.has(target)) {
         arrow.hitTargets?.add(target);

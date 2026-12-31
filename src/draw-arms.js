@@ -1,6 +1,6 @@
 import { c } from './canvas.js';
 import { line } from './draw-shapes.js';
-import { GUNS } from './guns.js';
+import { GUNS, pistol } from './guns.js';
 import { muzzle } from './gunslinger.js';
 import { TAU, clamp } from './math.js';
 import { world } from './state.js';
@@ -40,7 +40,7 @@ export function drawRevolver(a, hand, swung = null) {
     line(from.x, from.y, from.x + Math.cos(g.angle) * 520, from.y + Math.sin(g.angle) * 520, 1.2, '#c02a3a');
     c.restore();
   }
-  if (GUNS[g?.kind] && g.kind !== 'revolver') return drawLongGun(hand.x, hand.y, angle, a.face, g.kind);
+  if (GUNS[g?.kind] && !pistol(g)) return drawLongGun(hand.x, hand.y, angle, a.face, g.kind);
   c.save();
   c.translate(hand.x, hand.y);
   c.rotate(angle);
@@ -52,6 +52,28 @@ export function drawRevolver(a, hand, swung = null) {
   c.arc(2.5, 0.4, 3, 0, TAU);
   c.fill();
   c.restore();
+}
+
+// Plaited leather, thick at the hand and nothing at the tip, which arrives last and cracks.
+export function drawWhip({ hand, tip, phase, k }) {
+  const dx = tip.x - hand.x,
+    dy = tip.y - hand.y,
+    bow = phase === 'active' ? 26 * (1 - k) : phase === 'windup' ? 20 : 10 * k,
+    at = (t) => ({
+      x: hand.x + dx * t + Math.sin(t * Math.PI * 1.6) * bow * (dy > 0 ? -0.3 : 0.3),
+      y: hand.y + dy * t - Math.sin(t * Math.PI * 1.6) * bow + Math.sin(t * Math.PI) * 5,
+    });
+  let a = at(0);
+  for (let i = 1; i <= 18; i++) {
+    const b = at(i / 18);
+    line(a.x, a.y, b.x, b.y, 3.4 * (1 - i / 21) + 0.5, i < 4 ? '#3b2a20' : '#6b4429');
+    a = b;
+  }
+  if (phase !== 'active' || k < 0.6) return;
+  for (let i = 0; i < 5; i++) {
+    const way = (i / 5) * TAU + 0.4;
+    line(tip.x + Math.cos(way) * 3, tip.y + Math.sin(way) * 3, tip.x + Math.cos(way) * 9, tip.y + Math.sin(way) * 9, 1.6, '#fff3cf'); // prettier-ignore
+  }
 }
 
 // A bar of red light: a wide soft glow, a bright edge, a nearly white core.

@@ -85,6 +85,27 @@ function settle(q, hand, tip, wound, face) {
 }
 
 // `stroke` is where a cut puts the blade, or null between cuts; `wound` is 0 to 1.
+const others = new WeakMap();
+export function drawTwinChain(a, hand, stroke, wound) {
+  const flip = ({ x, y }) => ({ x: 2 * a.x - x, y });
+  if (!others.has(a)) others.set(a, {});
+  const other = Object.assign(others.get(a), { x: a.x, y: a.y, vx: a.vx, onGround: a.onGround, face: -a.face });
+  drawLiveChain(other, flip(hand), stroke && { ...stroke, hand: flip(stroke.hand), tip: flip(stroke.tip) }, wound);
+}
+// Standing still, it hangs still: a curve from his hand to the blade, breathing with him.
+function rest(q, a, hand, ease) {
+  const breath = Math.sin(game.sceneTime * 1.7) * 0.7,
+    low = { x: hand.x + a.face * 2, y: a.y + 15 },
+    end = { x: hand.x + a.face * 13, y: a.y + 4 + breath };
+  for (let i = 0; i < LINKS; i++) {
+    const v = q.links[i],
+      k = i / (LINKS - 1),
+      x = lerp(lerp(hand.x, low.x, k), lerp(low.x, end.x, k), k),
+      y = Math.min(a.y + 11, lerp(lerp(hand.y, low.y, k), lerp(low.y, end.y, k), k));
+    v.px = v.x += (x - v.x) * (i ? ease : 1);
+    v.py = v.y += (y - v.y) * (i ? ease : 1);
+  }
+}
 export function drawLiveChain(a, hand, stroke = null, wound = 0) {
   let q = chains.get(a);
   if (!q || Math.hypot(q.links[0].x - hand.x, q.links[0].y - hand.y) > 160) chains.set(a, (q = make(hand)));
@@ -97,17 +118,21 @@ export function drawLiveChain(a, hand, stroke = null, wound = 0) {
     ticks = game.state === 'playing' || game.replaying ? clamp(Math.round(game.visualDelta / STEP), 1, 5) : 0,
     old = { ...q.links[0] },
     start = { x: head.x, y: head.y };
-  for (let i = 1; i <= ticks; i++) {
-    const k = i / ticks;
-    q.long = want > q.long ? want : q.long + (want - q.long) * 0.09;
-    settle(
-      q,
-      { x: lerp(old.x, from.x, k), y: lerp(old.y, from.y, k) },
-      tip && { x: lerp(start.x, tip.x, k), y: lerp(start.y, tip.y, k) },
-      cutting ? 0 : wound,
-      a.face || 1,
-    );
-  }
+  const still = !cutting && !(wound > 0) && a.onGround && Math.abs(a.vx || 0) < 25;
+  q.calm = still ? (q.calm || 0) + ticks : 0;
+  if (q.calm > 14) rest(q, a, hand, 1 - Math.exp(-ticks * 0.05));
+  else
+    for (let i = 1; i <= ticks; i++) {
+      const k = i / ticks;
+      q.long = want > q.long ? want : q.long + (want - q.long) * 0.09;
+      settle(
+        q,
+        { x: lerp(old.x, from.x, k), y: lerp(old.y, from.y, k) },
+        tip && { x: lerp(start.x, tip.x, k), y: lerp(start.y, tip.y, k) },
+        cutting ? 0 : wound,
+        a.face || 1,
+      );
+    }
   q.trail.unshift({ x: head.x, y: head.y });
   q.trail.length = Math.min(q.trail.length, 9);
   if (cutting) {
@@ -128,7 +153,7 @@ export function drawLiveChain(a, hand, stroke = null, wound = 0) {
 }
 function links(a, b, i) {
   const gap = Math.hypot(b.x - a.x, b.y - a.y),
-    n = Math.max(1, Math.round(gap / 6)),
+    n = gap < 3.4 && i % 2 ? 0 : Math.max(1, Math.round(gap / 6)), // bunched up, every other one will do
     lean = Math.atan2(b.y - a.y, b.x - a.x);
   for (let k = 0; k < n; k++) {
     const t = (k + 0.5) / n;

@@ -13,6 +13,7 @@ import { thrownOff, updateMounts } from './mounts.js';
 import { updateMovers, updatePlayer } from './movement.js';
 import { updateObjects } from './objects.js';
 import { updatePortals } from './portals.js';
+import { placeMachine, setQuest } from './quest.js';
 import { initDeathRagdoll } from './ragdoll.js';
 import { bowDrawDown, collectBow, renderWeaponButtons } from './ranged.js';
 import { beginRecording, endRecording, sampleShadow, shelf, stepReplay } from './replays.js';
@@ -23,7 +24,7 @@ import { livesNow } from './settings.js';
 import { SLOWED, absorbShieldHit } from './specials.js';
 import { SPEEDRUN } from './speedrun.js';
 import { game, jumpKeys, keys, p, setPlayer, setWorld, world } from './state.js';
-import { freshStyle, gradeRoom, setStyleGoal, updateStyle } from './style.js';
+import { SHOWN, freshStyle, gradeRoom, scoreRoom, setStyleGoal, updateStyle } from './style.js';
 import { standStill } from './thrall.js';
 
 export function fresh(i, resetDeaths = false, seed = SPEEDRUN.seedFor(i) ?? Math.floor(Math.random() * 2 ** 31)) {
@@ -41,7 +42,9 @@ export function fresh(i, resetDeaths = false, seed = SPEEDRUN.seedFor(i) ?? Math
       endless || world.sandbox ? 1 : game.replaying ? game.replayLives : livesNow();
   game.sceneTime = game.worldTime = 0;
   game.tickNo = 0;
-  game.time = world.initialTime || 105;
+  // There is more to do in a room than there used to be.
+  world.initialTime = Math.round((world.initialTime || 105) * (world.sandbox || endless ? 1 : 1.3));
+  game.time = world.initialTime;
   game.bank = 0;
   game.transition = 0;
   game.particles = [];
@@ -60,6 +63,7 @@ export function fresh(i, resetDeaths = false, seed = SPEEDRUN.seedFor(i) ?? Math
     game.deaths = 0;
     game.lastDeath = null;
   }
+  setQuest();
   Object.assign(world, {
     bullets: [],
     playerArrows: [],
@@ -78,7 +82,7 @@ export function fresh(i, resetDeaths = false, seed = SPEEDRUN.seedFor(i) ?? Math
     mainGoldCollected: false,
     courierCaptured: false,
     ninjaKeysCollected: 0,
-    requiredNinjaKeys: world.mission.kind === 'courier' ? 1 : world.ninjas.filter((n) => n.requiredKey).length,
+    requiredNinjaKeys: (world.mission.kind === 'courier') + world.ninjas.filter((n) => n.requiredKey).length,
     style: freshStyle(),
     alert: { x: world.spawn.x, y: world.spawn.y, ttl: 0, source: null },
   });
@@ -96,6 +100,7 @@ export function fresh(i, resetDeaths = false, seed = SPEEDRUN.seedFor(i) ?? Math
     m.offset = { x: 0, y: 0 };
   }
   rebuildGrid();
+  placeMachine();
   // Curved ground does not sit on whole tiles: anyone sunk into it is stood on top of it.
   for (const n of world.ninjas) for (let k = 0; k < 40 && pointInSolid(n.x, n.y + 5, 6); k++) n.y -= 2;
   // Spawn-facing is terrain-aware: ninjas and samurai should face down an
@@ -131,7 +136,7 @@ export function fresh(i, resetDeaths = false, seed = SPEEDRUN.seedFor(i) ?? Math
   // Authored bow trials begin with the bow, rather than forcing a pointless
   // throw-then-pickup step. No free katana is granted if it is discarded.
   if (p.who === 'elf') Object.assign(p, { rangedMode: 'bow', weaponMode: 'bow' });
-  else if (world.startingWeapon === 'bow' && p.who !== 'gunslinger') {
+  else if (world.startingWeapon === 'bow' && world.sandbox) {
     p.swordsHeld = 0;
     p.swordLost = true;
     p.swordHeld = false;
@@ -264,8 +269,9 @@ export function markClear() {
   endRecording('clear', { grade: world.style.grade });
   // For a while afterwards the room just finished can be watched.
   game.offer = shelf[0]?.level === game.levelIndex ? { id: shelf[0].id, t: 10 } : null;
-  const finished = clearRoom(points);
-  game.banner = { grade: world.style.grade, points, note: finished, t: finished ? 4 : 2 };
+  const score = scoreRoom(points),
+    finished = clearRoom(score);
+  game.banner = { grade: world.style.grade, score, note: finished, t: SHOWN };
   game.highs[game.levelIndex] = 1;
   try {
     localStorage.setItem('shadowduelthrowprogress', JSON.stringify(game.highs));

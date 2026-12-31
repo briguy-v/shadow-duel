@@ -10,9 +10,10 @@ import { game, keys, p, unseen, world } from './state.js';
 
 export const ROPE_MAX_RANGE = 335;
 
-// Nobody carries one about: a room that cannot be crossed without a rope gives him one. The chain
-// is the scythe's own, and holds on gold.
-export const hasRope = () => p.who === 'sickle' || !!world.ropes || !!world.dragon || world.rings.some((r) => r.home); // prettier-ignore
+// The ninja's rope and the cowboy's lasso are always on them. The chain is the scythe's own, and holds
+// on gold. A room that cannot be crossed without a rope gives everybody else one.
+const CARRIES = new Set(['shadow', 'gunslinger', 'sickle']);
+export const hasRope = () => CARRIES.has(p.who) || !!world.ropes || !!world.dragon || world.rings.some((r) => r.home); // prettier-ignore
 // Ropes that hang in a room are for anyone: tap ↑ as you pass one in the air. Holding it does not
 // count, or every jump near a rope would end on it.
 export function grabRope() {

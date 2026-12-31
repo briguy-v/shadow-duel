@@ -3,12 +3,14 @@ import { gust } from './contraptions.js';
 import { SPELLS, askDown, askUp, hostiles, updateDruid } from './druid.js';
 import { makeNoise, strainFighter, woundFighter } from './duel.js';
 import { burst, shake } from './effects.js';
-import { GUNS, freshGun, sendBullets } from './guns.js';
-import { dropString, kitGoes, peekKit, takeStep } from './kits.js';
+import { GUNS, freshGun, pistol, sendBullets } from './guns.js';
+import { handChord } from './karate.js';
+import { KITS, dropString, kitGoes, kitPath, peekKit, takeStep } from './kits.js';
 import { clamp } from './math.js';
 import { isSliding } from './movement.js';
 import { PLAYER_MOVES, phaseOf } from './moves.js';
 import { aimWeapon, cancelAltWeapon, looseArrow } from './ranged.js';
+import { GAP, blowOf, missStep, tooSoon } from './rhythm.js';
 import { rand } from './rng.js';
 import { lineOpenForRope, throwRope } from './rope.js';
 import { game, keys, p, unseen, world } from './state.js';
@@ -21,33 +23,51 @@ import { hitCourier } from './thrown-sword.js';
 const FAN_AFTER = 0.3;
 // The cowboy, the scythe and the elf never let go of what they carry.
 export const keepsWeapon = (who = p.who) => ['gunslinger', 'sickle', 'elf', 'druid'].includes(who);
-const frenzy = () => p.specials.dual.active > 0; // what a pair of swords is worth to them
 
 // ---------------------------------------------------------------- cowboy
-export const gun = () => (p.gun ??= freshGun());
+export const gun = () => (p.gun ??= (p.guns = [freshGun()])[0]);
 export function triggerDown() {
   gun().held = game.sceneTime;
-  if (gun().rounds <= 0 || (gun().reload > 0 && gun().kind === 'revolver')) return club();
-  if (gun().kind === 'revolver') return kitKey('S');
+  if (gun().rounds <= 0 || (gun().reload > 0 && pistol(gun()))) return club();
+  if (pistol(gun())) return kitKey('S');
   dropString();
   shoot(GUNS[gun().kind].wild || 0);
 }
-// Nothing in it: then it is a lump of iron, and he has boots.
+// Nothing in it: a boot, the butt of the gun, or the bullwhip off his belt, whichever comes to hand.
+// None of them is quick.
+const CLUBS = ['boot', 'pistolwhip', 'bullwhip'];
 function club() {
   gun().held = -1;
-  if (busy()) return kitKey('D');
-  p.clubs = (p.clubs || 0) + 1;
-  if (p.clubs % 3 || !p.onGround) return kitKey('D');
+  if (busy() || game.sceneTime < (p.clubAt || 0)) return;
+  dropString();
+  const how = CLUBS[Math.floor(rand() * 3)];
   p.slashCD = 0;
-  startSwordStrike('boot');
+  p.slowClub = true;
+  if (startSwordStrike(how === 'boot' && !p.onGround ? 'bullwhip' : how)) p.clubAt = game.sceneTime + p.slashDuration + 0.22; // prettier-ignore
+  p.slowClub = false;
 }
-// Off the floor, or out of a crate. He keeps it until it is empty.
+// Out of a crate. He keeps it until it is empty, along with whatever else he has.
 export function takeGun(kind) {
   if (p.who !== 'gunslinger') return false;
-  p.gun = freshGun(kind);
-  p.kitQueue = null;
-  award(GUNS[kind].name, 0);
+  gun().held = -1;
+  const had = p.guns.find((g) => g.kind === kind);
+  if (had) had.spare += GUNS[kind].spare;
+  else p.guns.push(freshGun(kind));
+  drawGun(had || p.guns.at(-1));
+  award(GUNS[kind].name, 10);
   return true;
+}
+function drawGun(g) {
+  Object.assign(gun(), { held: -1, reload: 0, burst: 0 });
+  p.gun = g;
+  p.kitQueue = null;
+}
+export function nextGun() {
+  gun();
+  if (p.guns.length < 2) return;
+  drawGun(p.guns[(p.guns.indexOf(p.gun) + 1) % p.guns.length]);
+  p.gun.kick = 0.6;
+  burst(p.x + p.face * 12, p.y - 2, '#ffd76a', 4, 50);
 }
 export const triggerUp = () => (gun().held = -1);
 export function reload() {
@@ -81,7 +101,7 @@ function shoot(wild, name = GUNS[gun().kind].move) {
   g.idle = 0;
   g.kick = spec.kick;
   g.aim = 0;
-  if (!frenzy()) g.rounds--;
+  g.rounds = Math.max(0, g.rounds - (spec.uses || 1));
   sendBullets(g, g.angle, p.move);
   if (spec.shove) {
     // Fired at the floor it is as good as a jump.
@@ -116,7 +136,10 @@ function updateGun(dt) {
   if (g.rounds <= 0 && !(g.spare > 0) && !p.move) {
     // That was the last of it: away it goes, and out comes the old one.
     burst(p.x + p.face * 14, p.y, '#4a3a34', 8, 90);
-    p.gun = { ...freshGun(), held: g.held };
+    const { held } = g;
+    p.guns = p.guns.filter((q) => q !== g);
+    drawGun(p.guns.at(-1));
+    p.gun.held = held;
     return;
   }
   if (g.burst > 0 && (g.wait = (g.wait || 0) - dt) <= 0) {
@@ -124,28 +147,113 @@ function updateGun(dt) {
     if (shoot(0.1)) g.burst--;
     else if (g.rounds <= 0) g.burst = 0;
   } else if (g.held >= 0 && spec.auto) shoot(spec.wild);
-  else if (g.held >= 0 && g.kind === 'revolver' && game.sceneTime - g.held > FAN_AFTER) shoot(0.22);
+  else if (g.held >= 0 && pistol(g) && game.sceneTime - g.held > FAN_AFTER) shoot(0.22);
 }
 
 // ---------------------------------------------------------------- strings (kits.js)
-const STAB_REST = 1.4;
+const STAB_REST = 3.4;
 const EARLY = 0.29; // a key tapped this soon before he is free still counts
 export const busy = () =>
   p.move && !(phaseOf(p.move, moveTime()).name === 'recover' && phaseOf(p.move, moveTime()).k > 0.2);
+const AT_ONCE = 0.1;
 export function kitKey(token) {
+  if (!judge(token)) return;
   p.kitQueue = busy() ? { token, at: game.sceneTime } : null;
-  if (!p.kitQueue) playKit(token);
+  if (!p.kitQueue) return playKit(token);
+  // In time, but he is still busy: the string waits for him.
+  if (kitPath()) p.kitUntil = Math.max(p.kitUntil, game.sceneTime + 0.5);
 }
+// Is this key the next step, in its box? If not, the string is over; the key still counts as the
+// start of another, except with a chain, which wraps round his own ankles.
+export function judge(token) {
+  if (game.sceneTime < (p.tangled || 0)) return false;
+  if (p.lastStep && game.sceneTime - p.lastStep.at <= AT_ONCE && token !== 'S') return false; // half a chord
+  if (!kitPath() || p.who === 'psion') return true;
+  const early = tooSoon();
+  if (!early && kitGoes(token)) return true;
+  const unfinished = !KITS[p.who][p.kitPath].call;
+  if (early) missStep();
+  dropString();
+  return !((early || unfinished) && tangle(0.6));
+}
+function tangle(seconds) {
+  if (p.who !== 'sickle') return false;
+  p.tangled = game.sceneTime + seconds;
+  p.whirl = 0;
+  p.kitQueue = null;
+  burst(p.x + p.face * 8, p.y + 8, '#8a879a', 5, 50);
+  return true;
+}
+// Two or three of A, S and D at once are keys of their own: C for S and D, T for all three.
+export function chord(key) {
+  if (key !== 'KeyS' && key !== 'KeyD' && key !== 'KeyA') return false;
+  const now = game.sceneTime,
+    at = (p.keyAt ??= {});
+  at[key] = now;
+  if (p.dead || p.staggerT > 0) return false;
+  const near = (k) => keys.has(k) && now - (at[k] ?? -9) <= AT_ONCE;
+  if (!near('KeyS') || !near('KeyD')) return false;
+  const step = p.lastStep && now - p.lastStep.at <= AT_ONCE ? p.lastStep : null;
+  if (p.swordLost) return handChord(near('KeyA') ? 'T' : 'C', step);
+  const kit = KITS[p.who],
+    base = step ? step.base : kitPath();
+  let token = near('KeyA') ? 'T' : 'C';
+  if (!kit?.[base + token]) token = 'C';
+  if (!kit?.[base + token] && (!kit?.[token] || base)) return false;
+  if (!step && base && tooSoon()) return false;
+  if (step) {
+    // The first of the keys has already begun something: this is instead of it.
+    p.strip?.marks.pop();
+    p.move = null;
+    p.slash = p.slashCD = 0;
+  }
+  Object.assign(p, { swordHeld: false, charge: 0, kitQueue: null, guardT: 0, kitPath: base, kitUntil: now + 0.5 });
+  if (p.weaponHold) cancelAltWeapon();
+  if (busy()) p.kitQueue = { token, at: now };
+  else playKit(token);
+  return true;
+}
+// A in the middle of a string, for whoever has a use for it there.
+export const stringA = () =>
+  !p.swordLost && p.who !== 'psion' && kitGoes('A') && !tooSoon() && !(p.who === 'shadow' && threatened())
+    ? (kitKey('A'), true)
+    : false;
+// With a blow on its way, A is a guard, whatever else it might have been.
+export const threatened = () =>
+  world.ninjas.some(
+    (n) =>
+      n.alive &&
+      n.move &&
+      phaseOf(n.move, n.moveT).name !== 'recover' &&
+      Math.abs(n.x - p.x) < 95 &&
+      Math.abs(n.y - p.y) < 50,
+  );
+const KNIFE = new Set(['dagger', 'foxstep', 'cartwheel', 'leafspin', 'lastleaf']);
 function playKit(token) {
   const next = peekKit(token);
   if (!next) return false;
+  // One knife, and it goes back in its sheath: until then it is the bow they get.
+  if (KNIFE.has(next.does) && game.sceneTime < p.stabAt) {
+    if (next.path.length < 2) return false;
+    next.does = 'bowcrack';
+  }
+  p.nextBlow = blowOf(next.path, !!next.call);
   if (p.weaponHold) cancelAltWeapon();
-  if (next.does === 'dagger' && !p.sneaking && !(game.sceneTime >= p.stabAt)) return false; // he has only the one knife hand
   const { does } = next,
     shots = PLAYER_MOVES[does]?.shot || does === 'fanfire';
   // Whatever is under way has clearly followed through, so the next may begin.
   if (p.move) p.slashCD = 0;
-  if (SPELLS[does]) {
+  if (HANDY[does]) {
+    if (!startSwordStrike(HANDY[does].move)) return false;
+    HANDY[does].then();
+  } else if (FORCES[does]) {
+    p.forceCD = 0;
+    FORCES[does]();
+    takeStep(next, 0.35);
+    return true;
+  } else if (does === 'blade') {
+    if (!startSwordStrike(null)) return false;
+  } else if (SPELLS[does]) {
     if (!startSwordStrike('conjure')) return false;
     p.forceT = 0.3;
     SPELLS[does]();
@@ -156,11 +264,40 @@ function playKit(token) {
     if (!shoot(0.06)) return false;
     gun().burst = 2;
   } else if (shots ? !shoot(0, does) : !startSwordStrike(does)) return false;
-  if (does === 'dagger') p.stabAt = game.sceneTime + STAB_REST;
+  if (KNIFE.has(does)) p.stabAt = game.sceneTime + (p.sneaking ? 1.6 : STAB_REST);
   takeStep(next, p.slashDuration);
   return true;
 }
+// Steps that are not a blow at all.
+const HANDY = {
+  // The drum spun full again, as part of the dance.
+  quickload: {
+    move: 'conjure',
+    then() {
+      const g = gun(),
+        more = Math.min(GUNS[g.kind].rounds - g.rounds, g.spare);
+      g.rounds += more;
+      g.spare -= more;
+      g.reload = 0;
+      burst(p.x + p.face * 10, p.y - 4, '#ffd76a', 6, 70);
+    },
+  },
+  // Not there any more.
+  fade: {
+    move: 'conjure',
+    then() {
+      p.sneaking = true;
+      for (const n of world.ninjas) if (!n.rival) n.alertT = 0;
+      burst(p.x, p.y, '#5f8f62', 14, 90);
+    },
+  },
+};
 function updateKit() {
+  if (p.kitPath && game.sceneTime > p.kitUntil) {
+    // It ran out before it got anywhere.
+    if (!KITS[p.who]?.[p.kitPath]?.call && p.kitPath.length > 1) tangle(0.45);
+    p.kitPath = '';
+  }
   const q = p.kitQueue;
   if (!q || busy()) return;
   p.kitQueue = null;
@@ -168,20 +305,23 @@ function updateKit() {
 }
 
 // ---------------------------------------------------------------- elf
-// Out of sight for as long as A is held, until he jumps, shoots or strikes.
+// Out of sight for as long as A is held, in the air as well, until he shoots or strikes. It does not
+// fool bats, who do not look, or himself, who knows how it is done.
 function sneak() {
-  if (p.dead || !p.onGround || p.rope || p.staggerT > 0 || p.move) return;
+  if (p.dead || p.rope || p.staggerT > 0 || p.move) return;
   p.sneaking = true;
   p.dashActive = p.dashStartup = 0;
-  for (const n of world.ninjas) n.alertT = 0;
+  for (const n of world.ninjas) if (!n.rival) n.alertT = 0;
   burst(p.x, p.y + 6, '#5f8f62', 9, 60);
 }
 // An arrow let go. Quick ones are steps of a string; a long draw is only ever itself.
 export function elfShot(loose, dir, charge) {
-  const aim = keys.has('ArrowUp') ? 'u' : keys.has('ArrowDown') ? 'l' : 'S',
+  const aim = keys.has('ArrowUp') ? 'u' : keys.has('ArrowDown') ? 'l' : 'S';
+  judge(kitGoes(aim) ? aim : 'S');
+  const
     next = charge > 0.6 || p.gliding ? null : (aim !== 'S' && kitGoes(aim) && peekKit(aim)) || (aim === 'S' && peekKit('S')) || null; // prettier-ignore
   if (!next) dropString();
-  else takeStep(next, 0.28);
+  else takeStep(next, 0.62);
   const way = Math.sign(dir.x) || p.face;
   if (next?.does === 'slideshot') {
     // Along the floor, at the shins.
@@ -342,6 +482,7 @@ export const chainPull = () => kitKey(keys.has('ArrowUp') ? 'w' : keys.has('Arro
 // Every stroke that follows another adds to the speed of the chain: longer, faster, harder.
 // It leaves again as soon as he stops.
 export function gatherSpeed(move) {
+  if (p.who !== 'sickle') return;
   p.whirl = Math.min(1, p.whirl + (move.hook ? 0.12 : 0.24));
   if (move.climbs) {
     // Round and up, and it takes him with it.
@@ -441,13 +582,22 @@ export const HOPS = {
   elf: { jump: 1.15, reach: 1.36, drop: 1.4 },
   druid: { jump: 1.2, reach: 1.18, drop: 1.7 },
 };
+// The ninja's plain cuts are steps of a string as well, for what can come after them.
+export function bladeStep(wanted, onBeat) {
+  const next = peekKit('S');
+  if (!next) return wanted;
+  if (!onBeat && next.does !== 'blade') wanted = next.does;
+  takeStep(next, onBeat || next.does === 'blade' ? GAP.S : 0.3);
+  return wanted;
+}
 export const ripple = (x, y, face, pull, color = '#ff5a68') =>
   (world.ripples ??= []).push({ x, y, face, pull, color, t: 0 });
 // The blade's plain cuts, spun, and what follows a push or a pull. Keeps the string going.
-export function mindStep(wanted, onBeat) {
+export function mindStep(wanted, onBeat, stepping) {
+  if (stepping) return SPINS[wanted] && wanted !== 'dash' ? SPINS[wanted] : wanted;
   const next = peekKit('S');
   if (!onBeat && next && next.does !== 'blade' && !p.grasp) wanted = next.does;
-  if (next) takeStep(next, 0.3);
+  if (next) takeStep(next, GAP.S);
   return SPINS[wanted] || wanted;
 }
 const LIFT_AFTER = 0.22;
@@ -460,6 +610,7 @@ export function ownDown() {
   if (p.who === 'druid') askDown();
 }
 export function ownUp() {
+  p.stringA = false;
   if (p.who === 'elf') p.sneaking = false;
   if (p.who === 'druid') return askUp();
   mindUp();
@@ -475,12 +626,19 @@ function mindUp() {
   p.forceAt = -1;
   think('E');
 }
+const FORCES = {
+  push: () => force(false),
+  pull: () => force(true),
+  slam: () => slam(),
+  repulse: () => repulse(false),
+  nova: () => repulse(true),
+};
 function think(token) {
   const next = peekKit(token);
-  if (!next || p.dead || p.forceCD > 0 || p.staggerT > 0 || unseen()) return;
-  if (next.does === 'pull' || next.does === 'push') force(next.does === 'pull');
-  else if (next.does === 'slam') slam();
-  else repulse(next.does === 'nova');
+  // In the middle of a string his mind does not need the rest.
+  if (!next || p.dead || (p.forceCD > 0 && next.path.length < 2) || p.staggerT > 0 || unseen()) return;
+  p.forceCD = 0;
+  FORCES[next.does]();
   takeStep(next, 0.35);
 }
 const lineTo = (o, reach, behind = -14) => {
@@ -748,18 +906,7 @@ export function updateHero(dt) {
   if (p.who === 'sickle') updateChain(dt);
   if (p.who === 'elf' && (p.rope || p.staggerT > 0 || p.batCarrier)) p.sneaking = false;
   if (p.sneaking) {
-    // Not under their noses.
-    const nose = world.ninjas.find(
-      (n) =>
-        n.alive && !(n.stun > 0) && (p.x - n.x) * n.face > 0 && Math.abs(p.x - n.x) < 44 && Math.abs(p.y - n.y) < 26,
-    );
-    p.noticed = nose ? (p.noticed || 0) + dt : 0;
-    if (p.noticed > 0.35) {
-      p.sneaking = false;
-      nose.alertT = 4;
-      nose.suspicion = 1;
-      award('NOTICED', 0);
-    }
+    if (!keys.has('KeyA')) p.sneaking = false;
   }
   const inGrass =
     (p.who === 'elf' || p.who === 'shadow') &&

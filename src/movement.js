@@ -728,7 +728,6 @@ export function updatePlayer(dt) {
       jumped = true;
     }
     if (jumped) {
-      p.sneaking = false;
       p.jumpBufferT = 0;
       // Now and then, for no reason but style. Chosen by the clock, so replays choose the same.
       const chance = (Math.imul(game.tickNo + 1, 2654435761) >>> 24) / 256;

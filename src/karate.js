@@ -6,14 +6,15 @@ import { pointInSolid } from './collision.js';
 import { PHYS, TUNING } from './config.js';
 import { makeNoise, strainFighter, woundFighter } from './duel.js';
 import { burst, shake } from './effects.js';
+import { threatened } from './heroes.js';
 import { coverLine, fences, guardedLine, lineOf } from './lines.js';
 import { clamp } from './math.js';
 import { knockKeyLoose } from './missions.js';
 import { isSliding } from './movement.js';
 import { phaseOf, total } from './moves.js';
 import { MINDS } from './profiles.js';
-import { markPress } from './rhythm.js';
-import { retreat } from './rival.js';
+import { blowOf, markPress, missStep, tooSoon } from './rhythm.js';
+import { fallRival } from './rival.js';
 import { rand } from './rng.js';
 import { lineOpenForRope } from './rope.js';
 import { game, keys, p, unseen, world } from './state.js';
@@ -132,6 +133,27 @@ export const HAND_MOVES = table([
 // What each run of presses leads to. Two things bend with the distance: a first `kick` is
 // a push kick from afar and a knee up close. Lean into a third S and the hook is an elbow.
 export const STRINGS = {
+  // A, once a string is going, and S and D together (C), or all three (T).
+  SSA: 'twinknee',
+  SSAS: 'upelbow',
+  SSAD: 'jumpknee',
+  SSAC: 'erawan',
+  SSSA: 'sokti',
+  DDA: 'twinknee',
+  DDAS: 'spinelbow',
+  DDAD: 'question',
+  DSA: 'upelbow',
+  DSAD: 'crocodile',
+  SDA: 'switchkick',
+  SDAS: 'hanuman',
+  C: 'superman',
+  CS: 'hook',
+  CSC: 'erawan',
+  CD: 'backkick',
+  SC: 'jumpknee',
+  SSC: 'hanuman',
+  DC: 'crocodile',
+  SST: 'erawan',
   S: 'jab',
   SS: 'reverse',
   SSS: 'hook',
@@ -248,6 +270,20 @@ export const STRINGS = {
 };
 // The ones a trainer would shout.
 export const CALLS = {
+  SSAS: ['KNEE THE DOOR, ELBOW THE BELL', 210],
+  SSAD: ['LADDER WITH NO TOP', 220],
+  SSAC: ['UP THE STATUE', 260],
+  SSSA: ['NAIL AND HAMMER', 170],
+  DDAS: ['TURNSTILE', 220],
+  DDAD: ['ANY QUESTIONS', 230],
+  DSAD: ['CROCODILE UNDER THE PIER', 220],
+  SDAS: ['MONKEY KING', 220],
+  CSC: ['OFF THE TOP ROPE', 220],
+  CD: ['REVOLVING DOOR', 130],
+  SC: ['STRAIGHT UP', 140],
+  SSC: ['TWO HANDS, ONE CHIN', 200],
+  DC: ['THE TAIL OF IT', 150],
+  SST: ['THE WHOLE ART', 300],
   SSSS: ['ONE, TWO, THREE, CHIN', 100],
   SSSSS: ['HANUMAN PRESENTS THE RING', 230],
   SSSSD: ['WAS THAT A QUESTION', 190],
@@ -356,7 +392,6 @@ export const LABELS = {
   flipkick: 'FLIP KICK',
 };
 const DOWN = 1.4;
-const LINGERS = 0.38; // how long a string waits for its next strike
 const TRICK_POINTS = {
   upelbow: ['UP ELBOW', 80],
   sokti: ['ELBOW DOWN', 100],
@@ -417,6 +452,7 @@ const TOGETHER = 0.12; // how far apart two keys can land and still be one press
 
 export function begin(name, path = '', power = 0) {
   const m = HAND_MOVES[name],
+    before = livePath(),
     last = p.hand;
   if (!p.turned) p.face = heading() || p.face;
   p.hand = {
@@ -426,7 +462,8 @@ export function begin(name, path = '', power = 0) {
     target: null,
     queued: '',
     path,
-    pace: path.length > 1 ? BRISK + Math.min(4, path.length - 2) * 0.04 : 1.05,
+    pace: path.length > 1 ? BRISK + Math.min(4, path.length - 2) * 0.04 : path ? ALONE : 1.05,
+    blow: blowOf(path, !!CALLS[path]),
   };
   // Each strike is thrown from where the last one finished, not from a standstill.
   if (last && !last.target && phaseOf(last.move, last.t).name === 'recover')
@@ -436,8 +473,11 @@ export function begin(name, path = '', power = 0) {
   p.dirTapAt = -1;
   p.handPath = path;
   const lasts = total(m) / p.hand.pace;
-  p.handUntil = game.sceneTime + lasts + LINGERS;
-  if (path) markPress(path.at(-1), path.length === 1 || path.length === 2 && path[0] === 'a', lasts, LINGERS); // prettier-ignore
+  p.handUntil = game.sceneTime + lasts + 0.2;
+  if (path) {
+    p.lastStep = { at: game.sceneTime, base: before };
+    p.handUntil = markPress(path.at(-1), path.length - (path[0] === 'a') === 1, lasts, path).shut;
+  }
   if (CALLS[path]) finishing(CALLS[path][0], lasts + 0.35);
   if (p.rope) return;
   if (m.leap && p.onGround) {
@@ -511,14 +551,7 @@ const onward = (token, path = livePath()) => (STRINGS[path + token] ? path + tok
 const ALONE = 0.9,
   BRISK = 1.2;
 function strike(button, aim = aiming()) {
-  const before = livePath();
   throwOne(button, aim);
-  const h = p.hand,
-    { air, up, down, name } = h.move;
-  if ((before && h.path.length > before.length) || air || up || down || name === 'superman' || name === 'overhand')
-    return;
-  h.pace = ALONE;
-  p.handUntil = game.sceneTime + total(h.move) / ALONE + LINGERS;
 }
 // Read as the button goes down, so a string can be tapped in ahead of the fists.
 const aiming = () => (keys.has('ArrowDown') ? 'down' : keys.has('ArrowUp') && !heading() ? 'up' : '');
@@ -555,7 +588,7 @@ function throwOne(button, aim) {
   }
   const rushing = p.dashActive > 0 || p.dashStartup > 0 || (p.dirTapAt >= 0 && game.sceneTime - p.dirTapAt <= TOGETHER);
   if (rushing) return begin(hands ? 'superman' : 'backkick');
-  const path = onward(button) || button;
+  const path = onward(button) || (STRINGS[button] ? button : 'S');
   let name = STRINGS[path];
   if (name === 'kick') name = close() ? 'knee' : nearestAhead(92) < 92 && nearestAhead(92) > 50 ? 'teep' : 'kick';
   if (path === 'SSS' && heading()) name = 'elbow';
@@ -615,17 +648,40 @@ export function startHand(button = 'S') {
   // The one thing that goes before it is the punch straight off a block.
   const gripping =
     p.onGround &&
+    button !== 'A' &&
     keys.has('KeyA') &&
     (button === 'S' ? game.sceneTime >= p.counterUntil : game.sceneTime - p.guardAskAt <= TOGETHER);
   if (gripping && (!p.hand || phaseOf(p.hand.move, p.hand.t).name === 'recover')) return grip(button === 'S');
+  // Outside the box, whatever he was building falls down, and this is the first brick of another.
+  if (livePath() && p.lastStep && game.sceneTime - p.lastStep.at <= 0.1) return; // half a chord
+  if (livePath() && tooSoon()) {
+    missStep();
+    p.handPath = '';
+  } else if (livePath() && p.hand) p.handUntil = Math.max(p.handUntil, game.sceneTime + 0.5);
   if (p.hand) Object.assign(p.hand, { queued: button, queuedAt: game.sceneTime, aim: aiming() });
   else strike(button);
 }
 // The shield: forearms up and one shin off the floor. Pressed with a strike that has
 // barely begun, it turns it into the grip or the sweep instead.
+export function handChord(token, step) {
+  if (!free() || (!p.onGround && !step) || p.rope || clinching() || (p.hand && !step && phaseOf(p.hand.move, p.hand.t).name !== 'recover')) return false; // prettier-ignore
+  const base = step ? step.base : livePath();
+  if (!step && base && tooSoon()) return false;
+  const path = [base + token, base + 'C', base ? '' : 'C'].find((q) => STRINGS[q]);
+  if (!path) return false;
+  if (step) p.strip?.marks.pop();
+  p.handHeldAt = -1;
+  begin(STRINGS[path], path);
+  return true;
+}
 export function askBlock() {
   const h = p.hand;
   if (clinchKey('A')) return true;
+  if (free() && p.onGround && !p.rope && onward('A') && !tooSoon() && !threatened()) {
+    p.stringA = true; // until it is let go, A is not a block
+    startHand('A');
+    return true;
+  }
   // A, with somebody in reach who is not hitting him just then, is hands on. If they are, it
   // is the block, and caught at the right moment that ends in a grip as well.
   if (free() && p.onGround && !p.rope && game.sceneTime >= p.counterUntil && inReach()) {
@@ -652,7 +708,7 @@ function grip(hands) {
   p.hand.trip = !hands;
 }
 export function startBlock() {
-  if (!free() || !p.onGround || p.rope || p.guardT > 0 || p.guardCD > 0) return false;
+  if (!free() || p.stringA || !p.onGround || p.rope || p.guardT > 0 || p.guardCD > 0) return false;
   if (p.hand && (p.hand.target || phaseOf(p.hand.move, p.hand.t).name !== 'recover')) return false;
   p.hand = null;
   p.handPath = '';
@@ -823,7 +879,7 @@ function outCold(n) {
 }
 export function drop(n, lift) {
   if (n.held || outCold(n)) return;
-  if (n.rival && !n.boss && --n.pride <= 0) return retreat(n);
+  if (n.rival && !n.boss && --n.pride <= 0) return fallRival(n);
   n.downT = DOWN;
   n.stun = DOWN + 0.15;
   n.vy = -lift;
@@ -951,7 +1007,8 @@ export function landHand(n) {
     return;
   }
   const kick = kickLands(n, !!n.move),
-    push = { down: m.push + 210, back: m.push + 130, soft: m.push * 0.6 }[kick] ?? m.push;
+    far = m.push * (p.hand.blow || 1),
+    push = { down: far + 210, back: far + 130, soft: far * 0.6 }[kick] ?? far;
   knockKeyLoose(n, away);
   calm(n);
   n.vx = away * push * (n.invulnerable ? 0.6 : 1);

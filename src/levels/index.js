@@ -71,3 +71,5 @@ function trainingLab() {
   };
 }
 export const ROOMS = [...DOCUMENTS, trainingLab()].map(compile);
+
+export { QUESTS } from './quests.js';

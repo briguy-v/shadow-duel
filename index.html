@@ -70,6 +70,12 @@
         <div id="runWorld"><span>TO BEAT THE WORLD</span><b></b><small></small></div>
         <div id="runStyle"><span>STYLE</span><b></b><small></small></div>
       </section>
+      <section class="tally" id="tally" aria-label="So far in this run">
+        <span>MUNS <b id="tallyMuns">0</b></span
+        ><span>STYLE <b id="tallyStyle">0</b></span
+        ><span>SPEED <b id="tallySpeed">0</b></span
+        ><span>BODY COUNT <b id="tallyBodies">0</b></span>
+      </section>
 
       <div id="replayBar" hidden>
         <span id="replayInfo"></span>
@@ -112,6 +118,9 @@
       </section>
 
       <canvas id="strip" width="780" height="86" aria-hidden="true"></canvas>
+      <label class="comboTune" title="How wide the box is that a press has to land in. The same for everyone."
+        >COMBO BOX <input type="range" data-tune="comboBox" min="120" max="520" step="10" /><output></output
+      ></label>
       <p id="keysNow" aria-label="Controls for this fighter"></p>
 
       <div id="bowChargeWrap" class="bowCharge" hidden role="progressbar" aria-label="Bow power">
@@ -346,21 +355,37 @@
             </dd>
             <dt>The combo bar</dt>
             <dd>
-              The same for everybody. Each press leaves its key on the line, the lit window is where the next one
-              counts, and a press right on the white mark is worth more. The tab above it says what each key would do
-              now.
+              The same box for everybody. Each press leaves its key on the line, and the next one has to land inside the
+              lit box: before it, or on the wrong key, and that string is over. Longer strings put the box a little off
+              the beat, hit harder and send people further. The COMBO BOX slider under the board makes it wider or
+              narrower.
+            </dd>
+            <dt>Two or three keys together</dt>
+            <dd>
+              S and D pressed together are a move of their own, and so are A, S and D. In the middle of a string A is a
+              step as well. The tab over the combo bar shows which of them lead somewhere: the ninja's S D S, S A S and
+              S S with S + D, for a start.
+            </dd>
+            <dt>Every room</dt>
+            <dd>
+              Take the keys from the few who carry them (bosses always do), get the star, and if you turn up yourself,
+              kill him. Then the portal by the little machine opens. The four numbers that flash at the end, muns,
+              style, speed and body count, add up in the dark strip above the board; bosses and nemeses are worth extra
+              bodies.
             </dd>
             <dt>Cowboy</dt>
             <dd>
               S shoots, aimed with the arrows, up to eight ways. Hold S to fan the hammer: fast and wild. Six shots,
-              then A reloads. While it is empty S hits with the gun instead, and kicks. D is always the butt of the gun,
-              ↓ + D the boot, E guards. Mix S and D for eight combos.
+              then A reloads. While it is empty S is his boot, the butt of the gun or a bullwhip, whichever comes to
+              hand, and none of them is quick. D is always the butt of the gun, ↓ + D the boot, S + D the whip, W his
+              lasso, E guards.
             </dd>
             <dt>Cowboy: other guns</dt>
             <dd>
-              Some of his rooms have a shotgun or a tommy gun in a crate. The shotgun is for close up, and fired at the
-              floor it throws him into the air. Hold S for the tommy gun. When the last of the ammunition is gone he
-              goes back to the revolver. All bullets, his and theirs, can be seen coming: aim ahead of anyone moving.
+              Crates hold two pistols, a shotgun or a tommy gun. He keeps all of them, and F goes from one to the next.
+              The shotgun is for close up, and fired at the floor it throws him into the air. Hold S for the tommy gun.
+              A gun is thrown away when the last of its ammunition is gone. All bullets, his and theirs, can be seen
+              coming: aim ahead of anyone moving.
             </dd>
             <dt>Cowboy: getting about</dt>
             <dd>Jump at a wall and jump again to kick off it, or hold towards it and ↑ to climb it, slowly.</dd>
@@ -372,16 +397,17 @@
             </dd>
             <dt>Ropes</dt>
             <dd>
-              Only in rooms that need one. W throws it, up or along an arrow; one that hangs already, tap ↑ as you pass
-              it in the air. Then ↑ ↓ climb and ← → swing. To get off: Space, or ↑ with ← or →, or ↑ twice, or ↓ off the
-              end of it.
+              The ninja's rope and the cowboy's lasso are always there: W throws it, up or along an arrow. Everybody
+              else gets one only in a room that needs it. One that hangs already, tap ↑ as you pass it in the air. Then
+              ↑ ↓ climb and ← → swing. To get off: Space, or ↑ with ← or →, or ↑ twice, or ↓ off the end of it.
             </dd>
             <dt>Chain scythe</dt>
             <dd>
               S whips, close in, and every hit that follows on is faster while the chain keeps moving. ↑ + S throws it,
               ↓ + S circles, and holding S winds it up overhead, batting bullets away, for a heavy throw. D hooks them
-              and drags them in, ↑ + D pulls him to them instead, ↓ + D gathers everybody. E guards. The arrows are part
-              of his combos: there are over thirty.
+              and drags them in, ↑ + D pulls him to them instead, ↓ + D gathers everybody. E guards. Get a string wrong
+              and the chain is round his own feet for a moment. A crate with two blades in it is a second chain and
+              scythe: everything he does, he does on both sides.
             </dd>
             <dt>Chain scythe: A</dt>
             <dd>
@@ -397,9 +423,9 @@
             <dd>
               S draws the bow, letting go shoots, and the arrows aim. A tap drops an arrow just in front of him; the
               longer the draw, the further and harder it goes. Let go in the narrow band and it goes through everybody.
-              D is a short stab, and he needs a moment before the next one. E guards. In combos he has trick shots:
-              arrows that pin, bounce, drop from above, go straight through, reel somebody in on a vine, burst into a
-              gale or skip from one enemy to the next, and with D the knife: past them, over them, all round.
+              D is a short stab, and then the knife stays in its sheath for a few seconds. E guards. In combos he has
+              trick shots: arrows that pin, bounce, drop from above, go straight through, reel somebody in on a vine,
+              burst into a gale or skip from one enemy to the next.
             </dd>
             <dt>Elf: hold jump</dt>
             <dd>
@@ -408,8 +434,9 @@
             </dd>
             <dt>Elf: hold A</dt>
             <dd>
-              Sneak. Nobody sees him, unless he stands right under their noses, until he jumps, shoots or strikes. D
-              from there kills, and if nobody was looking his way he is still hidden afterwards.
+              Sneak. Nobody sees him, on the ground or in the air, until he shoots or strikes: nobody but bats, and
+              himself, if he turns up. D from there kills, and if nobody was looking his way he is still hidden
+              afterwards.
             </dd>
             <dt>Star psychic</dt>
             <dd>
@@ -448,9 +475,10 @@
             </dd>
             <dt>Druid: staff</dt>
             <dd>
-              He shoots nothing. S swings, D thrusts, and with the arrows they make over thirty combos. Hold S for a big
-              one all the way round. ↑ + D is an updraft, ↓ + D roots that hold whoever is close. Another druid can end
-              his control: hit him while he is saying so.
+              He shoots nothing. S swings, D thrusts, and with the arrows they make over forty combos. Hold S for a big
+              one all the way round. ↑ + D is an updraft, ↓ + D roots that hold whoever is close. S D S D A, all of it
+              in time, and six bats come and fight for him for a few seconds. Another druid can end his control: hit him
+              while he is saying so.
             </dd>
             <dt>Boxer</dt>
             <dd>
@@ -516,9 +544,12 @@
             <dt>Glint</dt>
             <dd>The blow is real. A fake never glints.</dd>
             <dt>D</dt>
-            <dd>Throw your sword, or drop a bow. Archers leave theirs behind: with no sword in hand, walk over it.</dd>
+            <dd>Throw your sword. Everybody keeps to his own weapons: nobody picks up anybody else's.</dd>
             <dt>Q / E / F</dt>
-            <dd>Power-up / dual blades, or guard for the five who use A for something else / chain.</dd>
+            <dd>
+              Power-up / dual blades, or guard for those who use A for something else / the cowboy's next gun, the
+              scythe's long chain, or the gate gun.
+            </dd>
             <dt>The run</dt>
             <dd>
               Each campaign is thirty rooms in an hour, deaths included, and keeps its own place and its own best.
@@ -534,9 +565,9 @@
             <dd>Endless, but you only see a little way around you, and less every second. Gold widens your light.</dd>
             <dt>★ Style</dt>
             <dd>
-              Another way to win. Parries, throws, combos and clever kills earn points, repeats earn less, and finishing
-              somebody with the last blow of a named combo earns most of all. Fill the ★ bar and the exit opens,
-              whatever else the room wanted. (Not for bosses, and not for beating yourself.)
+              Parries, throws, combos and clever kills earn points, repeats earn less, and finishing somebody with the
+              last blow of a named combo earns most of all. Fill the ★ bar and you need no keys: the star is enough, and
+              himself if he is there. (Not for bosses.)
             </dd>
             <dt>Runs</dt>
             <dd>
@@ -544,7 +575,10 @@
               R. After dying, R shows you what just happened.
             </dd>
             <dt>Nemesis ★</dt>
-            <dd>The masked swordsman is optional. Beat him for 45 more seconds. He remembers your favourite attack.</dd>
+            <dd>
+              The one in the violet scarf. Where he turns up, the portal stays shut until he is dead. Killing him is
+              worth 45 more seconds and five on the body count. He remembers your favourite attack.
+            </dd>
             <dt>Hourglass box: Q</dt>
             <dd>Slows everyone and everything but you for five seconds.</dd>
             <dt>Gate gun: F</dt>
@@ -575,10 +609,6 @@
             /></label>
             <label
               >Swing recovery <output></output><input type="range" data-tune="swingRest" min="0" max="500" step="5"
-            /></label>
-            <label
-              >Combo timing window <output></output
-              ><input type="range" data-tune="comboWindow" min="20" max="120" step="5"
             /></label>
             <button id="resetTuning">RESET</button>
           </div>

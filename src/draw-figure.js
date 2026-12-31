@@ -1,7 +1,7 @@
 import { c } from './canvas.js';
 import { DASH, KATANA, PHYS, SLIDE } from './config.js';
-import { drawBeam, drawCloak, drawKama, drawRevolver, drawTracer } from './draw-arms.js';
-import { drawLiveChain } from './draw-chain.js';
+import { drawBeam, drawCloak, drawKama, drawRevolver, drawTracer, drawWhip } from './draw-arms.js';
+import { drawLiveChain, drawTwinChain } from './draw-chain.js';
 import { blockStance, fightingStance, handFlip, handRig, handSpin, holdBody, loadStance } from './draw-hands.js';
 import { drawStaff, drawWings, seat } from './draw-mounts.js';
 import { drawStar, line } from './draw-shapes.js';
@@ -1154,7 +1154,10 @@ export function drawFigure(a, enemy = false) {
   const hand = { x: a.x + weapon[0] * face * size, y: a.y - lift + weapon[1] * size };
   if (kind === 'gunslinger' && !a.swordLost && !a.held && !(a.downT > 0) && a.weaponMode !== 'bow' && !unseenPlayer) {
     // Used as a club, it goes where the blow goes.
-    drawRevolver(a, stroke && a.move.butt ? stroke.hand : hand, stroke && a.move.butt ? stroke.angle : null);
+    const clubbed = stroke && a.move.butt;
+    if (a.gun?.kind === 'twin') drawRevolver(a, { x: hand.x - face * 5, y: hand.y + 5 }, null);
+    if (stroke && a.move.name === 'bullwhip') drawWhip(stroke);
+    drawRevolver(a, clubbed ? stroke.hand : hand, clubbed ? stroke.angle : null);
     if (stroke && a.move.shot && !a.ghost) drawTracer(stroke);
   }
   if (kind === 'sickle' && a.downT > 0 && !a.swordLost) return drawKama(a.x + face * 14, a.y + 10, 0, 1);
@@ -1184,8 +1187,11 @@ export function drawFigure(a, enemy = false) {
     return;
   }
   if (kind === 'sickle' && a.rope) return; // he is hanging from it
-  if (kind === 'sickle')
-    return drawLiveChain(a, hand, stroke, enemy ? 0 : Math.max(a.charge || 0, a.swordHeld ? 0.15 : 0));
+  if (kind === 'sickle') {
+    const wound = enemy ? 0 : Math.max(a.charge || 0, a.swordHeld ? 0.15 : 0);
+    if (a.twin === true) drawTwinChain(a, hand, stroke, wound);
+    return drawLiveChain(a, hand, stroke, wound);
+  }
   if (stroke) {
     drawCut(a, enemy, stroke);
     if (offhand) drawCut(a, enemy, offhand, twin ? twinStroke : offStroke);

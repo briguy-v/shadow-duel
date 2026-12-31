@@ -186,8 +186,9 @@ function under(x, y) {
   near.sort((a, b) => a[0] - b[0]);
   const [first, second] = near;
   if (!first) return [];
-  // One thumb across guard and a strike presses both: that is the throw.
+  // One thumb across two buttons presses both: hands and feet together, or a guard and a strike.
   const pair = second && second[0] < 7 && [first[1], second[1]];
+  if (pair && pair.includes('KeyS') && pair.includes('KeyD')) return pair;
   return guardKey() === 'KeyA' && pair && pair.includes('KeyA') && (pair.includes('KeyS') || pair.includes('KeyD'))
     ? pair
     : [first[1]];
@@ -286,7 +287,7 @@ export function updateTouch() {
                   : FIGHTERS[p.who].a,
     KeyW: p.rope ? 'LET GO' : p.who === 'gunslinger' ? 'LASSO' : 'HOOK',
     KeyE: FIGHTERS[p.who].e,
-    KeyF: gating() ? 'GATE' : 'CHAIN',
+    KeyF: gating() ? 'GATE' : p.who === 'gunslinger' ? 'GUNS' : 'CHAIN',
     KeyQ: (unseen() || barrierUp() ? 'END' : queue.pending[0] || 'POWER').toUpperCase().slice(0, 8),
     Dash: p.who === 'psion' ? 'BLINK' : 'DASH',
   };
@@ -294,7 +295,7 @@ export function updateTouch() {
     KeyQ: queue.pending.length > 0 || unseen() || barrierUp(),
     KeyE: guardKey() === 'KeyE' || dual.active > 0,
     KeyW: (hasRope() || !!p.rope) && p.who !== 'sickle',
-    KeyF: gating() || p.rangedMode === 'chain',
+    KeyF: gating() || p.rangedMode === 'chain' || p.guns?.length > 1,
   };
   for (const b of buttons) {
     const code = b.dataset.key,

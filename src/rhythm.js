@@ -5,7 +5,7 @@ import { TUNING } from './config.js';
 import { game, p } from './state.js';
 import { award } from './style.js';
 
-export const GAP = { S: 0.18, L: 0.39 };
+export const GAP = { S: 0.3, L: 0.62 };
 export const COMBOS = [
   { name: 'SWALLOW', beats: 'SSL', moves: ['backhand', 'cross', 'swallow'] },
   { name: 'HERON', beats: 'SLS', moves: ['backhand', 'wheel', 'heron'] },
@@ -16,8 +16,10 @@ export const COMBOS = [
   { name: 'WOLF', beats: 'LSL', moves: ['overhead', 'cross', 'wolf'] },
   { name: 'AVALANCHE', beats: 'LLL', moves: ['overhead', 'wheel', 'avalanche'] },
 ];
-const PERFECT = 0.026;
-export const beatWindow = () => TUNING.comboWindow / 1000;
+const PERFECT = 0.05;
+// Half of the box. It is the same box for every fighter and every step, whatever the string;
+// what makes a long one hard is where the box is, not how big.
+export const beatWindow = () => TUNING.comboBox / 1000;
 
 // Every beat that could come next, as [letter, time on the clock].
 export const nextBeats = (beat) =>
@@ -52,7 +54,9 @@ export function tapBeat(strict = true) {
   if (beat?.state !== 'live') return null;
   // Presses arrive between frames; count the sliver of time since the last one.
   const now = beat.clock + game.pressLag;
-  const hit = nextBeats(beat).find(([, t]) => Math.abs(now - t) <= beatWindow());
+  const hit = nextBeats(beat)
+    .filter(([, t]) => Math.abs(now - t) <= beatWindow())
+    .sort((a, b) => Math.abs(now - a[1]) - Math.abs(now - b[1]))[0];
   if (!hit && !strict) {
     endBeat('late');
     return null;
@@ -76,15 +80,32 @@ export function tapBeat(strict = true) {
   return { move, perfect };
 }
 
-// The same clock for everyone else's strings: when each key landed, and when the next one is
-// wanted. Dead on time, right as the last move ends, is worth a little more.
-export function markPress(token, fresh, busyFor, linger) {
+// The same clock for everyone else's strings: when each key landed, and the box the next one has
+// to land in. Early steps want the next key right as the move ends. From the third on the box
+// drifts off the beat, a little further with every step, one way or the other by the string.
+const drift = (path) => {
+  if (path.length < 3) return 0;
+  const way = [...path].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 2 ? 1 : -1;
+  return way * Math.min(0.15, 0.045 * (path.length - 2));
+};
+export function markPress(token, fresh, busyFor, path = '') {
   const now = game.sceneTime,
+    half = beatWindow(),
     was = p.strip;
-  if (fresh || !was || now > was.shut) p.strip = { from: now, marks: [], open: 0, due: 0, shut: 0 };
+  if (fresh || !was || was.miss || now > was.shut + 0.6)
+    p.strip = { from: now, marks: [], open: 0, due: 0, shut: 0, miss: 0 };
   const s = p.strip,
-    perfect = !!was && was === s && Math.abs(now + game.pressLag - s.due) <= 0.06;
+    perfect = !!was && was === s && Math.abs(now + game.pressLag - s.due) <= PERFECT,
+    due = Math.max(now + half + 0.05, now + busyFor + drift(path));
   s.marks.push({ t: now - s.from, token, perfect });
   if (perfect) award('ON TIME', 15);
-  Object.assign(s, { open: now + busyFor * 0.55, due: now + busyFor, shut: now + busyFor + linger });
+  return Object.assign(s, { open: due - half, due, shut: due + half });
 }
+// Before the box: that string is over.
+export const tooSoon = () => !!p.strip && !p.strip.miss && game.sceneTime + game.pressLag < p.strip.open;
+export function missStep() {
+  if (!p.strip) return;
+  Object.assign(p.strip, { miss: game.sceneTime, shut: game.sceneTime + 0.25 });
+}
+// How much further the last blow of a string sends them: longer strings, longer flights.
+export const blowOf = (path, ends) => (ends ? 1 + 0.24 * Math.max(0, path.length - 2) : 1);

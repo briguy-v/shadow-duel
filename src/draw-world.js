@@ -10,6 +10,7 @@ import { drawContraptions, drawCovers, drawForms, drawPointers } from './draw-co
 import { drawBat, drawCourier, drawDervish, drawDog } from './draw-creatures.js';
 import { ENEMY_INK, OUTLINE, drawBody, drawFigure, drawNinja } from './draw-figure.js';
 import { drawBarrier, drawMount, drawMounts, drawNature, drawOrb, drawTrick } from './draw-mounts.js';
+import { drawPortal, drawPrize, drawWants } from './draw-quest.js';
 import { drawRhythm, drawStripBelow } from './draw-rhythm.js';
 import { boxShape, cameraGoal, drawStar, line, tracePoly, viewport } from './draw-shapes.js';
 import { drawStyle } from './draw-style.js';
@@ -281,17 +282,7 @@ export function drawWorld() {
   for (const target of world.bowTargets || []) drawMark(target);
   for (const g of world.gold) if (!g.got) drawCoin(g.x, g.y);
   if (world.mainGold && !world.mainGold.got) {
-    const g = world.mainGold;
-    c.fillStyle = '#f2bc23';
-    c.beginPath();
-    c.arc(g.x, g.y, 16 + Math.sin(game.sceneTime * 4) * 1.5, 0, TAU);
-    c.fill();
-    c.strokeStyle = '#735121';
-    c.lineWidth = 2.5;
-    c.stroke();
-    c.fillStyle = '#fff1a3';
-    c.fillRect(g.x - 7, g.y - 3, 14, 6);
-    c.fillRect(g.x - 3, g.y - 7, 6, 14);
+    drawPrize(world.mainGold.x, world.mainGold.y);
   }
   // A dojo is a fixed tile-grid enemy source, not a teleporting foe.
   for (const d of world.dojos || []) {
@@ -458,16 +449,7 @@ export function drawWorld() {
     line(b.x - 12, b.y - 12, b.x - 5, b.y - 5, 1, '#6f6660');
     line(b.x + 12, b.y - 12, b.x + 5, b.y - 5, 1, '#6f6660');
   }
-  c.save();
-  c.translate(world.exit.x, world.exit.y - 8);
-  c.strokeStyle = world.unlocked ? '#3d9d91' : '#696b75';
-  c.lineWidth = 5;
-  c.strokeRect(-13, -20, 26, 38);
-  c.fillStyle = world.unlocked ? 'rgba(59,150,138,.15)' : 'rgba(79,78,91,.18)';
-  c.fillRect(-10, -17, 20, 32);
-  c.fillStyle = world.unlocked ? '#4c9f96' : '#66646d';
-  c.fillRect(5, -2, 4, 4);
-  c.restore();
+  drawPortal();
   for (const d of world.drones) {
     if (!d.alive) continue;
     c.save();
@@ -695,11 +677,12 @@ export function drawWorld() {
       c.restore();
     }
   }
+  drawWants(p);
   // Gold key above each required fighter; the key remains visible after defeat.
   for (const n of world.ninjas) {
     if (!n.alive || !n.requiredKey || n.keyReleased) continue;
     c.save();
-    c.translate(n.x, n.y - 30);
+    c.translate(n.x - 4, n.y - 30);
     c.fillStyle = '#e9c053';
     c.strokeStyle = '#7e5e29';
     c.lineWidth = 1;

@@ -7,6 +7,7 @@ import { clamp } from './math.js';
 import { playerAtUntouchedSpawn, sightClear } from './senses.js';
 import { die } from './session.js';
 import { hidden, p, world } from './state.js';
+import { BOSS_BODIES } from './style.js';
 import { playerParryActive, registerSideParry, slashHits } from './sword.js';
 
 export function updateKing(dt) {
@@ -43,6 +44,7 @@ export function updateKing(dt) {
     burst(k.x, k.y - 8, '#797c83', 12, 110);
     if (k.hp === 0) {
       k.alive = false;
+      world.style.bodies += BOSS_BODIES;
       world.bossBolts = [];
       burst(k.x, k.y, '#77727d', 35, 170);
       world.unlocked = true;

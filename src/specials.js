@@ -4,10 +4,12 @@ import { staffSpell } from './druid.js';
 import { burst } from './effects.js';
 import { chainPull, keepsWeapon, kitKey, takeGun } from './heroes.js';
 import { startHand } from './karate.js';
+import { kitGoes } from './kits.js';
 import { clamp } from './math.js';
 import { GATE_INKS } from './portals.js';
 import { aimWeapon, discardBow } from './ranged.js';
 import { barrierUp, game, keys, p, unseen, world } from './state.js';
+import { award } from './style.js';
 import { boot } from './sword.js';
 
 export function grantSpecial(item) {
@@ -29,6 +31,16 @@ export function grantSpecial(item) {
     if (takeGun(item)) return true;
     item = 'barrier'; // guns are for the one who knows how
   }
+  // Two of whatever they carry: pistols for the cowboy, a second chain and scythe.
+  if (item === 'dual' && p.who === 'gunslinger') item = 'twin';
+  if (item === 'twin') return takeGun('twin') || grantSpecial('barrier');
+  if (item === 'dual' && p.who === 'sickle') {
+    p.twin = true;
+    award('TWO SCYTHES', 40);
+    burst(p.x, p.y, '#8a879a', 16, 110);
+    return true;
+  }
+  if (item === 'dual' && p.who === 'boxer') item = 'barrier';
   if (item === 'shield') item = 'barrier';
   if (item === 'chain' && p.who !== 'sickle') item = 'barrier'; // chains are for the one who knows how
   if (item === 'star') {
@@ -79,8 +91,7 @@ export function takeEnemyKatana(n, blade) {
     p.dead ||
     !n ||
     !blade ||
-    p.who === 'boxer' ||
-    (keepsWeapon() && !p.swordLost) ||
+    p.who !== 'shadow' || // a katana is for the one who has always had one
     p.swordsHeld >= 2 ||
     p.rangedMode === 'bow'
   )
@@ -216,6 +227,7 @@ export function specialUse(id) {
     if (p.who === 'sickle') return chainPull();
     if (p.who === 'druid') return staffSpell();
     if (keepsWeapon()) return kitKey('D');
+    if ((p.who === 'shadow' || p.who === 'psion') && kitGoes('D')) return kitKey('D');
     if (p.swordsHeld <= 0 || p.slash > 0 || p.slashCD > 0 || game.sceneTime < (p.lastSwordThrowAt ?? -1) + 0.14) return;
     // Use the same facing-or-held-arrows direction as every other attack.
     const direction = aimWeapon();

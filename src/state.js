@@ -61,5 +61,7 @@ export const guardKey = () => (p.swordLost || p.who === 'shadow' || p.who === 'b
 export const unseen = () => !!(p?.specials?.stealth?.active > 0);
 // What others go by: the stealth box, the elf sneaking, who can still shoot, or tall grass.
 export const hidden = () => unseen() || !!p?.sneaking || !!p?.covered;
+// Bats hear him, and he knows his own tricks.
+export const hiddenFrom = (n) => (n?.rival ? unseen() : hidden());
 // approx. half the standard jump height
 export const barrierUp = () => !!(p?.specials?.barrier?.active > 0);

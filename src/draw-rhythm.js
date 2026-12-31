@@ -19,6 +19,7 @@ const TEAL = '#6fc3c4',
   GOLD = '#ffd76a',
   RED = '#e0566a',
   VIOLET = '#c9a2ff',
+  ORANGE = '#ff9d5c',
   PALE = '#e8e5ee';
 
 // Sized down where the board is narrower than the strip. On a phone it sits along the very
@@ -70,17 +71,22 @@ function panel(x, y, width, height, radius) {
 // Strings are written in single letters. This is what each one looks like, and its colour.
 const HANDS = { u: ['↑S', TEAL], l: ['↓S', TEAL], k: ['↑D', GOLD], w: ['↓D', GOLD] },
   KIT = { u: ['↑S', TEAL], l: ['↓S', TEAL], w: ['↑D', GOLD], x: ['↓D', GOLD], E: ['A', VIOLET], P: ['↓A', VIOLET] },
-  PLAIN = { S: ['S', TEAL], D: ['D', GOLD], A: ['A', VIOLET] };
+  PLAIN = { S: ['S', TEAL], D: ['D', GOLD], A: ['A', VIOLET], C: ['S+D', ORANGE], T: ['ASD', ORANGE] };
 const look = (token) => (p.swordLost ? HANDS : KIT)[token] || PLAIN[token] || [token, PALE];
 function badge(token, x, y, r = 9, lit = true) {
   const [text, color] = look(token);
   c.fillStyle = color;
   c.globalAlpha *= lit ? 1 : 0.55;
-  dot(x, y, r);
+  if (text.length > 2) {
+    // Keys that go down together share a longer one.
+    c.beginPath();
+    c.roundRect(x - r * 1.25, y - r * 0.9, r * 2.5, r * 1.8, r * 0.7);
+    c.fill();
+  } else dot(x, y, r);
   c.globalAlpha /= lit ? 1 : 0.55;
   c.fillStyle = '#1c1922';
   c.textAlign = 'center';
-  font(text.length > 1 ? r * 1.02 : r * 1.25, 900);
+  font(text.length > 2 ? r * 1.05 : text.length > 1 ? r * 1.02 : r * 1.25, 900);
   c.fillText(text, x, y + r * 0.42);
 }
 
@@ -90,6 +96,9 @@ const HINTS = {
     ['↑ S · ↓ S', 'HIGH, LOW'],
     ['HOLD S', 'HEAVY CUT'],
     ['A + D', 'BOOT'],
+    ['S, THEN D OR A', 'BOOT, OR TURN'],
+    ['S + D TOGETHER', 'CHARGE'],
+    ['W', 'ROPE'],
     ['D', 'THROW THE SWORD'],
     ['↓ S IN THE AIR', 'PLUNGE'],
     ['→ + S', 'LUNGE'],
@@ -98,12 +107,16 @@ const HINTS = {
     ['HOLD S', 'FAN THE HAMMER'],
     ['ARROWS + S', 'AIM'],
     ['A', 'RELOAD'],
+    ['F', 'NEXT GUN'],
+    ['W', 'LASSO'],
+    ['S + D TOGETHER', 'WHIP'],
     ['↓ D', 'KICK'],
     ['→ ↑ AT A WALL', 'CLIMB'],
   ],
   elf: [
     ['HOLD S', 'LONG SHOT'],
-    ['HOLD A', 'SNEAK'],
+    ['HOLD A', 'SNEAK, JUMPING TOO'],
+    ['S + D TOGETHER', 'GALE'],
     ['SNEAKING: D', 'A KILL NOBODY HEARS'],
     ['HOLD JUMP, FALLING', 'GLIDE, AND S SHOOTS'],
   ],
@@ -111,11 +124,13 @@ const HINTS = {
     ['A, UNDER GOLD', 'SWING'],
     ['HOLD JUMP', 'PROPELLER'],
     ['HOLD S', 'HEAVY THROW'],
+    ['S + D TOGETHER', 'CIRCLE'],
     ['↑ D', 'ZIP IN'],
   ],
   psion: [
     ['HOLD A', 'LIFT SOMEONE'],
     ['HOLD JUMP', 'HOVER'],
+    ['S + D TOGETHER', 'TEMPEST'],
     ['DOUBLE TAP', 'BLINK'],
   ],
   druid: [
@@ -124,12 +139,14 @@ const HINTS = {
     ['TAP A, BY AN ANIMAL', 'RIDE IT'],
     ['JUMP, JUMP', 'STAY UP'],
     ['HOLD S', 'BIG SWING'],
+    ['S D S D A', 'SIX BATS'],
     ['↓ D', 'ROOTS'],
   ],
   boxer: [
     ['HOLD S', 'BIG UPPERCUT'],
     ['A, UP CLOSE', 'GRAB'],
     ['A + D', 'SWEEP'],
+    ['S + D TOGETHER', 'SUPERMAN'],
     ['JUMP, THEN S S', 'FIGHT IN THE AIR'],
   ],
 };
@@ -138,7 +155,7 @@ const labelOf = (path) => (p.swordLost ? LABELS[STRINGS[path]] : KITS[p.who][pat
 const callOf = (path) => (p.swordLost ? CALLS[path] : KITS[p.who][path]?.call)?.[0];
 const pathNow = () =>
   p.swordLost ? p.hand?.path || (game.sceneTime < p.handUntil ? p.handPath : '') || '' : kitPath();
-const ORDER = 'SulDwkxEP';
+const ORDER = 'SulDwkxEPACT';
 const onward = (path) => [...ORDER].filter((q) => steps()?.[path + q]);
 
 // [key, what it does] for the tab. A key of one letter is drawn as a badge.
@@ -200,12 +217,20 @@ function drawTab() {
   }
   c.restore();
 }
+const gunsHeld = () => p.guns?.length || 1;
 // What is in the gun, on a tab of its own. Returns how much of the row it takes.
 function drawRounds(left, y) {
   const { rounds, reload, kind, spare } = gun(),
     spec = GUNS[kind],
-    drum = kind === 'revolver' && !(reload > 0) && rounds > 0,
-    text = reload > 0 ? 'LOADING' : rounds ? `${spec.name} ${rounds}/${spare}` : view.phone ? 'EMPTY' : 'A: RELOAD';
+    drum = kind === 'revolver' && gunsHeld() < 2 && !(reload > 0) && rounds > 0,
+    text =
+      reload > 0
+        ? 'LOADING'
+        : rounds
+          ? `${spec.name} ${rounds}${spare < 1e9 ? `/${spare}` : ''}${gunsHeld() > 1 && !view.phone ? ' · F' : ''}`
+          : view.phone
+            ? 'EMPTY'
+            : 'A: RELOAD';
   c.save();
   font(11, 900);
   const wide = drum ? 88 : c.measureText(text).width + 18;
@@ -234,8 +259,11 @@ function drawStrip() {
   c.save();
   panel(left, y - 17, WIDTH, 34, 8);
   c.textAlign = 'center';
-  const timed = !p.swordLost && (p.who === 'shadow' || p.who === 'psion');
-  if (timed) drawBeats(left, y);
+  // The blades keep a beat of their own; for everything else it is the keys as they land.
+  const timed = !p.swordLost && (p.who === 'shadow' || p.who === 'psion'),
+    keyed = p.strip && p.strip.shut + 0.25 > game.sceneTime && p.strip.marks.some((m) => m.token !== 'S');
+  if (game.sceneTime < (p.tangled || 0)) drawTangled(left, y);
+  else if (timed && !keyed) drawBeats(left, y);
   else if (clinching() || p.handCharge > 0) drawHeld(left, y);
   else drawPresses(left, y);
   c.restore();
@@ -258,9 +286,16 @@ function drawNames(left, y, cells, mark) {
     mark(x, ...rest);
   });
 }
+// Missed it with the chain, and it is round his own feet for a moment.
+function drawTangled(left, y) {
+  font(17, 900);
+  c.fillStyle = RED;
+  c.fillText('TANGLED', left + WIDTH / 2, y + 6);
+}
 function drawBeats(left, y) {
-  const at = along(left),
-    beat = p.beat;
+  const beat = p.beat,
+    slip = beat ? Math.max(0, Math.max(beat.clock || 0, beat.marks.at(-1)?.t || 0) - (SPAN - 0.62)) : 0,
+    at = (t) => along(left)(t - slip);
   if (!beat) {
     drawNames(
       left,
@@ -277,7 +312,10 @@ function drawBeats(left, y) {
     return;
   }
   c.globalAlpha = beat.state === 'live' ? 1 : clamp(beat.fade * 3, 0, 1);
-  line(at(0), y, at(SPAN), y, 2, '#6c6776');
+  c.beginPath();
+  c.rect(left + 6, y - 17, WIDTH - 12, 34);
+  c.clip();
+  line(at(slip), y, at(slip + SPAN), y, 2, '#6c6776');
   c.fillStyle = PALE;
   dot(at(0), y, 5);
   for (const mark of beat.marks) {
@@ -298,10 +336,10 @@ function drawBeats(left, y) {
         dot(at(later), y, 3);
       }
     }
-    const x = at(Math.min(beat.clock, SPAN));
+    const x = at(beat.clock);
     line(x, y - 16, x, y + 16, 3, '#ffffff');
   } else if (beat.state === 'miss') {
-    const x = at(Math.min(beat.missAt, SPAN));
+    const x = at(beat.missAt);
     line(x - 7, y - 7, x + 7, y + 7, 3.5, RED);
     line(x + 7, y - 7, x - 7, y + 7, 3.5, RED);
   } else if (beat.state === 'done') nameIt(beat.name, left, y);
@@ -336,7 +374,7 @@ function drawPresses(left, y) {
           c.fillStyle = VIOLET;
           c.fillText('JUMP', x - keysShown.length * 7.5 - 8, y + 9);
         }
-        keysShown.forEach((q, i) => badge(q, x + (i - (keysShown.length - 1) / 2) * 15 + (path[0] === 'a' ? 8 : 0), y + 6.5, 6.4)); // prettier-ignore
+        keysShown.forEach((q, i) => badge(q, x + (i - (keysShown.length - 1) / 2) * (keysShown.some((k) => 'CT'.includes(k)) ? 17 : 15) + (path[0] === 'a' ? 8 : 0), y + 6.5, 6.4)); // prettier-ignore
       },
     );
     return;
@@ -345,7 +383,7 @@ function drawPresses(left, y) {
   const slip = Math.max(0, s.shut - s.from - SPAN),
     at = (t) => along(left)(t - slip),
     path = pathNow(),
-    next = path && onward(path).length > 0,
+    next = !s.miss && path && onward(path).length > 0,
     done = path && !next && callOf(path);
   c.globalAlpha = fade;
   c.save();
@@ -354,8 +392,8 @@ function drawPresses(left, y) {
   c.clip();
   line(at(slip), y, at(slip + SPAN), y, 2, '#6c6776');
   if (next && now < s.shut) {
-    const inside = Math.abs(now - s.due) <= 0.06;
-    c.fillStyle = inside ? GOLD : now >= s.open ? 'rgba(111,195,196,.75)' : 'rgba(111,195,196,.45)';
+    const inside = now >= s.open;
+    c.fillStyle = inside ? GOLD : 'rgba(111,195,196,.55)';
     c.fillRect(at(s.open - s.from), y - 11, at(s.shut - s.from) - at(s.open - s.from), 22);
     line(at(s.due - s.from), y - 13, at(s.due - s.from), y + 13, 1.5, '#ffffff');
   }
@@ -366,7 +404,11 @@ function drawPresses(left, y) {
     }
     badge(token, at(t), y, 9);
   }
-  if (!done) {
+  if (s.miss) {
+    const x = at(s.miss - s.from);
+    line(x - 7, y - 7, x + 7, y + 7, 3.5, RED);
+    line(x + 7, y - 7, x - 7, y + 7, 3.5, RED);
+  } else if (!done) {
     const x = at(Math.min(now, s.shut) - s.from);
     line(x, y - 16, x, y + 16, 3, '#ffffff');
   }

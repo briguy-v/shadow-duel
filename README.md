@@ -22,6 +22,16 @@ Shadow / 20 rebuilt around its swordplay: 310 rooms and seven fighters, with ene
 | **↑ and ← or → + S** | Diagonal lunge, for enemies above you |
 | **S** while dashing or sliding | Through-cut; low sweep |
 
+### Every room
+
+Three or so of the people in a room carry its keys, bosses always among them, and somewhere there is a star. Both, plus whatever else the room asks for, open the portal. If the nemesis turns up he has to die first (he has two thirds of the health he used to). `src/quest.js` holds the rules; who carries the keys and where the star is come from `src/levels/quests.js`, which a program wrote after getting to each of them. Rooms made in the editor keep the rules they are given.
+
+At the end of a room its muns, style, speed and body count flash up (`drawBanner()` in `src/draw-style.js`) and are added to the strip above the board.
+
+### The combo box
+
+One box for every fighter and every step (`TUNING.comboBox`, half its width in milliseconds; the slider under the board). A press inside it carries the string on; early, or on the wrong key, and the string is over. What makes a long string hard is where the box is: `drift()` in `src/rhythm.js` moves it further off the beat with every step after the second. The last blow of a named string sends people further the longer it is (`blowOf()`). In `src/kits.js` and `STRINGS`, `A` is A inside a string, `C` is S and D together, and `T` is all three.
+
 ### The run
 
 Each fighter has a campaign of thirty rooms: an hour, deaths included, with its own saved place and its own best time. The first hundred rooms belong to nobody in particular and come in five books of twenty, forty minutes each; they are hidden until **LEVELS → EVERY ROOM IN THE GAME** is switched on. The strip above the board counts the time down and races you against your best finished run and the world record. `BOOKS` and `RUN_LIMIT` are in `src/run.js`.
@@ -30,9 +40,9 @@ Each fighter has a campaign of thirty rooms: an hour, deaths included, with its 
 
 There is no server, so the world record lives in `src/world-record.js`. While that is empty the game shows a par time instead, and says so.
 
-**Style** (`src/style.js`) rewards parries, throws, combos, dodges and clever kills, and most of all a kill with the last blow of a named combo. Enough of it (`style.goal`) opens the exit by itself, except against a boss or yourself. Repeats are worth less, a hot streak is worth more, and clearing a room without killing earns a bonus. Each room is graded D to S.
+**Style** (`src/style.js`) rewards parries, throws, combos, dodges and clever kills, and most of all a kill with the last blow of a named combo. Enough of it (`style.goal`) is worth all the keys, except against a boss. Repeats are worth less, a hot streak is worth more, and clearing a room without killing earns a bonus. Each room is graded D to S.
 
-**The rival** (`src/rival.js`) is you: whoever is being played, with a violet scarf. He is in every room marked ★ (`rival: true` in a campaign room, every fourth of the first hundred). Beating him is optional and adds 45 seconds, except where the mission is `nemesis`. He escapes, returns with more moves, and remembers the attack you used most.
+**The rival** (`src/rival.js`) is you: whoever is being played, with a violet scarf. He is in every room marked ★ (`rival: true` in a campaign room, every fourth of the first hundred). Beating him opens the portal (with the keys and the star) and adds 45 seconds. He is back in the next room marked ★ with more moves, and remembers the attack you used most.
 
 ### Saved runs
 
@@ -49,7 +59,7 @@ A room can name a `theme` (`src/theme.js`: forest, harbor, train, circus and twe
 
 Three tracks are for the druid: `seal-paw`, `seal-hand` and `seal-wing` are a plate and the top of the gate it opens (`size` tiles tall),
 worked only by a beast, a person or a bat he controls; `bramble` is a bank of thorns only animals get through.
-A room that cannot be crossed without a rope says `ropes: true`, and then everybody is given one; nobody carries one otherwise.
+A room that cannot be crossed without a rope says `ropes: true`, and then everybody is given one; otherwise only the ninja, the cowboy and the chain scythe have their own.
 
 ### Endless
 
@@ -83,10 +93,10 @@ Each has his own best times.
 | | S | D | A | E | Also |
 | --- | --- | --- | --- | --- | --- |
 | Ninja | The rhythm combos | Throw the sword | Guard | Dual | |
-| Cowboy | Shoot where the arrows point; hold to fan. Empty: the butt of the gun, and a boot | Gun butt; **↓** boot | Reload | Guard | Shotguns and tommy guns in some rooms (`src/guns.js`). He jumps off walls; towards a wall and **↑** climbs it. |
-| Chain scythe | Whip, up, circle; **↑** throw; **↓** circle; hold to wind up | Drag them in; **↑** zip to them; **↓** gather | Swing from the chain, from gold and nothing else | Guard | Hold jump: propeller, once a jump. Strikes that follow on gather speed |
+| Cowboy | Shoot where the arrows point; hold to fan. Empty: a boot, the butt of the gun or a bullwhip, slowly | Gun butt; **↓** boot | Reload | Guard | Two pistols, shotguns and tommy guns in some rooms (`src/guns.js`); **F** goes through what he has. **W** is his lasso. He jumps off walls; towards a wall and **↑** climbs it. |
+| Chain scythe | Whip, up, circle; **↑** throw; **↓** circle; hold to wind up | Drag them in; **↑** zip to them; **↓** gather | Swing from the chain, from gold and nothing else | Guard | Hold jump: propeller, once a jump. A missed string tangles him for a moment; a second scythe doubles everything. Strikes that follow on gather speed |
 | Star psychic | Spinning cuts | Throw; it returns | Push; **↓** pull; hold to lift, again to hurl | Guard | Hold jump to hover. Double tap any arrow to blink; he goes off a wall harder than anyone |
-| Elf | Shoot where the arrows point; the longer the draw the further it goes | A short stab, now and then | Hold: nobody sees him. **D** from there kills, silently if nobody is looking | Guard | Hold jump to glide, and **S** shoots left or right |
+| Elf | Shoot where the arrows point; the longer the draw the further it goes | A short stab, now and then | Hold: nobody sees him but bats and himself, jumping too. **D** from there kills, silently if nobody is looking | Guard | Hold jump to glide, and **S** shoots left or right |
 | Druid | Staff; hold for a swing all the way round | Thrust; **↑** updraft; **↓** roots | Tap: one creature is his for a few seconds. Hold: play as it. Tap beside an animal: ride | Guard | Jump again and again to stay up, never higher; hold it to glide |
 | Boxer | Hands | Feet | Block, or take hold | | Three hits a life, combos in the air, and he knocks people out |
 

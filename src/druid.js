@@ -1,3 +1,4 @@
+import { makeBat } from './actors.js';
 import { pointInSolid } from './collision.js';
 import { sayTo } from './druid-foe.js';
 import { strainFighter, strikeFighter } from './duel.js';
@@ -107,8 +108,8 @@ export function askNature() {
 // ---------------------------------------------------------------- those who listened
 export function petBite(pet, foe) {
   if (Math.hypot(pet.x - foe.x, pet.y - foe.y) > 26 || game.sceneTime < (pet.biteAt || 0)) return;
-  pet.biteAt = game.sceneTime + 0.85;
-  const how = strikeFighter(foe, { from: pet, posture: 34, damage: 1, knock: 90, lift: 60 });
+  pet.biteAt = game.sceneTime + (pet.swarm ? 2.1 : 0.85);
+  const how = strikeFighter(foe, { from: pet, posture: pet.swarm ? 18 : 34, damage: 1, knock: 90, lift: 60 });
   foe.stun = Math.max(foe.stun, 0.35);
   burst(foe.x, foe.y, '#bf3a48', 5, 70);
   if (how === 'killed') award('GOOD BOY', 80);
@@ -116,9 +117,12 @@ export function petBite(pet, foe) {
 // A friendly bat: at somebody's throat, or over his shoulder.
 export function flyPet(b, dt) {
   if (led(b)) return batFlies(b, dt);
-  const foe = hostiles(b, 300)[0],
-    x = foe ? foe.x : p.x - p.face * 26 + Math.sin(b.phase * 0.5) * 16,
-    y = foe ? foe.y - 8 : p.y - 38 + Math.cos(b.phase * 0.7) * 8,
+  // A swarm does not all go for the same man.
+  const near = hostiles(b, b.swarm ? 420 : 300),
+    foe = near[b.swarm ? b.place % near.length : 0],
+    [dx, dy] = b.swarm ? [(b.place - 2.5) * 15, b.place % 2 ? -16 : 0] : [0, 0],
+    x = foe ? foe.x + dx * 0.3 : p.x + dx - p.face * 26 + Math.sin(b.phase * 0.5) * 16,
+    y = foe ? foe.y - 8 : p.y + dy - 38 + Math.cos(b.phase * 0.7) * 8,
     gap = Math.hypot(x - b.x, y - b.y) || 1,
     pace = foe ? 270 : Math.min(300, gap * 3.4);
   const ease = 1 - Math.exp(-5 * dt);
@@ -176,6 +180,19 @@ export function staffUp(full) {
 }
 export const staffSpell = () => kitKey(keys.has('ArrowUp') ? 'w' : keys.has('ArrowDown') ? 'x' : 'D');
 export const SPELLS = {
+  // Six of them, for a few seconds, and they need no telling.
+  swarm() {
+    for (const b of world.bats) if (b.swarm) b.swarm = 0.01;
+    ripple(p.x, p.y - 20, p.face, false, GREEN);
+    for (let place = 0; place < 6; place++) {
+      const a = (place / 6) * Math.PI * 2;
+      world.bats.push({
+        ...makeBat(p.x + Math.cos(a) * 16, p.y - 16 + Math.sin(a) * 9),
+        ...{ friend: true, swarm: 7.5, place, phase: place * 1.3, vx: Math.cos(a) * 200, vy: Math.sin(a) * 160 - 60 },
+      });
+    }
+    shake(4);
+  },
   // Up they go.
   updraft() {
     ripple(p.x, p.y, p.face, false, GREEN);

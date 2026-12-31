@@ -5,13 +5,13 @@ import { circlePoly, nearby, pointInSolid } from './collision.js';
 import { COMBAT, PHYS } from './config.js';
 import { flyPet } from './druid.js';
 import { burst } from './effects.js';
-import { handHits, shoveBeast, swatsBats } from './karate.js';
+import { handHits, shoveBeast } from './karate.js';
 import { clamp, distance } from './math.js';
 import { isSliding } from './movement.js';
 import { hasAlert, sightClear } from './senses.js';
 import { die } from './session.js';
 import { absorbShieldHit } from './specials.js';
-import { game, hidden, p, world } from './state.js';
+import { game, hidden, p, unseen, world } from './state.js';
 import { award } from './style.js';
 import { slashHits, slashObject } from './sword.js';
 
@@ -140,13 +140,18 @@ export function updateBats(dt) {
     }
     b.phase += dt * 6;
     if (b.friend) {
+      if (b.swarm !== undefined && (b.swarm -= dt) <= 0) {
+        b.alive = false;
+        burst(b.x, b.y, '#6fce7a', 6, 60);
+        continue;
+      }
       flyPet(b, dt);
       continue;
     }
     const range = distance(p, b),
-      active = !p.dead && !hidden() && range < 300;
+      active = !p.dead && !unseen() && range < 300;
     const canSee = active && sightClear(b, p);
-    b.aggression = hidden() ? 0 : clamp((b.aggression || 0) + (canSee ? dt * 1.5 : -dt * 0.7), 0, 1);
+    b.aggression = unseen() ? 0 : clamp((b.aggression || 0) + (canSee ? dt * 1.5 : -dt * 0.7), 0, 1);
     b.swoopCD = (b.swoopCD || 0) - dt;
     b.grabCooldown = Math.max(0, (b.grabCooldown || 0) - dt);
     let tx = b.base.x + Math.cos(b.phase * 0.48) * 48,
@@ -188,8 +193,8 @@ export function updateBats(dt) {
         ay -= b.vy * 5;
       }
     }
-    b.vx = clamp((b.vx + ax * 2 * dt) * Math.exp(-0.48 * dt), -306, 306);
-    b.vy = clamp((b.vy + ay * 2 * dt) * Math.exp(-0.48 * dt), -290, 290);
+    b.vx = clamp((b.vx + ax * 2 * dt) * Math.exp(-0.48 * dt), -245, 245);
+    b.vy = clamp((b.vy + ay * 2 * dt) * Math.exp(-0.48 * dt), -230, 230);
     if (!pointInSolid(b.x + b.vx * dt, b.y + b.vy * dt, 9)) {
       b.x += b.vx * dt;
       b.y += b.vy * dt;
@@ -197,19 +202,18 @@ export function updateBats(dt) {
       b.vx *= -0.35;
       b.vy *= -0.35;
     }
-    if (slashHits(b, 1)) {
+    // Anything that comes near them will do.
+    const easy = { x: b.x, y: b.y, r: 21, alive: true };
+    if (slashHits(easy)) {
       releaseBatCarrier(b, false);
       explodeBird(b, false);
       continue;
     }
-    if (handHits(b)) {
-      if (p.batCarrier === b) releaseBatCarrier(b, false);
-      if (swatsBats()) {
-        award('BAT SWATTED', 60);
-        explodeBird(b, false);
-        continue;
-      }
-      shoveBeast(b);
+    if (handHits(easy)) {
+      releaseBatCarrier(b, false);
+      award('BAT SWATTED', 60);
+      explodeBird(b, false);
+      continue;
     }
     if (b.carrying && p.batCarrier === b) {
       b.grabAge = (b.grabAge || 0) + dt;

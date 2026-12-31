@@ -1,4 +1,4 @@
-import { markPress } from './rhythm.js';
+import { blowOf, markPress } from './rhythm.js';
 import { game, p } from './state.js';
 import { award, finishing } from './style.js';
 
@@ -9,7 +9,58 @@ import { award, finishing } from './style.js';
 // string, what it is worth.
 const step = (does, label, call) => ({ does, label, call });
 export const KITS = {
+  // His blade keeps its own rhythm (rhythm.js). These are the ways out of it: a boot, a turn, both.
+  shadow: {
+    S: step('blade', 'BLADE'),
+    SS: step('blade', 'BLADE'),
+    SSS: step('blade', 'BLADE'),
+    SD: step('boot', 'BOOT'),
+    SDS: step('swallow', 'SWALLOW', ['BOOT, THEN BLADE', 130]),
+    SDD: step('sweep', 'SWEEP'),
+    SDDS: step('heavy', 'HEAVY', ['KNEES FIRST', 190]),
+    SDA: step('pirouette', 'TURN'),
+    SDAS: step('crane', 'CRANE', ['OUT OF THE DOORWAY', 220]),
+    SA: step('pirouette', 'TURN'),
+    SAS: step('thrust', 'THRUST', ['TURNED AND RUN THROUGH', 140]),
+    SAD: step('boot', 'BOOT', ['DOOR, MEET FOOT', 150]),
+    SAC: step('wolf', 'WOLF', ['TWICE ROUND THE HOUSE', 220]),
+    SSD: step('boot', 'BOOT'),
+    SSDS: step('mountain', 'MOUNTAIN', ['UPHILL', 190]),
+    SSDA: step('pirouette', 'TURN'),
+    SSDAS: step('avalanche', 'AVALANCHE', ['ALL THE WAY DOWN', 280]),
+    SSA: step('rise', 'BACKFLIP'),
+    SSAS: step('tiger', 'TIGER', ['LEAP, LAND, TIGER', 210]),
+    SSAD: step('boot', 'BOOT', ['UP, OVER AND OUT', 210]),
+    SSSD: step('boot', 'BOOT', ['AND SHUT THE DOOR', 180]),
+    SSSA: step('pirouette', 'TURN'),
+    SSSAC: step('avalanche', 'AVALANCHE', ['FOUR SEASONS', 300]),
+    C: step('dash', 'CHARGE'),
+    CS: step('hornet', 'HORNET', ['IN AT THE WINDOW', 130]),
+    CD: step('boot', 'BOOT', ['IN AT THE DOOR', 130]),
+    SC: step('heron', 'HERON', ['BOTH HANDS', 150]),
+    SSC: step('wolf', 'WOLF', ['THE WHOLE PACK', 210]),
+    SDC: step('hornet', 'HORNET', ['BOOT AND STING', 210]),
+    SST: step('avalanche', 'AVALANCHE', ['EVERYTHING AT ONCE', 290]),
+  },
   gunslinger: {
+    SA: step('quickload', 'SPIN AND LOAD'),
+    SAS: step('deadeye', 'DEAD EYE', ['CLICK, BANG', 160]),
+    SAD: step('hammer', 'HAMMER', ['SPIN IT, SWING IT', 160]),
+    SSA: step('quickload', 'SPIN AND LOAD'),
+    SSAS: step('fanfire', 'FAN THREE', ['BACK IN BUSINESS', 210]),
+    SSAC: step('bullwhip', 'WHIP CRACK', ['SHOWMAN', 230]),
+    DA: step('quickload', 'SPIN AND LOAD'),
+    DAS: step('pointblank', 'POINT BLANK', ['HELLO AGAIN', 160]),
+    DDA: step('quickload', 'SPIN AND LOAD'),
+    DDAS: step('deadeye', 'DEAD EYE', ['TWO KNOCKS, THEN COME IN', 230]),
+    C: step('bullwhip', 'WHIP CRACK'),
+    CS: step('pointblank', 'POINT BLANK', ['COME HERE, GO AWAY', 140]),
+    CD: step('spinwhip', 'SPIN WHIP', ['RODEO', 150]),
+    CC: step('bullwhip', 'WHIP CRACK'),
+    CCS: step('deadeye', 'DEAD EYE', ['LION TAMER', 220]),
+    SC: step('bullwhip', 'WHIP CRACK'),
+    SCS: step('fanfire', 'FAN THREE', ['SHOOT, CRACK, SHOOT', 210]),
+    SST: step('deadeye', 'DEAD EYE', ['THE WHOLE PICTURE SHOW', 290]),
     S: step('shot', 'SHOOT'),
     SS: step('shot', 'SHOOT'),
     SSS: step('deadeye', 'DEAD EYE', ['DEAD EYE', 90]),
@@ -34,6 +85,22 @@ export const KITS = {
     DSS: step('fanfire', 'FAN THREE', ['EMPTY THE DRUM', 160]),
   },
   sickle: {
+    SA: step('skiprope', 'SKIP ROPE'),
+    SAS: step('meteor', 'METEOR', ['SKIP AND DROP', 170]),
+    SAD: step('wrecker', 'OVER THE SHOULDER', ['MIND THE STEP', 180]),
+    SSA: step('gather', 'GATHER'),
+    SSAS: step('millstone', 'MILLSTONE', ['THRESHING FLOOR', 220]),
+    SSAD: step('wrecker', 'OVER THE SHOULDER', ['OUT WITH THE CHAFF', 230]),
+    DA: step('zip', 'ZIP IN'),
+    DAS: step('twinfang', 'TWO BITES', ['KNOCK, ENTER', 170]),
+    DDA: step('cyclone', 'CYCLONE'),
+    DDAS: step('propeller', 'PROPELLER', ['WINDFALL', 250]),
+    C: step('circle', 'CIRCLE'),
+    CS: step('meteor', 'METEOR', ['NEW MOON', 140]),
+    SC: step('cyclone', 'CYCLONE', ['BOTH ENDS OF IT', 150]),
+    SSC: step('millstone', 'MILLSTONE', ['HARVEST MOON', 220]),
+    DC: step('twinfang', 'TWO BITES', ['CROSSED CHAINS', 170]),
+    SST: step('propeller', 'PROPELLER', ['THE REAPER', 310]),
     S: step('whip', 'WHIP'),
     SS: step('upwhip', 'UP'),
     SSS: step('circle', 'CIRCLE'),
@@ -91,6 +158,19 @@ export const KITS = {
     xu: step('cyclone', 'CYCLONE', ['HAY BALER', 170]),
   },
   elf: {
+    SA: step('fade', 'GONE'),
+    SAS: step('pin', 'PIN', ['FROM NOWHERE', 170]),
+    SSA: step('fade', 'GONE'),
+    SSAS: step('echo', 'PASS IT ON', ['WHO SAID THAT', 230]),
+    SSAD: step('lastleaf', 'LAST LEAF', ['BEHIND YOU', 250]),
+    DA: step('fade', 'GONE'),
+    DAS: step('split', 'STRAIGHT THROUGH', ['IN THE DARK', 190]),
+    C: step('gale', 'GALE'),
+    CS: step('pin', 'PIN', ['GUST AND THORN', 140]),
+    SC: step('vine', 'VINE'),
+    SCS: step('split', 'STRAIGHT THROUGH', ['FISHING LINE', 210]),
+    SSC: step('gale', 'GALE', ['WEATHER FRONT', 190]),
+    SST: step('lastleaf', 'LAST LEAF', ['AUTUMN', 300]),
     S: step('arrow', 'ARROW'),
     SS: step('arrow', 'ARROW'),
     SSS: step('pin', 'PIN', ['PINNED TO THE SPOT', 70]),
@@ -144,6 +224,19 @@ export const KITS = {
     DDlD: step('bowtrip', 'BOW SWEEP', ['OFF YOUR FEET', 200]),
   },
   druid: {
+    SA: step('roots', 'ROOTS'),
+    SAS: step('staffdrop', 'DOWN', ['HOLD STILL FOR THE TREE', 180]),
+    SSA: step('updraft', 'UPDRAFT'),
+    SSAS: step('staffhook', 'UPROOT', ['KITE WEATHER', 210]),
+    SSAD: step('staffvault', 'OVER THE TOP', ['LEAF ON THE WIND', 220]),
+    DA: step('roots', 'ROOTS'),
+    DAS: step('stafforbit', 'ORBIT', ['MAYPOLE', 190]),
+    SDSDA: step('swarm', 'SWARM', ['SIX OF THEM', 320]),
+    C: step('staffvault', 'OVER THE TOP'),
+    CS: step('staffdrop', 'DOWN', ['FALLING TIMBER', 140]),
+    SC: step('staffhook', 'UPROOT', ['PULLED LIKE A WEED', 150]),
+    SSC: step('stafforbit', 'ORBIT', ['STONE CIRCLE', 210]),
+    SST: step('staffdrop', 'DOWN', ['THE OLD OAK', 300]),
     S: step('staffswing', 'STAFF'),
     SS: step('staffback', 'AND BACK'),
     SSS: step('stafftwirl', 'TWIRL'),
@@ -203,6 +296,19 @@ export const KITS = {
   },
   // The blade keeps its own rhythm; these are what his mind adds to it.
   psion: {
+    SD: step('thrust', 'LANCE'),
+    SDS: step('maelstrom', 'MAELSTROM', ['THROUGH THE EYE', 170]),
+    SDE: step('repulse', 'REPULSE', ['THROUGH AND OUT', 180]),
+    SSD: step('skylance', 'HIGH LANCE'),
+    SSDE: step('nova', 'NOVA', ['HOLE IN THE SKY', 240]),
+    SSDS: step('comet', 'COMET', ['PERIHELION', 200]),
+    ED: step('thrust', 'LANCE', ['PUSHED AND PINNED', 150]),
+    C: step('tempest', 'TEMPEST'),
+    CE: step('slam', 'SLAM', ['ORBIT DECAYS', 160]),
+    CS: step('comet', 'COMET', ['TAIL OF FIRE', 140]),
+    SC: step('tempest', 'TEMPEST', ['BINARY STAR', 150]),
+    SSC: step('maelstrom', 'MAELSTROM', ['GALAXY', 200]),
+    SST: step('nova', 'NOVA', ['BIG BANG', 310]),
     S: step('blade', 'BLADE'),
     SS: step('blade', 'BLADE'),
     SSS: step('blade', 'BLADE'),
@@ -223,8 +329,6 @@ export const KITS = {
     PPE: step('nova', 'NOVA', ['TIDE OUT', 180]),
   },
 };
-const LINGER = 0.54; // how long a string waits for its next key once a move is over
-
 export const kitPath = () => (game.sceneTime < p.kitUntil && p.kitPath) || '';
 // What this key would do now, without doing it.
 export function peekKit(token) {
@@ -235,9 +339,11 @@ export function peekKit(token) {
 // Is there a string that goes on this way, or would this key start again?
 export const kitGoes = (token) => !!KITS[p.who]?.[kitPath() + token] && !!kitPath();
 export function takeStep(next, seconds = 0.2) {
-  markPress(next.path.at(-1), next.path.length === 1, seconds, LINGER);
+  p.lastStep = { at: game.sceneTime, base: next.path.slice(0, -1) };
+  const box = markPress(next.path.at(-1), next.path.length === 1, seconds, next.path);
   p.kitPath = next.path;
-  p.kitUntil = game.sceneTime + seconds + LINGER;
+  p.kitUntil = box.shut + (p.who === 'psion' ? 0.2 : 0);
+  p.blow = blowOf(next.path, !!next.call);
   if (next.call) {
     award(...next.call);
     finishing(next.call[0], seconds + (p.who === 'elf' || p.who === 'gunslinger' ? 1.1 : 0.3));

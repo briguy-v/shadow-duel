@@ -7,9 +7,11 @@ import { fallenBody, makeNoise, openToFeint, strikeFighter } from './duel.js';
 import { burst, shake, slowMotion, sparks } from './effects.js';
 import {
   aimChain,
+  bladeStep,
   chainUp,
   gatherSpeed,
   keepsWeapon,
+  kitKey,
   mindStep,
   shieldTakes,
   triggerDown,
@@ -17,6 +19,7 @@ import {
   watched,
 } from './heroes.js';
 import { answerBare, askBlock, releaseHand, startBlock, startHand } from './karate.js';
+import { kitGoes, kitPath } from './kits.js';
 import { lineOf, noteLine } from './lines.js';
 import { clamp, distance } from './math.js';
 import { dropBowPickup, releaseNinjaKey } from './missions.js';
@@ -29,7 +32,7 @@ import { lineOpenForRope } from './rope.js';
 import { pointToSegment } from './senses.js';
 import { dualReady } from './specials.js';
 import { game, guardKey, keys, p, unseen, world } from './state.js';
-import { award, awardKill } from './style.js';
+import { NEMESIS_BODIES, award, awardKill } from './style.js';
 
 export const PERFECT_PARRY = 0.15;
 const CHARGE_AFTER = 0.26,
@@ -92,6 +95,7 @@ function chooseMove() {
 // Two swords and a forward run: swipes come twice as fast, and holding S keeps them coming.
 const rushing = () =>
   dualReady() && p.onGround && !isSliding() && p.vx * p.face > 60 && keys.has(p.face > 0 ? 'ArrowRight' : 'ArrowLeft');
+const PLAIN = new Set(['cut', 'backhand', 'cross', 'overhead']);
 const OPENERS = new Set([
   'cut',
   'backhand',
@@ -112,7 +116,13 @@ export function startSwordStrike(name, { onBeat = false, perfect = false, drawn 
   const horizontal = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0);
   if (horizontal && !p.move) p.face = horizontal;
   let wanted = name || chooseMove();
-  if (p.who === 'psion') wanted = mindStep(wanted, onBeat);
+  p.blow = p.nextBlow || 1;
+  const steps = p.nextBlow;
+  p.nextBlow = 0;
+  if (p.who === 'psion') wanted = mindStep(wanted, onBeat, steps);
+  else if (p.who === 'shadow' && !steps && (onBeat || PLAIN.has(wanted)) && !dualReady())
+    wanted = bladeStep(wanted, onBeat);
+  if (onBeat && PLAYER_MOVES[wanted].finish) p.blow = 1.24;
   const move = PLAYER_MOVES[wanted];
   if (p.sneaking) {
     p.ambush = p.slashSerial + 1;
@@ -136,7 +146,9 @@ export function startSwordStrike(name, { onBeat = false, perfect = false, drawn 
   if (!move.shot && !move.boot) noteLine(lineOf(move));
   const pace = rushing()
     ? 2
-    : (keepsWeapon() && p.specials.dual.active > 0 ? 1.6 : 1) * (move.links ? 1 + 0.4 * p.whirl : 1);
+    : (keepsWeapon() && p.specials.dual.active > 0 ? 1.6 : 1) *
+      (move.links ? (p.twin ? 0.86 : 0.74) + 0.28 * p.whirl : 1) * // a chain takes its time
+      (p.slowClub ? 0.62 : 1);
   if (move.links) gatherSpeed(move);
   // Everything is brisk, and each step of a string is brisker than the last.
   p.flow = game.sceneTime < (p.flowUntil || 0) ? Math.min(4, (p.flow || 0) + 1) : 0;
@@ -387,6 +399,7 @@ function releaseSwing() {
     plain = ['cut', 'backhand', 'crescent', 'whip', 'upwhip', 'whorl', 'backspin', 'helix'].includes(wanted);
   // Ripostes and finishers come first; other directed moves are choices, not missed beats.
   const beat = ready && !['execute', 'riposte'].includes(wanted) ? tapBeat(plain && !dualReady()) : null;
+  if (!p.beat && ready && plain && p.who === 'shadow' && kitPath() && kitGoes('S')) return kitKey('S');
   if (beat?.move) {
     // On the beat: straight into the next cut, through recovery and cooldown.
     startSwordStrike(beat.move, { onBeat: true, perfect: beat.perfect, drawn: true });
@@ -483,6 +496,9 @@ export function slashHits(o, extra = 0) {
 }
 function bladeHits(o, extra, through = false) {
   if (!p.move || p.move.shot || o.alive === false || unseen() || p.swordLost) return false;
+  // The second scythe does the same on his other side.
+  if (p.twin && p.move.links && !p.move.zip && !through && !o.mirror)
+    if (bladeHits({ x: 2 * p.x - o.x, y: o.y, r: o.r, item: o.item, mirror: o }, extra)) return true;
   const t = moveTime();
   if (phaseOf(p.move, t).name !== 'active') return false;
   const radius = (o.item !== undefined ? 13 : Math.max(0, o.r || 0)) + clamp(extra * 0.42, 0, 5) + 9;
@@ -496,7 +512,7 @@ function bladeHits(o, extra, through = false) {
       const s = (second ? offStroke : strokeAt)(p, p.move, Math.max(p.move.windup, t - back));
       if (
         segmentDistance(o.x, o.y, s.hand.x, s.hand.y, s.tip.x, s.tip.y) <= radius &&
-        (through || lineOpenForRope({ x: p.x, y: p.y - 5 }, o))
+        (through || lineOpenForRope({ x: p.x, y: p.y - 5 }, o.mirror || o))
       ) {
         p.strikeLanded = true;
         if (p.move.name === 'plunge' && !p.onGround) {
@@ -533,6 +549,7 @@ export function slashObject(o) {
   const stealthy = o.alertT <= 0 && (p.x - o.x) * (o.face || 1) < 0,
     fast = Math.abs(p.vx) > PHYS.groundMax * 0.75;
   world.style.kills++;
+  world.style.bodies += o.rival ? NEMESIS_BODIES : 1;
   o.style = { unaware: stealthy };
   releaseNinjaKey(o);
   if (o.type === 'archer' && p.who !== 'boxer') dropBowPickup(o);

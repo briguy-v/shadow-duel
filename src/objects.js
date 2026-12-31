@@ -3,12 +3,11 @@ import { updateBoss } from './boss.js';
 import { circlePoly, pointInSolid } from './collision.js';
 import { updateContraptions } from './contraptions.js';
 import { updateKing } from './cyclops.js';
-import { burst } from './effects.js';
+import { burst, shake } from './effects.js';
 import { feedLight } from './endless.js';
 import { handHits } from './karate.js';
 import { clamp, distance, lerp } from './math.js';
 import {
-  exitObjectiveStatus,
   openCrate,
   updateBowPickups,
   updateCourier,
@@ -19,11 +18,13 @@ import {
 } from './missions.js';
 import { navAim } from './nav.js';
 import { updateNinjas } from './ninjas.js';
+import { exitObjectiveStatus } from './quest.js';
 import { updatePlayerArrows } from './ranged.js';
 import { eyeBeamEndpoint, playerAtUntouchedSpawn, pointToSegment, raiseAlert, sightClear } from './senses.js';
 import { die, markClear } from './session.js';
 import { shieldRadius } from './specials.js';
 import { barrierUp, game, hidden, p, world } from './state.js';
+import { award } from './style.js';
 import { deflectedHitsEnemy, parryProjectile, slashHits, slashObject } from './sword.js';
 import { focus, hurtThrall, thrall } from './thrall.js';
 import { updateThrownSword } from './thrown-sword.js';
@@ -64,13 +65,14 @@ export function updateObjects(dt, mine = dt) {
     world.mainGold.got = true;
     world.mainGoldCollected = true;
     game.bank += 10;
-    burst(world.mainGold.x, world.mainGold.y, '#e9ba32', 22, 100);
+    burst(world.mainGold.x, world.mainGold.y, '#ffd76a', 34, 170);
+    if (world.quest) award('THE STAR', 120);
+    shake(3);
   }
-  // One exit rule in every room: finish the single named objective shown
-  // in the HUD. Optional enemies, treasure and unrelated keys never gate exit.
   world.exitObjective = exitObjectiveStatus();
-  // The other way to win: do it beautifully.
-  if (world.style.won && !world.exitObjective.done) world.exitObjective = { done: true, label: 'WON ON STYLE' };
+  // In a level of somebody's own, style is the other way to win. In ours it is worth all the keys.
+  if (!world.quest && world.style.won && !world.exitObjective.done)
+    world.exitObjective = { done: true, label: 'WON ON STYLE' };
   world.unlocked = !world.sandbox && world.exitObjective.done;
   if (world.unlocked && !p.dead && distance(p, world.exit) < 26) markClear();
   for (const m of world.mines) {

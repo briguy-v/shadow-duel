@@ -12,7 +12,7 @@
     12px/1.5 ui-monospace,
     SFMono-Regular,
     Consolas,
-    'Liberation Mono',
+    "Liberation Mono",
     monospace;
   color: var(--ink);
   background: var(--paper);
@@ -71,7 +71,7 @@ button:disabled {
   opacity: 0.5;
   cursor: default;
 }
-button[aria-pressed='true'],
+button[aria-pressed="true"],
 button.selected,
 .primary {
   background: var(--accent);
@@ -147,16 +147,64 @@ kbd {
   font-size: 16px;
   font-variant-numeric: tabular-nums;
 }
-.run [data-mood='good'] :is(b, small) {
+.run [data-mood="good"] :is(b, small) {
   color: #1f6f5c;
 }
-.run [data-mood='bad'] :is(b, small) {
+.run [data-mood="bad"] :is(b, small) {
   color: #a32a38;
 }
 @media (max-width: 520px) {
   .run {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+/* The four that count: they flash over the board at the end of a room and add up here. */
+.tally {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #1c1922;
+  color: #b9b4c3;
+  font-size: 11px;
+  font-weight: 700;
+}
+.tally[hidden] {
+  display: none;
+}
+.tally span {
+  text-align: center;
+  white-space: nowrap;
+}
+.tally b {
+  margin-left: 3px;
+  color: #ffd76a;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.run:has(~ .tally:not([hidden])) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.run:has(~ .tally:not([hidden])) #runStyle {
+  display: none;
+}
+.comboTune {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: min(540px, 100%);
+  margin: 0 auto;
+  font-size: 12px;
+  font-weight: 700;
+}
+.comboTune input {
+  flex: 1;
+  min-width: 0;
+}
+.comboTune output {
+  min-width: 52px;
+  text-align: right;
 }
 .objective {
   text-align: center;
@@ -502,7 +550,7 @@ details[open] summary {
   padding: calc(var(--t) + 4px) var(--r) 0 var(--l);
 }
 .phone :is(.brand, .controls, .drawers, #editorPanel, #goldInfo, #speedrunInfo),
-.phone .headerButtons > :not(#fighterButton, #turnButton, [data-action='pause'], [data-action='restart']) {
+.phone .headerButtons > :not(#fighterButton, #turnButton, [data-action="pause"], [data-action="restart"]) {
   display: none;
 }
 .phone .header {
@@ -549,6 +597,19 @@ details[open] summary {
 .phone .run small {
   display: none;
 }
+.phone .tally {
+  width: calc(100% - 12px);
+  gap: 3px;
+  margin: 0 6px;
+  padding: 1px 4px 2px;
+  font-size: 8px;
+}
+.phone .tally b {
+  font-size: 11px;
+}
+.phone .shell > .comboTune {
+  display: none;
+}
 .phone .objective {
   min-height: 0;
   padding: 0 8px;
@@ -557,7 +618,7 @@ details[open] summary {
 .phone .tip {
   position: absolute;
   z-index: 2;
-  top: calc(var(--t) + 112px);
+  top: calc(var(--t) + 132px);
   left: 12px;
   width: auto;
   right: 12px;
@@ -750,7 +811,7 @@ details[open] summary {
   display: none;
 }
 .wide .tip {
-  top: calc(var(--t) + 68px);
+  top: calc(var(--t) + 94px);
   left: min(240px, 28%);
   right: min(240px, 28%);
 }
@@ -903,10 +964,10 @@ details[open] summary {
   color: #c02a3a;
   letter-spacing: 2px;
 }
-.dialog .hard button[aria-pressed='true'] {
+.dialog .hard button[aria-pressed="true"] {
   background: #26222c;
   color: #fff;
 }
-.hard button[aria-pressed='true'] small {
+.hard button[aria-pressed="true"] small {
   color: #ff8b98;
 }

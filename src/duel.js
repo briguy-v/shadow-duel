@@ -7,7 +7,7 @@ import { coverLine, fences, guardedLine, lineOf } from './lines.js';
 import { clamp, distance } from './math.js';
 import { say } from './minds.js';
 import { MINDS } from './profiles.js';
-import { retreat } from './rival.js';
+import { fallRival } from './rival.js';
 import { rand } from './rng.js';
 import { sightClear } from './senses.js';
 import { game, p, world } from './state.js';
@@ -137,8 +137,8 @@ export function woundFighter(n, damage) {
     return 'wounded';
   }
   if (n.hp <= 0 && n.rival) {
-    retreat(n);
-    return 'wounded';
+    fallRival(n);
+    return 'killed';
   }
   if (n.hp <= 0) {
     slashObject(n);

@@ -2,6 +2,7 @@ import { makeAmbusher, makeNinja } from './actors.js';
 import { pointInSolid, polygonInfo, rebuildGrid } from './collision.js';
 import { PHYS } from './config.js';
 import { burst } from './effects.js';
+import { keepsWeapon } from './heroes.js';
 import { handHits, landCourier } from './karate.js';
 import { clamp, distance, lerp } from './math.js';
 import { collectBow, collectChain } from './ranged.js';
@@ -10,6 +11,7 @@ import { die } from './session.js';
 import { grantSpecial } from './specials.js';
 import { game, hidden, p, world } from './state.js';
 import { award } from './style.js';
+import { slashHits } from './sword.js';
 
 export function openKeyGates() {
   let opened = false;
@@ -34,7 +36,8 @@ export function openKeyGates() {
 export function updatePressurePuzzle(dt) {
   const puzzle = world.pressurePuzzle;
   if (!puzzle || puzzle.opened) return;
-  if (handHits({ x: puzzle.button.x, y: puzzle.button.y, r: 12, alive: true })) puzzle.forced = true;
+  const button = { x: puzzle.button.x, y: puzzle.button.y, r: 12, alive: true };
+  if (handHits(button) || (keepsWeapon() && slashHits(button))) puzzle.forced = true;
   const blade = puzzle.pinnedSword;
   const pinned =
     puzzle.forced ||
@@ -111,12 +114,7 @@ export function updateDojos(dt) {
 // hazard would otherwise leave the level permanently impossible to finish.
 export function releaseNinjaKey(n, autoCollect = false) {
   if (!n || !n.requiredKey || n.keyReleased || world.sandbox) return;
-  if (world.mission?.kind !== 'hunt') {
-    n.keyReleased = true;
-    return;
-  }
-  // Hunt objectives count a clean defeat immediately; players never have to
-  // chase loose keys through the room after finishing the encounter.
+  // A clean defeat counts at once; nobody has to chase loose keys through the room after it.
   autoCollect = true;
   n.keyReleased = true;
   if (autoCollect) {
@@ -145,7 +143,7 @@ export function releaseNinjaKey(n, autoCollect = false) {
 // A bare-handed hit shakes the key loose and leaves its owner alive without it.
 export function knockKeyLoose(o, away) {
   const courier = o === world.courier;
-  if (courier ? o.keyLost : !o.requiredKey || o.keyReleased || world.sandbox || world.mission?.kind !== 'hunt') return;
+  if (courier ? o.keyLost : !o.requiredKey || o.keyReleased || world.sandbox) return;
   if (courier) {
     o.keyLost = true;
     world.courierCaptured = true;
@@ -200,7 +198,7 @@ export function updateNinjaKeys(dt) {
 
 // A defeated archer drops a bow. Loose bows from authored levels/editor also use this pickup path.
 export function dropBowPickup(n) {
-  if (!n || n.bowDropped) return;
+  if (!n || n.bowDropped || !world.sandbox) return; // nobody here has a use for it
   n.bowDropped = true;
   world.bowPickups.push({ x: n.x, y: n.y - 12, vx: (n.vx || 0) * 0.16, vy: -105, collected: false, settled: false });
 }
@@ -258,7 +256,8 @@ export function claimCrateContents(box) {
     openKeyGates();
   } else if (box.item === 'chain') {
     collectChain();
-  } else if (box.item === 'bow' && !collectBow()) {
+  } else if (box.item === 'bow' && !world.sandbox) grantSpecial('barrier');
+  else if (box.item === 'bow' && !collectBow()) {
     world.bowPickups.push({
       x: box.x,
       y: box.y - 10,
@@ -288,6 +287,7 @@ export function claimCrateContents(box) {
       'portal',
       'shotgun',
       'tommy',
+      'twin',
     ].includes(box.item)
   )
     grantSpecial(box.item);
@@ -468,7 +468,8 @@ export function updateCourier(dt) {
   }
 }
 
-export function exitObjectiveStatus() {
+// What the room itself asks for. The keys, the star and the nemesis are in quest.js.
+export function ownObjective() {
   const kind = world.mission?.kind || 'keys';
   const e = world.escort;
   switch (kind) {
@@ -490,7 +491,7 @@ export function exitObjectiveStatus() {
       };
     }
     case 'batHunt': {
-      const remaining = world.bats.filter((b) => b.alive).length;
+      const remaining = world.bats.filter((b) => b.alive && !b.friend).length;
       return { done: remaining === 0, label: `CLEAR THE BAT SWARM · ${remaining} LEFT` };
     }
     case 'nemesis':

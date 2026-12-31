@@ -49,6 +49,7 @@ export const PLAYER_MOVES = table([
   ['hammer', { family: 'butt', butt: true, windup: 0.13, active: 0.1, recover: 0.24, from: -2.8, to: 1, thrust: 6, step: 130, posture: 80, damage: 2, knock: 150, lean: 0.45, finish: true }], // prettier-ignore
   ['spinwhip', { family: 'butt', butt: true, windup: 0.06, active: 0.17, recover: 0.2, from: -3.6, to: 2, thrust: 8, step: 160, posture: 55, damage: 2, knock: 220, flat: true, around: true, spin: 1, finish: true }], // prettier-ignore
   ['buttlunge', { family: 'butt', butt: true, windup: 0.05, active: 0.13, recover: 0.16, from: -0.3, to: 0.1, thrust: 12, step: 290, posture: 45, knock: 190, lean: 0.4 }], // prettier-ignore
+  ['bullwhip', { family: 'chain', shape: 'lash', links: 76, windup: 0.12, active: 0.12, recover: 0.18, posture: 45, knock: 150, step: 20, lean: 0.35 }], // prettier-ignore
   // The scythe on its chain, in his own hands: see chainAt().
   ['whip', { family: 'chain', shape: 'lash', links: 70, windup: 0.13, active: 0.15, recover: 0.17, posture: 20, knock: 50, step: 30, lean: 0.3, next: 'upwhip' }], // prettier-ignore
   ['upwhip', { family: 'chain', shape: 'rise', links: 70, windup: 0.09, active: 0.15, recover: 0.17, posture: 22, knock: 50, lift: 130, step: 30, lean: 0.2, next: 'circle' }], // prettier-ignore

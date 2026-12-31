@@ -10,7 +10,7 @@ import { say } from './minds.js';
 import { prepareRival } from './rival.js';
 import { die, extraHearts } from './session.js';
 import { game, p, world } from './state.js';
-import { award } from './style.js';
+import { BOSS_BODIES, award } from './style.js';
 
 export const VIOLET = '#4b3a86',
   CRIMSON = '#b3303c';
@@ -38,8 +38,8 @@ export function prepareBoss() {
     b.maxHP = 16;
   } else if (kind === 'nemesis') {
     world.ninjas.push(makeNemesis(at));
-    b.maxHP = 17;
-    b.notches = [5, 11];
+    b.maxHP = 12;
+    b.notches = [4, 8];
   } else if (kind === 'abbot') prepareAbbot(b, at);
   else prepareDragon(b, at);
   b.hp = b.maxHP;
@@ -63,6 +63,8 @@ export function defeatBoss(line = 'BOSS DEFEATED') {
   world.bullets = [];
   slowMotion(0.5);
   shake(9);
+  world.style.bodies += BOSS_BODIES;
+  if (world.boss.kind === 'nemesis') world.rivalBeaten = true;
   award(line, 800);
 }
 // An ordinary fighter's last wound is not a boss's.
@@ -121,7 +123,7 @@ function updateTwins(b, dt) {
 
 // ---------------------------------------------------------------- the nemesis
 // One sword; then two; then nobody can say which of him is real.
-const STAGE_HP = [6, 6, 5];
+const STAGE_HP = [4, 4, 4];
 function makeNemesis(at) {
   const n = prepareRival(makeNinja(at.x, at.y, 'rival', { boss: 'nemesis' }), 25);
   n.hp = n.maxHP = STAGE_HP[0];
